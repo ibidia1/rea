@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titre_page %}Première ouverture — Réanimation polyvalente{% endblock %}
+{% block contenu %}
+<section class="carte carte-etroite connexion">
+  <h1>Réanimation polyvalente</h1>
+  <p class="message info"><strong>Première ouverture.</strong> Il faut un compte administrateur :
+    c'est lui qui créera ensuite les comptes du service et leur donnera leur rôle.</p>
+  {% if erreur %}<p class="message alerte" role="alert">{{ erreur }}</p>{% endif %}
+  <p>Le plus simple : le compte <strong>{{ nom_initial }}</strong>, avec le code de départ
+    <code>{{ code_initial }}</code>. Ce code est connu de tous : le compte demandera d'en choisir
+    un vrai dès la première entrée.</p>
+  <form method="post" action="/connexion/premier-compte">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="mode" value="initial">
+    <button class="bouton principal" type="submit">Créer le compte {{ nom_initial }} et entrer</button>
+  </form>
+  <details class="depliant">
+    <summary>Ou choisir un autre nom et son code tout de suite</summary>
+    <form method="post" action="/connexion/premier-compte" class="formulaire">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="mode" value="choisi">
+      <label for="nom">Nom</label>
+      <input id="nom" name="nom" placeholder="ex. Dr Karaa" required>
+      <label for="code">Code d'accès</label>
+      <input id="code" name="code" type="password" autocomplete="new-password">
+      <button class="bouton principal" type="submit">Créer et entrer</button>
+    </form>
+  </details>
+</section>
+{% endblock %}

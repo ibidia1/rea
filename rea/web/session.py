@@ -1,0 +1,134 @@
+"""Qui est connecté, ce qu'il a le droit de faire, et le jeton qui protège
+chaque formulaire.
+
+Le compte est **relu en base à chaque requête** — l'interface Streamlit le
+gardait en mémoire de session : un compte désactivé, ou dont le rôle
+changeait, gardait ses droits jusqu'à la déconnexion. Ici il les perd à la
+requête suivante.
+"""
+
+from __future__ import annotations
+
+import hmac
+import secrets
+from typing import Annotated
+
+from fastapi import Depends, Request
+
+from ..database import Base
+from ..models import droits as dom_droits
+from ..services import utilisateurs as utilisateurs_service
+
+CLE_UTILISATEUR = "uid"
+CLE_JETON = "csrf"
+
+
+class NonConnecte(Exception):
+    """Aucune session : on renvoie vers l'écran de connexion."""
+
+
+class CodeProvisoire(Exception):
+    """Le compte porte encore le code de départ, public : il doit en choisir
+    un autre avant d'ouvrir quoi que ce soit."""
+
+
+class Interdit(Exception):
+    """Connecté, mais ce rôle n'a pas ce droit."""
+
+    def __init__(self, droit: str):
+        super().__init__(droit)
+        self.droit = droit
+
+
+class JetonInvalide(Exception):
+    """Formulaire sans jeton, ou avec celui d'une autre session."""
+
+
+def base(request: Request) -> Base:
+    return request.app.state.obtenir_base()
+
+
+BaseDep = Annotated[Base, Depends(base)]
+
+
+# -- le compte ------------------------------------------------------------------
+
+def compte_de_la_session(request: Request) -> dict | None:
+    """Le compte connecté, relu en base ; None s'il n'existe plus ou a été
+    désactivé (et la session est alors vidée)."""
+    uid = request.session.get(CLE_UTILISATEUR)
+    if not uid:
+        return None
+    compte = utilisateurs_service.par_id(base(request), uid)
+    if compte is None or not compte.get("actif"):
+        request.session.clear()
+        return None
+    return compte
+
+
+def ouvrir_session(request: Request, compte: dict) -> None:
+    """Une session neuve à chaque connexion : rien de la session d'avant —
+    ni son jeton, ni un identifiant planté par un tiers — ne survit."""
+    request.session.clear()
+    request.session[CLE_UTILISATEUR] = compte["id"]
+    request.session[CLE_JETON] = secrets.token_urlsafe(32)
+
+
+def fermer_session(request: Request) -> None:
+    request.session.clear()
+
+
+def connecte(request: Request) -> dict:
+    compte = compte_de_la_session(request)
+    if compte is None:
+        raise NonConnecte()
+    if compte.get("code_provisoire"):
+        raise CodeProvisoire()
+    return compte
+
+
+Connecte = Annotated[dict, Depends(connecte)]
+
+
+def peut(compte: dict | None, droit: str) -> bool:
+    return bool(compte) and dom_droits.peut(compte.get("role"), droit)
+
+
+def exiger(droit: str):
+    """Dépendance de route : le compte connecté doit avoir ce droit. Le menu
+    ne fait que cacher ; c'est ici que la porte se ferme."""
+
+    def verifier(compte: Connecte) -> dict:
+        if not peut(compte, droit):
+            raise Interdit(droit)
+        return compte
+
+    return verifier
+
+
+# -- le jeton anti-falsification --------------------------------------------------
+
+def jeton(request: Request) -> str:
+    """Le jeton de la session, créé au premier besoin (l'écran de connexion
+    en a besoin avant qu'aucun compte ne soit connecté)."""
+    valeur = request.session.get(CLE_JETON)
+    if not valeur:
+        valeur = secrets.token_urlsafe(32)
+        request.session[CLE_JETON] = valeur
+    return valeur
+
+
+async def verifier_jeton(request: Request) -> None:
+    """Toute requête qui écrit doit rapporter le jeton de sa session : dans
+    le formulaire (`csrf`) ou, pour HTMX, dans l'en-tête `X-CSRF-Token`. Une
+    page d'un autre site ne peut pas le connaître."""
+    attendu = request.session.get(CLE_JETON)
+    recu = request.headers.get("x-csrf-token")
+    if recu is None:
+        formulaire = await request.form()
+        recu = formulaire.get("csrf")
+    if not attendu or not recu or not hmac.compare_digest(str(recu), str(attendu)):
+        raise JetonInvalide()
+
+
+Protege = Depends(verifier_jeton)

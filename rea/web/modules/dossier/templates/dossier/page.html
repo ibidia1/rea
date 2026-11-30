@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titre_page %}Lit {{ dossier.sejour.lit_admission }} — {{ dossier.sejour.nom_affichage }}{% endblock %}
+{% block contenu %}
+<section class="dossier-tete">
+  <h1>Lit {{ dossier.sejour.lit_admission }} — {{ dossier.sejour.nom_affichage }}</h1>
+  <p class="legende">Matricule {{ dossier.sejour.matricule or "—" }} · admis le
+    {{ dossier.sejour.date_admission | date_fr }}{% if dossier.sejour.date_admission | heure %} à {{ dossier.sejour.date_admission | heure }}{% endif %}</p>
+  {% include "pastilles.html" %}
+  <nav class="onglets" aria-label="Dossier du patient">
+    {% for code, libelle in dossier.onglets %}
+    <a href="/sejour/{{ dossier.sejour.id }}/{{ code }}" {% if code == onglet %}aria-current="page"{% endif %}>{{ libelle }}</a>
+    {% endfor %}
+    <span class="onglets-autres">Identité, actes, bilans, évolution, sortie : dans l'interface actuelle pour l'instant</span>
+  </nav>
+</section>
+{% block onglet %}{% endblock %}
+{% endblock %}

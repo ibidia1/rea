@@ -32,6 +32,7 @@ def test_il_y_a_bien_les_fichiers_attendus():
         "lancer_reanimation_demonstration.bat",
         "lancer_reanimation_local.bat",
         "lancer_reanimation_serveur.bat",
+        "lancer_reanimation_web.bat",   # nouvelle interface, en essai (ARCHITECTURE.md)
     }
 
 

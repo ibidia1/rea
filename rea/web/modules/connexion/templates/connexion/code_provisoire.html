@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titre_page %}Choisir un code — Réanimation polyvalente{% endblock %}
+{% block contenu %}
+<section class="carte carte-etroite connexion">
+  <h1>Choisir un code d'accès</h1>
+  <p class="message attention">Bonjour <strong>{{ nom }}</strong>. Ce compte porte encore le code de
+    départ <code>{{ code_initial }}</code>, écrit dans le logiciel et lisible par tous. Choisir un vrai
+    code avant d'ouvrir un dossier — c'est la seule chose qui protège ce compte.</p>
+  {% if erreur %}<p class="message alerte" role="alert">{{ erreur }}</p>{% endif %}
+  <form method="post" action="/connexion/code" class="formulaire">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="code">Nouveau code d'accès</label>
+    <input id="code" name="code" type="password" autocomplete="new-password" required autofocus>
+    <label for="confirmation">Le retaper</label>
+    <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" required>
+    <button class="bouton principal" type="submit">Enregistrer et continuer</button>
+  </form>
+  <form method="post" action="/deconnexion">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="bouton discret" type="submit">Sortir sans changer le code</button>
+  </form>
+</section>
+{% endblock %}
