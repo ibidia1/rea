@@ -145,11 +145,21 @@ def dernier_du_type(base: Base, sejour_id: str, type_: str) -> dict | None:
     return lignes[0] if lignes else None
 
 
-def duree_ventilation_jours(base: Base, sejour_id: str, a_la_date: str | None = None) -> int:
+def duree_ventilation_jours(base: Base, sejour_id: str, a_la_date: str | None = None,
+                            fin_sejour: str | None = None) -> int:
     """Durée totale de ventilation invasive — variable du socle de recherche
     (SPEC §9.2), calculée depuis les épisodes d'intubation et de
-    trachéotomie qui les relaient."""
-    return dom.duree_ventilation_jours(du_sejour(base, sejour_id), a_la_date)
+    trachéotomie qui les relaient. Les statistiques passent `fin_sejour` (la
+    date de sortie) : une sonde restée ouverte dans le logiciel après la
+    sortie ne compte pas au-delà."""
+    return dom.duree_ventilation_jours(du_sejour(base, sejour_id), a_la_date, fin_sejour)
+
+
+def jours_exposition(base: Base, sejour: dict, types) -> int:
+    """Jours d'exposition d'un séjour à au moins un des `types`, bornés à sa
+    sortie — voir `models.dispositifs.jours_exposition`."""
+    return dom.jours_exposition(du_sejour(base, sejour["id"]), tuple(types),
+                                fin_sejour=sejour.get("date_sortie"))
 
 
 def duree_epuration_jours(base: Base, sejour_id: str, a_la_date: str | None = None) -> int:

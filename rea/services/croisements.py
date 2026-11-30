@@ -551,7 +551,7 @@ def _duree_produit(base: Base, sejour: dict, produit: str) -> int | None:
     Un traitement encore en cours compte jusqu'à aujourd'hui — pas jusqu'à
     l'infini, et pas zéro non plus.
     """
-    jours = 0
+    jours: set[int] = set()
     trouve = False
     for ligne in base.requete(
         "SELECT date_debut, date_arret FROM prescription_ligne WHERE sejour_id = ? "
@@ -559,31 +559,36 @@ def _duree_produit(base: Base, sejour: dict, produit: str) -> int | None:
         (sejour["id"], produit),
     ):
         trouve = True
-        jours += _duree(ligne["date_debut"], ligne["date_arret"], sejour)
-    return jours if trouve else None
+        jours.update(_jours_calendaires(ligne["date_debut"], ligne["date_arret"], sejour))
+    # La réunion des jours, pas la somme des lignes : une dose changée le 12
+    # arrête une ligne le 12 et en ouvre une autre le 12 — le 12 comptait
+    # deux fois, et chaque adaptation de dose allongeait le traitement.
+    return len(jours) if trouve else None
+
+
+def _jours_calendaires(debut: str, fin: str | None, sejour: dict) -> range:
+    """Les jours (ordinaux) d'un traitement, bornes comprises, jamais après
+    la sortie du séjour."""
+    depart = parse_date(debut)
+    if depart is None:
+        return range(0)
+    sortie = parse_date(sejour.get("date_sortie"))
+    arrivee = parse_date(fin) or sortie or datetime.date.today()
+    if sortie is not None:
+        arrivee = min(arrivee, sortie)
+    return range(depart.toordinal(), arrivee.toordinal() + 1)
 
 
 def _duree_dispositif(base: Base, sejour: dict, type_: str) -> int | None:
-    jours = 0
-    trouve = False
-    for ligne in base.requete(
-        "SELECT date_pose, date_retrait FROM dispositif WHERE sejour_id = ? "
-        "AND type = ? AND supprime = 0",
-        (sejour["id"], type_),
-    ):
-        trouve = True
-        jours += _duree(ligne["date_pose"], ligne["date_retrait"], sejour)
-    return jours if trouve else None
-
-
-def _duree(debut: str, fin: str | None, sejour: dict) -> int:
-    depart = parse_date(debut)
-    arrivee = (
-        parse_date(fin)
-        or parse_date(sejour.get("date_sortie"))
-        or datetime.date.today()
-    )
-    return max(0, (arrivee - depart).days) + 1 if depart else 0
+    """Jours avec ce dispositif, comptés comme partout ailleurs (tableau
+    descriptif, taux d'infection, compteur J) : la réunion des épisodes, un
+    minuit passé = un jour, rien après la sortie. Chaque épisode comptait
+    ici un jour de plus qu'au tableau descriptif, et deux cathéters posés
+    ensemble comptaient double."""
+    lignes = [l for l in dispositifs_service.du_sejour(base, sejour["id"]) if l["type"] == type_]
+    if not lignes:
+        return None
+    return dispositifs_service.jours_exposition(base, sejour, (type_,))
 
 
 def valeur_resultat(base: Base, sejour: dict, code: str):
@@ -601,7 +606,8 @@ def valeur_resultat(base: Base, sejour: dict, code: str):
     if code == "duree_sejour":
         return stats.duree_sejour_jours(sejour)
     if code == "duree_ventilation":
-        return dispositifs_service.duree_ventilation_jours(base, sejour["id"])
+        return dispositifs_service.duree_ventilation_jours(
+            base, sejour["id"], fin_sejour=sejour.get("date_sortie"))
     if code == "jours_sans_ventilation":
         return scores_service.jours_sans_ventilation(base, sejour["id"])
     if code == "infection_nosocomiale":

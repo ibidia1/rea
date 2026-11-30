@@ -131,6 +131,17 @@ def _est_decede(sejour: dict) -> bool:
     return dom_devenir.deces_en_reanimation(sejour)
 
 
+def _ventile(base: Base, sejour: dict) -> bool:
+    return any(d["type"] in dom_dispositifs.TYPES_VENTILATION
+               for d in dispositifs_service.du_sejour(base, sejour["id"]))
+
+
+def _jours_vm(base: Base, sejour: dict) -> int:
+    """Jours de ventilation, bornés à la sortie du séjour."""
+    return dispositifs_service.duree_ventilation_jours(
+        base, sejour["id"], fin_sejour=sejour.get("date_sortie"))
+
+
 def duree_sejour_jours(sejour: dict, a_la_date: str | None = None) -> int | None:
     debut = parse_date(sejour.get("date_admission"))
     fin = parse_date(sejour.get("date_sortie")) or parse_date(a_la_date) or date.today()
@@ -159,15 +170,24 @@ class LigneTableau:
 
 
 def _mediane_iqr(valeurs: list[float]) -> str:
+    """Médiane [Q1 – Q3], à la française (« 12,5 » et non « 12.5 »).
+
+    Les quartiles par `statistics.quantiles` (méthode « exclusive », celle de
+    SPSS), comme dans les Croisements : le tableau descriptif prenait les
+    médianes des deux moitiés, et un même IQR différait d'un écran à l'autre.
+    """
     if not valeurs:
         return "—"
     valeurs = sorted(valeurs)
     mediane = statistics.median(valeurs)
     if len(valeurs) >= 4:
-        q1 = statistics.median(valeurs[: len(valeurs) // 2])
-        q3 = statistics.median(valeurs[(len(valeurs) + 1) // 2:])
-        return f"{mediane:g} [{q1:g} – {q3:g}]"
-    return f"{mediane:g}"
+        q1, _q2, q3 = statistics.quantiles(valeurs, n=4)
+        return f"{_fr(mediane)} [{_fr(q1)} – {_fr(q3)}]"
+    return _fr(mediane)
+
+
+def _fr(nombre: float) -> str:
+    return f"{round(nombre, 1):g}".replace(".", ",")
 
 
 def _proportion(nb: int, renseignes: int) -> str:
@@ -232,12 +252,13 @@ def table_1(base: Base, sejours: list[dict]) -> list[LigneTableau]:
                      "séjours en cours inclus, comptés jusqu'à aujourd'hui")
     )
 
-    ventiles = [s for s in sejours
-                if dispositifs_service.duree_ventilation_jours(base, s["id"]) > 0]
+    # « Ventilé » = au moins une sonde ou une canule, et non « au moins un
+    # jour » : un opéré intubé à 2 h et extubé à 16 h a été ventilé, pour
+    # zéro minuit passé sous respirateur.
+    jours_vm = [_jours_vm(base, s) for s in sejours if _ventile(base, s)]
     lignes.append(
-        LigneTableau("Ventilation mécanique", _proportion(len(ventiles), total), total, total)
+        LigneTableau("Ventilation mécanique", _proportion(len(jours_vm), total), total, total)
     )
-    jours_vm = [dispositifs_service.duree_ventilation_jours(base, s["id"]) for s in ventiles]
     lignes.append(
         LigneTableau("  Durée de ventilation (jours), médiane [IQR]", _mediane_iqr(jours_vm),
                      len(jours_vm), total)
@@ -316,10 +337,9 @@ def taux_infections_dispositifs(base: Base, sejours: list[dict]) -> list[Taux]:
         jours = 0
         infections = 0
         for s in sejours:
-            for type_dispositif in types_dispositif:
-                jours += dispositifs_service.jours_dispositif_total(
-                    base, s["id"], type_dispositif
-                )
+            # Un jour avec deux cathéters centraux est UN jour exposé ; et rien
+            # ne compte après la sortie (`jours_exposition`).
+            jours += dispositifs_service.jours_exposition(base, s, types_dispositif)
             for infection in micro_service.infections_du_sejour(base, s["id"]):
                 if infection["type"] == type_infection and (
                     micro_service.acquise_en_reanimation(s, infection)
@@ -452,9 +472,15 @@ def indicateurs_ventilation(base: Base, sejours: list[dict]) -> dict:
              if d["type"] == "intubation"),
             key=lambda d: d["date_pose"] or "",
         )
-        jours_vm += dispositifs_service.duree_ventilation_jours(base, sejour["id"])
+        jours_vm += _jours_vm(base, sejour)
         for rang, d in enumerate(intubations):
             if not d.get("date_retrait"):
+                continue
+            if (_est_decede(sejour)
+                    and parse_date(d["date_retrait"]) == parse_date(sejour.get("date_sortie"))):
+                # La sonde retirée le jour du décès n'est pas une extubation :
+                # la compter gonflerait les extubations programmées, et
+                # diluerait d'autant le taux d'échec.
                 continue
             if d.get("motif_retrait") == "accidentelle":
                 non_programmees += 1
@@ -553,7 +579,7 @@ def tendances_mensuelles(base: Base, sejours: list[dict]) -> list[dict]:
         if admission:
             m = ligne(admission)
             m["admissions"] += 1
-            if dispositifs_service.duree_ventilation_jours(base, s["id"]) > 0:
+            if _ventile(base, s):
                 m["ventiles"] += 1
         sortie = (s.get("date_sortie") or "")[:7]
         if sortie:
