@@ -93,7 +93,7 @@ def controle(
         st.session_state.pop(f"forcer_{cle}", None)
         return True
     for a in avertissements:
-        (st.error if a.gravite == "impossible" else st.warning)(a.message, icon="⚠️")
+        (st.error if a.gravite == "impossible" else st.warning)(a.message, icon=":material/warning:")
     if not any(a.gravite == "impossible" for a in avertissements):
         return True
     if st.session_state.pop(f"forcer_{cle}", False):

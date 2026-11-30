@@ -107,7 +107,7 @@ def _choix_des_malades(base, utilisateur_id, jour, vacation, mes_patients) -> No
             c1, c2 = st.columns([5, 1])
             c1.markdown(
                 f"**Lit {sejour['lit_admission']}** — {sejour['nom_affichage']} "
-                f"<span style='color:#94a3b8'>({sejour['matricule']})</span>",
+                f"<span style='color:#75746f'>({sejour['matricule']})</span>",
                 unsafe_allow_html=True,
             )
             if sejour["id"] in deja:
@@ -229,7 +229,7 @@ def _bouton_de_prise(base, patient, jour, heure, ligne, notee, utilisateur_id) -
         if notee.get("date_heure_reelle"):
             detail += f" · {notee['date_heure_reelle'][11:16]}"
         st.markdown(
-            f"<div style='font-size:.75rem;color:#94a3b8;margin:-.3rem 0 .35rem .2rem'>"
+            f"<div style='font-size:.75rem;color:#75746f;margin:-.3rem 0 .35rem .2rem'>"
             f"{detail}</div>",
             unsafe_allow_html=True,
         )
@@ -385,7 +385,7 @@ def _bouton_de_prelevement(base, patient, jour, examen, note, utilisateur_id) ->
         if note.get("date_heure_reelle"):
             detail += f" · {note['date_heure_reelle'][11:16]}"
         st.markdown(
-            f"<div style='font-size:.75rem;color:#94a3b8;margin:-.3rem 0 .35rem .2rem'>"
+            f"<div style='font-size:.75rem;color:#75746f;margin:-.3rem 0 .35rem .2rem'>"
             f"{detail}</div>",
             unsafe_allow_html=True,
         )
@@ -523,7 +523,7 @@ def _etats_des_drains(patient, heure, thoraciques, etats_saisis) -> dict[str, st
         return {}
     st.markdown(
         f"<div style='margin:.9rem 0 .2rem;font-weight:700;"
-        f"color:{theme.ROUGE}'>Drains thoraciques</div>",
+        f"color:{theme.NEUTRE}'>Drains thoraciques</div>",
         unsafe_allow_html=True,
     )
     modes = listes.codes(listes.ETATS_DRAIN_THORACIQUE)
@@ -709,7 +709,7 @@ def _grille_du_jour(base, patient, jour, grille: dict, heures, jetes, recueils) 
             for h, v in zip(heures, niveaux)
         ]
         lignes += _rangee(f"{libelle} — niveau", marques, "",
-                          couleur="#94a3b8")
+                          couleur="#75746f")
         sorties = constantes_service.sorties_du_jour(
             base, patient["sejour_id"], jour, cle
         )
@@ -725,7 +725,7 @@ def _grille_du_jour(base, patient, jour, grille: dict, heures, jetes, recueils) 
     theme.bloc_html(
         "Relevé de la vacation",
         "<div style='overflow-x:auto'><table style='font-size:.8rem'>"
-        f"<tr style='color:#64748b'><th></th>{entetes}</tr>{lignes}</table></div>",
+        f"<tr style='color:#6c6b66'><th></th>{entetes}</tr>{lignes}</table></div>",
         theme.BLEU,
     )
 

@@ -308,7 +308,7 @@ def _ecrire_manifeste(
     else:
         manifeste["avertissements"].insert(
             0,
-            "⚠️ TEXTE LIBRE INCLUS : cet export peut contenir des éléments "
+            "⚠ TEXTE LIBRE INCLUS : cet export peut contenir des éléments "
             "identifiants et n'est pas pseudonymisé de façon fiable.",
         )
     chemin = racine / "manifeste.json"

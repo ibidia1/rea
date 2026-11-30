@@ -154,7 +154,7 @@ def onglet_actes(sejour: dict) -> None:
                     c1, c2 = st.columns([1.3, 1])
                     date_retrait = c1.date_input(
                         "Date", value=date.today(), key=f"retrait_date_{ligne['id']}",
-                        label_visibility="collapsed",
+                        label_visibility="collapsed", format="DD/MM/YYYY",
                     )
                     if c2.button(
                         config_type.get("verbe_retrait", "Retirer"),
@@ -217,7 +217,7 @@ def onglet_actes(sejour: dict) -> None:
         # dossier porte les deux, et le rappel s'affiche jusqu'à correction.
         intubation = next((e for e in en_place if e.type == "intubation"), None)
         with st.form(f"pose_{type_}"):
-            date_pose = st.date_input("Date de pose", value=date.today())
+            date_pose = st.date_input("Date de pose", value=date.today(), format="DD/MM/YYYY")
             relais = False
             if type_ == "tracheotomie" and intubation is not None:
                 relais = st.checkbox(
@@ -290,7 +290,7 @@ def onglet_actes(sejour: dict) -> None:
             # fallait réécrire un horodatage ISO à la main.
             c_date, c_heure = st.columns(2)
             jour_acte = c_date.date_input(
-                "Date de l'acte", value=date.today(), key=f"expl_date_{type_expl}",
+                "Date de l'acte", value=date.today(), key=f"expl_date_{type_expl}", format="DD/MM/YYYY",
             )
             heure_acte = c_heure.time_input(
                 "Heure", value=datetime.now().time().replace(second=0, microsecond=0),

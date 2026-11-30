@@ -20,9 +20,13 @@ def nombre_saisi(texte: str | None) -> float | None:
 
 
 def format_valeur(valeur: float | None) -> str:
+    """Une valeur affichée à la française : « 2,5 » et non « 2.5 ». Le point
+    décimal se lisait à côté de virgules ailleurs sur le même écran ; la
+    saisie, elle, accepte les deux (`nombre_saisi`)."""
     if valeur is None:
         return "—"
-    return str(int(valeur)) if float(valeur) == int(valeur) else f"{valeur:g}"
+    texte = str(int(valeur)) if float(valeur) == int(valeur) else f"{valeur:g}"
+    return texte.replace(".", ",")
 
 
 # --------------------------------------------------------------------------

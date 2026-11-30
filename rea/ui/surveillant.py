@@ -63,7 +63,7 @@ def _a_traiter(base) -> None:
     validité : un antibiotique qui manque à 8 h manquera à 16 h si personne ne
     le commande. Le reste — nouveautés, affectations — peut attendre midi.
     """
-    jour = st.date_input("Journée", value=date.today(), key="surv_jour_traiter")
+    jour = st.date_input("Journée", value=date.today(), key="surv_jour_traiter", format="DD/MM/YYYY")
     lignes = adm_service.a_traiter(base, str(jour))
     if not lignes:
         st.success(
@@ -87,7 +87,7 @@ def _a_traiter(base) -> None:
             f"<b>{l['produit']}</b> ({l['voie']}) à {l['heure_prevue']:02d} h — "
             f"{l['nom_affichage']}, matricule {l['matricule']}, "
             f"lit {l['lit_admission']}"
-            f"<br><span style='color:#64748b'>{l['libelle_motif']}"
+            f"<br><span style='color:#6c6b66'>{l['libelle_motif']}"
             + (f" — {l['motif']}" if l.get("motif") else "")
             + (f" · noté par {l['soignant']}" if l.get("soignant") else "")
             + "</span></div>"
@@ -122,7 +122,7 @@ def _nouveautes(base) -> None:
             f"<div style='border-left:3px solid {couleur};padding:.25rem .6rem;"
             f"margin-bottom:.35rem'>"
             f"<div style='font-size:.92rem'>{e['texte']}</div>"
-            f"<div style='font-size:.75rem;color:#94a3b8'>"
+            f"<div style='font-size:.75rem;color:#75746f'>"
             f"{e['quand_lisible']}"
             + (f" · {e['auteur']}" if e["auteur"] else "")
             + "</div></div>",
@@ -145,7 +145,7 @@ def _affectations(base, utilisateur_id) -> None:
     _vacation, jour_du_poste = affectations_service.poste_courant()
     jour = st.date_input(
         "Jour de prise de poste", value=supervision_service.parse_jour(jour_du_poste),
-        key="surv_jour",
+        key="surv_jour", format="DD/MM/YYYY",
     )
     jour_str = str(jour)
     toutes = affectations_service.du_jour(base, jour_str)
@@ -160,9 +160,9 @@ def _affectations(base, utilisateur_id) -> None:
             contenu = "".join(
                 f"<div style='padding:.2rem 0;font-size:.86rem'>"
                 f"<b>Lit {a['lit_admission']}</b> — {a['nom_affichage']}"
-                f"<br><span style='color:#64748b'>{a['soignant']}</span></div>"
+                f"<br><span style='color:#6c6b66'>{a['soignant']}</span></div>"
                 for a in lignes
-            ) or "<span style='color:#94a3b8'>Personne n'a encore pris ce poste.</span>"
+            ) or "<span style='color:#75746f'>Personne n'a encore pris ce poste.</span>"
             theme.bloc_html(
                 f"{dom_vacations.libelle(code)} · {dom_vacations.horaire(code)}",
                 contenu, theme.BLEU if lignes else theme.GRIS,
@@ -212,7 +212,7 @@ def _affectations(base, utilisateur_id) -> None:
 
 def _medicaments(base) -> None:
     jour = st.date_input("Pour la journée du", value=date.today(),
-                         key="surv_jour_medicaments")
+                         key="surv_jour_medicaments", format="DD/MM/YYYY")
     st.caption(
         "Les traitements en cours ce jour-là, patient par patient. Les soins, "
         "la kiné et la surveillance n'y figurent pas : ils ne se commandent "
@@ -225,10 +225,10 @@ def _medicaments(base) -> None:
 
     for p in patients:
         lignes = "".join(
-            f"<tr><td style='padding:.15rem .5rem;color:#64748b;white-space:nowrap'>"
+            f"<tr><td style='padding:.15rem .5rem;color:#6c6b66;white-space:nowrap'>"
             f"{l['voie']}</td>"
             f"<td style='padding:.15rem .5rem'>{l['detail']}</td>"
-            f"<td style='padding:.15rem .5rem;color:#94a3b8;white-space:nowrap'>"
+            f"<td style='padding:.15rem .5rem;color:#75746f;white-space:nowrap'>"
             f"{l['jour']}</td></tr>"
             for l in p["lignes"]
         )

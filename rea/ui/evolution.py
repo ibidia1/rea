@@ -153,7 +153,7 @@ def panneau_aides(sejour: dict, date_jour_str: str) -> None:
         colonnes = st.columns(min(len(rappels), 3))
         for i, r in enumerate(rappels):
             note = "" if r["valide"] else (
-                "<br><span style='color:#94a3b8;font-size:0.78rem'>"
+                "<br><span style='color:#75746f;font-size:0.78rem'>"
                 "Règle de service non encore signée par un senior.</span>"
             )
             with colonnes[i % len(colonnes)]:
@@ -163,7 +163,9 @@ def panneau_aides(sejour: dict, date_jour_str: str) -> None:
                 )
                 _protocole_de_la_regle(sejour, date_jour_str, r["code"])
     else:
-        theme.bloc_html("Rappels", "Aucun rappel déclenché aujourd'hui.", theme.VERT)
+        theme.bloc_html(
+            "Rappels", f"Aucun rappel déclenché le {format_date_fr(date_jour_str)}.", theme.OK
+        )
     st.caption(
         "Ces rappels sont déclaratifs : leurs seuils se modifient dans "
         "`regles/*.json`, sans reprogrammer le logiciel. Aucun ne propose de "
@@ -181,7 +183,7 @@ def _bloc_score(score, complement: str = "") -> None:
         debut = ", ".join(score.manquantes[:3])
         reste = len(score.manquantes) - 3
         manque = (
-            "<br><span style='color:#94a3b8;font-size:0.78rem' title='"
+            "<br><span style='color:#75746f;font-size:0.78rem' title='"
             + "; ".join(score.manquantes)
             + f"'>Incomplet — {len(score.manquantes)} variables manquantes : {debut}"
             + (f" et {reste} autres" if reste > 0 else "")
@@ -189,7 +191,7 @@ def _bloc_score(score, complement: str = "") -> None:
         )
     non_valide = (
         "" if score.valide
-        else "<br><span style='color:#94a3b8;font-size:0.78rem'>Barème non encore "
+        else "<br><span style='color:#75746f;font-size:0.78rem'>Barème non encore "
              "relu par un senior contre la publication.</span>"
     )
     theme.bloc_html(
@@ -238,7 +240,7 @@ def panneau_scores(sejour: dict, date_jour_str: str) -> None:
                 "Jours sans ventilation (J28)",
                 f"<span style='font-size:1.6rem;font-weight:600'>{jsv}</span>"
                 if jsv is not None else
-                "<span style='color:#94a3b8'>Pas encore calculable — "
+                "<span style='color:#75746f'>Pas encore calculable — "
                 "période de 28 jours non écoulée.</span>",
                 theme.BLEU if jsv is not None else theme.GRIS,
             )
@@ -256,7 +258,7 @@ def _bloc_definition(verdict) -> None:
     if not verdict.applicable:
         theme.bloc_html(
             verdict.definition,
-            "<span style='color:#94a3b8'>Non applicable — manque "
+            "<span style='color:#75746f'>Non applicable — manque "
             f"{', '.join(verdict.manquants)}</span>",
             theme.GRIS,
         )
@@ -450,7 +452,7 @@ def _bloc_bilan_hydrique(sejour: dict, date_jour_str: str, elements: dict,
     if bilan.net_ml is None:
         theme.bloc_html(
             "Bilan hydrique /24 h",
-            f"<span style='color:#94a3b8'>{bilan.motif_indisponible}</span>",
+            f"<span style='color:#75746f'>{bilan.motif_indisponible}</span>",
             theme.GRIS,
         )
         return
@@ -480,8 +482,8 @@ def _bloc_bilan_hydrique(sejour: dict, date_jour_str: str, elements: dict,
         f"Entrées <b>{champs.format_valeur(round(bilan.entrees_ml))} mL</b>"
         f" − Total pertes <b>{champs.format_valeur(round(bilan.sorties_ml))} mL</b>"
         f"</span>"
-        f"<br><span style='font-size:.8rem;color:#64748b'>{' · '.join(detail)}</span>"
-        f"<br><span style='color:#94a3b8;font-size:.75rem'>{note}</span>",
+        f"<br><span style='font-size:.8rem;color:#6c6b66'>{' · '.join(detail)}</span>"
+        f"<br><span style='color:#75746f;font-size:.75rem'>{note}</span>",
         theme.BLEU,
     )
 
@@ -532,7 +534,7 @@ def _bloc_avis(sejour: dict, date_jour_str: str) -> None:
         )
         # L'avis peut avoir été donné hier soir et n'être saisi que ce matin :
         # c'est sa date qui compte, pas celle de la frappe.
-        date_avis = st.date_input("Date de l'avis", value=parse_date(date_jour_str))
+        date_avis = st.date_input("Date de l'avis", value=parse_date(date_jour_str), format="DD/MM/YYYY")
         texte = st.text_area(
             "Avis", value="", height=70,
             placeholder="ex. Pas d'indication chirurgicale, adresser en consultation externe",
@@ -678,7 +680,7 @@ def onglet_evolution(sejour: dict) -> None:
     et non sur aujourd'hui, qui n'a que deux heures et rien à raconter.
     """
     defaut = dom.dernier_jour_clos()
-    date_jour = st.date_input("Jour", value=defaut, key="date_evolution")
+    date_jour = st.date_input("Jour", value=defaut, key="date_evolution", format="DD/MM/YYYY")
     date_jour_str = str(date_jour)
     if not dom.journee_close(date_jour):
         st.info(

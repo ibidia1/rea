@@ -72,11 +72,18 @@ def test_nombre_saisi_rend_non_renseigne_plutot_que_zero(saisi):
 @pytest.mark.parametrize("valeur, attendu", [
     (None, "—"),           # non renseigné se voit
     (8.0, "8"),            # pas de « 8.0 » sur une feuille imprimée
-    (8.2, "8.2"),
+    (8.2, "8,2"),          # virgule française, comme partout ailleurs
     (215.0, "215"),
 ])
 def test_format_valeur_affiche_sans_decimale_inutile(valeur, attendu):
     assert champs.format_valeur(valeur) == attendu
+
+
+def test_une_valeur_affichee_se_ressaisit_telle_quelle():
+    """La valeur affichée sert aussi de valeur de départ d'un champ (vitesse
+    d'un P.S.E.) : avec la virgule, elle doit se relire à l'identique."""
+    for valeur in (0.5, 2.25, 12.0, 1500.0):
+        assert champs.nombre_saisi(champs.format_valeur(valeur)) == valeur
 
 
 # -- mode visite : il lit, il n'écrit pas -----------------------------------

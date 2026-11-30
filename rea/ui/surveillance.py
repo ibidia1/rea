@@ -163,7 +163,7 @@ def _tableau(grille: dict, heures, sorties: dict, recueils: list[str],
         connus = [v for v in volumes if v is not None]
         total = (
             f"<b>{_nombre(sum(connus))}</b> {html.escape(unite)} "
-            f"<span style='color:#94a3b8'>/ {len(connus)} h</span>"
+            f"<span style='color:#75746f'>/ {len(connus)} h</span>"
             if connus else ""
         )
         lignes += _rangee(libelle, total, volumes, heures, bornes)
@@ -173,7 +173,7 @@ def _tableau(grille: dict, heures, sorties: dict, recueils: list[str],
         ]
         lignes += _rangee(
             f"{libelle} — niveau", "", marques, heures, bornes,
-            couleur="#94a3b8", brut=True,
+            couleur="#75746f", brut=True,
         )
         lignes += _rangee_etat(cle, libelle, heures, bornes, etats or {})
     # Le résumé **avant** les heures, et non après. Vingt-quatre colonnes ne
@@ -184,8 +184,8 @@ def _tableau(grille: dict, heures, sorties: dict, recueils: list[str],
     return (
         "<div style='overflow-x:auto'><table style='font-size:.95rem;"
         "border-collapse:collapse'>"
-        f"<tr style='color:#64748b'><th></th>"
-        "<th style='padding:.3rem .6rem;border-right:1px solid #94a3b8;"
+        f"<tr style='color:#6c6b66'><th></th>"
+        "<th style='padding:.3rem .6rem;border-right:1px solid #75746f;"
         "font-weight:600'>Journée</th>"
         f"{entetes}</tr>{lignes}</table></div>"
     )
@@ -262,7 +262,7 @@ def _rangee(libelle, resume, valeurs, heures, bornes, *, couleur="", brut=False)
         f"<td style='padding:.3rem .55rem;white-space:nowrap;font-weight:600{style}'>"
         f"{html.escape(libelle)}</td>"
         f"<td style='padding:.3rem .6rem;white-space:nowrap;"
-        f"border-right:1px solid #94a3b8'>{resume}</td>"
+        f"border-right:1px solid #75746f'>{resume}</td>"
         f"{cases}</tr>"
     )
 
@@ -288,7 +288,7 @@ def _signatures(base, sejour_id: str, date_jour: str) -> str:
         morceaux.append(texte)
     par_vacation = " · ".join(morceaux)
     return (
-        f"<div style='margin-top:.4rem;font-size:.75rem;color:#64748b'>"
+        f"<div style='margin-top:.4rem;font-size:.75rem;color:#6c6b66'>"
         f"Relevé par — {par_vacation}</div>"
     )
 
@@ -299,7 +299,7 @@ def _bornes_de_vacation() -> set[int]:
 
 
 def _bord(heure: int, bornes: set[int]) -> str:
-    return ";border-left:1px solid #94a3b8" if heure in bornes else ""
+    return ";border-left:1px solid #75746f" if heure in bornes else ""
 
 
 def _nombre(valeur) -> str:

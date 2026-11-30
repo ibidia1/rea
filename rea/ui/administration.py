@@ -285,13 +285,13 @@ def _journal(base: Base) -> None:
             f"<td>{ligne.get('utilisateur_nom') or '—'}</td>"
             f"<td><b>{ligne['table_cible']}</b></td>"
             f"<td style='color:{couleur}'>{libelle}</td>"
-            f"<td style='color:#64748b'>{details[:160]}</td>"
+            f"<td style='color:#6c6b66'>{details[:160]}</td>"
             "</tr>"
         )
     st.markdown(
         "<div style='max-height:520px;overflow:auto'>"
         "<table style='width:100%;font-size:0.82rem;border-collapse:collapse'>"
-        "<thead><tr style='text-align:left;color:#64748b'>"
+        "<thead><tr style='text-align:left;color:#6c6b66'>"
         "<th>Date</th><th>Utilisateur</th><th>Table</th><th>Action</th><th>Détail</th>"
         "</tr></thead><tbody>" + "".join(corps) + "</tbody></table></div>",
         unsafe_allow_html=True,
@@ -362,18 +362,18 @@ def _referentiels() -> None:
             "Plusieurs versions cohabitent : " + ", ".join(sorted(versions))
             + ". C'est permis, mais il faut le savoir avant de comparer deux "
             "extractions.",
-            icon="⚠️",
+            icon=":material/warning:",
         )
     corps = "".join(
         f"<tr><td><b>{l['libelle']}</b><br>"
-        f"<span style='color:#94a3b8;font-size:0.78rem'>{l['nom']}.json</span></td>"
+        f"<span style='color:#75746f;font-size:0.78rem'>{l['nom']}.json</span></td>"
         f"<td style='text-align:right'>{l['nb_valeurs']}</td>"
         f"<td style='white-space:nowrap'>{l['version']}</td></tr>"
         for l in inventaire
     )
     st.markdown(
         "<table style='width:100%;font-size:0.85rem;border-collapse:collapse'>"
-        "<thead><tr style='text-align:left;color:#64748b'>"
+        "<thead><tr style='text-align:left;color:#6c6b66'>"
         "<th>Référentiel</th><th style='text-align:right'>Valeurs</th><th>Version</th>"
         "</tr></thead><tbody>" + corps + "</tbody></table>",
         unsafe_allow_html=True,
@@ -432,7 +432,7 @@ def _essayer_un_role() -> None:
         lignes += (
             f"<tr><td style='padding:.2rem .5rem;white-space:nowrap'>"
             f"<b>{dom_droits.libelle(role)}</b></td>"
-            f"<td style='padding:.2rem .5rem;color:#64748b'>{droits}</td></tr>"
+            f"<td style='padding:.2rem .5rem;color:#6c6b66'>{droits}</td></tr>"
         )
     st.markdown(
         "<table style='font-size:.82rem;border-collapse:collapse'>"
@@ -480,7 +480,7 @@ def _molecules(base: Base, utilisateur_id: str | None) -> None:
             synonymes = (" · " + " · ".join(molecule.synonymes)) if molecule.synonymes else ""
             st.markdown(
                 f"**{molecule.libelle}**{synonymes} "
-                f"<span style='color:#94a3b8'>— {molecule.unite or 'sans unité'} · "
+                f"<span style='color:#75746f'>— {molecule.unite or 'sans unité'} · "
                 f"{origine}</span>",
                 unsafe_allow_html=True,
             )

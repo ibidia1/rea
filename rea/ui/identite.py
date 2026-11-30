@@ -88,7 +88,7 @@ def onglet_identite(sejour: dict) -> None:
                 elements.append(
                     "Associé : " + ", ".join(listes.libelle_motif(m["code"]) for m in associes)
                 )
-            theme.bloc("Motif traumatique", elements, theme.ORANGE, grand=True)
+            theme.bloc("Motif traumatique", elements, theme.NEUTRE, grand=True)
         else:
             motifs = sejours_service.motifs_du_sejour(contexte.base(), sejour["id"])
             principal = next((m for m in motifs if m["principal"]), None)
@@ -98,7 +98,7 @@ def onglet_identite(sejour: dict) -> None:
                 elements.append(f"<b>{listes.libelle_motif(principal['code'])}</b>")
             elements += [listes.libelle_motif(m["code"]) for m in associes]
             theme.bloc(
-                "Motif d'admission", elements or ["Non renseigné"], theme.ORANGE, grand=True
+                "Motif d'admission", elements or ["Non renseigné"], theme.NEUTRE, grand=True
             )
 
     antecedents = sejours_service.antecedents_du_patient(contexte.base(), sejour["patient_id"])
@@ -493,7 +493,7 @@ def _modifier_admission(sejour: dict) -> None:
             "Date de naissance",
             value=parse_date(sejour.get("date_naissance")),
             min_value=date(1900, 1, 1), max_value=date.today(),
-            key=f"{prefixe}_naissance",
+            key=f"{prefixe}_naissance", format="DD/MM/YYYY",
         )
         c_sexe, c_groupe = st.columns(2)
         sexe = c_sexe.selectbox(
@@ -532,7 +532,7 @@ def _modifier_admission(sejour: dict) -> None:
         date_admission = c_date.date_input(
             "Date d'admission",
             value=parse_date(sejour["date_admission"]) or date.today(),
-            key=f"{prefixe}_date_admission",
+            key=f"{prefixe}_date_admission", format="DD/MM/YYYY",
         )
         heure_admission = c_heure.time_input(
             "Heure d'admission", value=_heure(sejour.get("heure_admission")),

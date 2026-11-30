@@ -7,13 +7,25 @@ Trois contraintes, dans cet ordre :
    perdre le fil, la largeur non.
 2. **Contraste** — l'écran est lu debout, parfois de loin, dans une pièce
    éclairée.
-3. **Un code couleur constant** dans toute l'application :
+3. **Les règles d'interface communes avec NéoParcours** (décision D48 de son
+   dossier de construction, établie sur les normes d'affichage des valeurs
+   critiques et de la fatigue d'alarme) :
 
-   * rouge   — alerte : allergie, décès, valeur trop haute, dernier jour
-   * orange  — attention : dispositif invasif, échéance proche
-   * bleu    — information calculée par le logiciel (compteurs, totaux)
-   * vert    — stable, disponible
-   * violet  — examens et explorations
+   * fonds gris neutres, cartes blanches, UN accent bleu encre — pour les
+     actions et ce que le logiciel calcule (compteurs, totaux) ;
+   * le rouge réservé à l'alerte — allergie, valeur hors norme, décès — et
+     jamais porté par la seule couleur : un mot ou un signe l'accompagne
+     toujours (« haut », « bas », « Allergie : … ») ;
+   * l'orange pour ce qui attend une action : échéance, tâche due, retrait
+     d'un dispositif ;
+   * le vert pour « rien à signaler » ;
+   * tout le reste en gris : pas de couleur décorative. Les voies et les
+     familles de dispositifs ne se reconnaissent plus à leur couleur mais à
+     leur titre — huit couleurs pour huit voies noyaient l'alerte, la seule
+     qui doive sauter aux yeux ;
+   * IBM Plex Sans pour le texte, IBM Plex Mono à chasse fixe pour les
+     chiffres qu'on compare en colonne (doses, valeurs, compteurs J) ;
+   * pas d'emoji, pas de dégradé, pas d'animation en boucle.
 """
 
 from __future__ import annotations
@@ -24,56 +36,41 @@ import streamlit as st
 
 from .. import listes
 
-ROUGE = "#D62839"
-ORANGE = "#E8850C"
-BLEU = "#1D6FB8"
-VERT = "#1E8E6A"
-VIOLET = "#7048B6"
-GRIS = "#5B6470"
-BORDURE = "#DDE3EC"
+# ---- Palette (les valeurs de NéoParcours) -------------------------------
+ALERTE = "#b8352b"      # hors norme, allergie, décès — toujours avec un texte
+ATTENTION = "#8f5400"   # échéance, tâche due
+ACCENT = "#2a5a8c"      # bleu encre : actions, valeurs calculées
+OK = "#2f7f52"          # rien à signaler
+NEUTRE = "#54534e"      # titres et textes secondaires
+DISCRET = "#6c6b66"     # légendes, valeurs anciennes
+BORDURE = "#e2e2de"
+LIGNE = "#ececea"       # séparateurs à l'intérieur d'une carte
+FOND_CARTE = "#ffffff"
+FOND_RELEVE = "#efefec"
+POLICE_CHIFFRES = "'IBM Plex Mono', ui-monospace, Consolas, monospace"
 
-# Couleur d'accent par voie d'administration : la pancarte se lit d'un coup
-# d'œil parce que chaque voie a toujours la même couleur.
-COULEUR_VOIE = {
-    "PO": VERT,
-    "IV": ROUGE,
-    "PSE": ORANGE,
-    "SC": BLEU,
-    "AEROSOL": VIOLET,
-    "SOINS": GRIS,
-    "KINE": GRIS,
-    "ENTREES": BLEU,
-}
+# Les anciens noms, gardés pour tous les écrans qui les emploient : ils
+# désignent désormais un SENS et non plus une teinte. Le violet, qui ne
+# portait aucun sens propre (« examens »), rejoint le gris.
+ROUGE = ALERTE
+ORANGE = ATTENTION
+BLEU = ACCENT
+VERT = OK
+VIOLET = NEUTRE
+GRIS = DISCRET
 
-# Un bouton par voie : le sélecteur de voie du panneau « Ajouter une ligne »
-# retrouve, bouton par bouton, la couleur que cette voie porte déjà sur la
-# pancarte — sans quoi les deux ne se répondraient pas visuellement.
-#
-# Le CSS vise les boutons par leur rang (`nth-of-type`), il suit donc l'ordre
-# des voies à l'écran, et non celui de `COULEUR_VOIE`. Les deux ont coïncidé
-# jusqu'au jour où l'ordre des blocs a changé (10 septembre 2026) : les
-# couleurs se sont alors décalées d'un cran, chaque bouton portant celle de
-# son voisin. `tests/test_ordre_des_voies.py` interdit que cela recommence.
-_CSS_BOUTONS_VOIES = "\n".join(
-    f'div[data-testid="stButtonGroup"] button[data-variant="segmented_control"]:nth-of-type({i}) {{'
-    f" border-color:{couleur} !important; }}\n"
-    f'div[data-testid="stButtonGroup"] button[data-variant="segmented_control"]:nth-of-type({i})[aria-checked="true"] {{'
-    f" background:{couleur} !important; border-color:{couleur} !important; }}\n"
-    f'div[data-testid="stButtonGroup"] button[data-variant="segmented_control"]:nth-of-type({i})[aria-checked="true"] p {{'
-    f" color:#fff !important; }}"
-    for i, couleur in enumerate(
-        (COULEUR_VOIE.get(voie, GRIS) for voie in listes.ORDRE_VOIES), start=1
-    )
-)
+# Les voies d'administration ne portent plus de couleur. Elles en avaient
+# huit — l'intraveineux en rouge, la couleur de l'alerte — et le panneau
+# « Ajouter une ligne » les reportait, bouton par bouton, sur le sélecteur
+# de voie… et, par fuite, sur TOUS les sélecteurs de l'application (les
+# onglets de la Recherche se retrouvaient cerclés d'orange, de rouge et de
+# violet). La voie se lit à son titre, en tête de bloc.
+COULEUR_VOIE = {voie: NEUTRE for voie in listes.ORDRE_VOIES}
 
-# Idem pour les familles de dispositifs.
-COULEUR_DISPOSITIF = {
-    "intubation": ROUGE, "sedation": ROUGE, "tracheotomie": ROUGE,
-    "sng": ORANGE, "gastrostomie": ORANGE,
-    "kt_central": VIOLET, "picc": VIOLET, "kta": VIOLET, "voie_peripherique": VIOLET,
-    "sonde_urinaire": BLEU, "ktsp": BLEU,
-    "drain_thoracique": GRIS, "drain_abdominal": GRIS, "dve": GRIS, "eer": GRIS,
-}
+# Idem pour les familles de dispositifs : l'intubation n'est pas une alerte,
+# c'est un état. Ce qui appelle une action (retirer la sonde d'intubation
+# après la trachéotomie, un cathéter ancien) le dit en toutes lettres.
+COULEUR_DISPOSITIF: dict[str, str] = {}
 
 CSS = f"""
 <style>
@@ -81,7 +78,7 @@ CSS = f"""
 .block-container {{
     /* 2.6rem en haut : moins que le défaut, mais assez pour passer sous la
        barre d'outils fixe de Streamlit, qui masquerait le premier titre. */
-    padding: 2.6rem 1.4rem 2rem 1.4rem !important;
+    padding: 2.6rem 1.5rem 2rem 1.5rem !important;
     max-width: 100% !important;
 }}
 
@@ -100,8 +97,9 @@ div[data-testid="stToolbarActions"],
 div[data-testid="stAppDeployButton"],
 div[data-testid="stMainMenu"],
 [data-testid="stMainMenuButton"] {{ display: none !important; }}
-div[data-testid="stVerticalBlock"] {{ gap: .4rem; }}
-div[data-testid="stHorizontalBlock"] {{ gap: .7rem; }}
+/* Grille de 4 px : les écarts sont des multiples de 4. */
+div[data-testid="stVerticalBlock"] {{ gap: 8px; }}
+div[data-testid="stHorizontalBlock"] {{ gap: 12px; }}
 
 /* ---- La poignée qui plie et déplie la barre latérale -----------------
    Elle existe déjà, mais Streamlit la dessine minuscule et pâle : le service
@@ -115,10 +113,10 @@ button[data-testid="stSidebarCollapseButton"],
 button[data-testid="stExpandSidebarButton"],
 div[data-testid="stSidebarCollapsedControl"] button,
 div[data-testid="collapsedControl"] button {{
-    border: 1px solid {ROUGE} !important;
+    border: 1px solid {ACCENT} !important;
     border-radius: 8px !important;
-    color: {ROUGE} !important;
-    background: #ffffff !important;
+    color: {ACCENT} !important;
+    background: {FOND_CARTE} !important;
     width: 2rem !important; height: 2rem !important;
     opacity: 1 !important;
 }}
@@ -126,85 +124,123 @@ div[data-testid="collapsedControl"] button {{
 /* ---- Échelle typographique -------------------------------------------
    Volontairement plus petite que le défaut de Streamlit : les cartes sont
    étroites (six par rangée), un texte trop grand les fait paraître pleines
-   à craquer alors qu'elles portent trois informations. */
+   à craquer alors qu'elles portent trois informations. Graisse 600 au plus
+   pour les titres : la hiérarchie vient de la taille et de l'espace, pas
+   du noir. */
 html, body, [class*="css"] {{ font-size: 15px; }}
-h1 {{ font-size: 1.45rem !important; font-weight: 700 !important; margin-bottom: .15rem !important; }}
-h2 {{ font-size: 1.1rem !important; margin: .2rem 0 .1rem 0 !important; }}
-h3, h4, h5 {{ font-size: .95rem !important; margin: .1rem 0 !important; }}
-hr {{ margin: .45rem 0 !important; }}
+h1 {{ font-size: 1.45rem !important; font-weight: 600 !important; margin-bottom: 4px !important;
+     letter-spacing: -.005em; }}
+h2 {{ font-size: 1.1rem !important; font-weight: 600 !important; margin: 4px 0 4px 0 !important; }}
+h3, h4, h5 {{ font-size: .95rem !important; font-weight: 600 !important; margin: 4px 0 !important; }}
+hr {{ margin: 8px 0 !important; border-color: {BORDURE} !important; }}
 p, li, .stMarkdown {{ font-size: .86rem; }}
 label, .stSelectbox label, .stTextInput label {{ font-size: .82rem !important; }}
 
+/* Les chiffres qu'on compare d'une ligne à l'autre : chasse fixe, tous les
+   chiffres de la même largeur, la virgule tombe toujours au même endroit. */
+.rea-num, code {{ font-family: {POLICE_CHIFFRES}; font-variant-numeric: tabular-nums; }}
+
 /* ---- Boutons compacts ------------------------------------------------ */
-div[data-testid="stButton"] > button {{
-    padding: .28rem .7rem; font-size: .84rem; border-radius: 8px;
-    border: 1px solid {BORDURE}; min-height: 0;
+div[data-testid="stButton"] > button,
+div[data-testid="stDownloadButton"] > button {{
+    padding: 4px 12px; font-size: .84rem; border-radius: 6px; min-height: 0;
 }}
-div[data-testid="stButton"] > button:hover {{ border-color: {ROUGE}; color: {ROUGE}; }}
-div[data-testid="stExpander"] details {{ border-radius: 9px; border-color: {BORDURE}; }}
+/* Le fond blanc et le survol bleu, pour les boutons ordinaires SEULEMENT :
+   un bouton principal a un texte blanc, sur fond blanc il disparaissait. */
+div[data-testid="stButton"] > button:not([kind="primary"]):not([data-testid="stBaseButton-primary"]),
+div[data-testid="stDownloadButton"] > button:not([kind="primary"]):not([data-testid="stBaseButton-primary"]) {{
+    border: 1px solid {BORDURE}; background: {FOND_CARTE};
+}}
+div[data-testid="stButton"] > button:not([kind="primary"]):not([data-testid="stBaseButton-primary"]):hover,
+div[data-testid="stDownloadButton"] > button:not([kind="primary"]):not([data-testid="stBaseButton-primary"]):hover {{
+    border-color: {ACCENT}; color: {ACCENT};
+}}
+div[data-testid="stExpander"] details {{ border-radius: 8px; border-color: {BORDURE};
+    background: {FOND_CARTE}; }}
 div[data-testid="stExpander"] summary p {{ font-size: .86rem; }}
 
-/* ---- Métriques compactes -------------------------------------------- */
+/* ---- Métriques : une carte blanche, le chiffre en chasse fixe -------- */
 div[data-testid="stMetric"] {{
-    background: #FFF; border: 1px solid {BORDURE}; border-radius: 9px;
-    padding: .4rem .6rem; border-left: 3px solid {BLEU};
+    background: {FOND_CARTE}; border: 1px solid {BORDURE}; border-radius: 8px;
+    padding: 8px 12px;
 }}
-div[data-testid="stMetricLabel"] p {{ font-size: .7rem !important; color: {GRIS}; font-weight: 600; }}
-div[data-testid="stMetricValue"] {{ font-size: 1.15rem !important; font-weight: 700; }}
-div[data-testid="stMetricDelta"] {{ font-size: .74rem !important; }}
+div[data-testid="stMetricLabel"] p {{ font-size: .72rem !important; color: {NEUTRE};
+    font-weight: 500; }}
+div[data-testid="stMetricValue"] {{ font-size: 1.15rem !important; font-weight: 500;
+    font-family: {POLICE_CHIFFRES}; font-variant-numeric: tabular-nums; }}
+div[data-testid="stMetricDelta"] {{ font-size: .74rem !important;
+    font-family: {POLICE_CHIFFRES}; }}
 
-/* ---- Cartes : de l'air à l'intérieur, des bords nets ---------------- */
+/* ---- Cartes : blanches sur le fond gris, des bords nets -------------- */
 div[data-testid="stVerticalBlockBorderWrapper"] {{
-    border-radius: 10px !important; border-color: {BORDURE} !important;
+    border-radius: 8px !important; border-color: {BORDURE} !important;
+}}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(> div > div[data-testid="stVerticalBlock"]) {{
+    background: {FOND_CARTE};
 }}
 div[data-testid="stVerticalBlockBorderWrapper"] > div > div[data-testid="stVerticalBlock"] {{
-    padding: .15rem .1rem;
+    padding: 4px 0;
 }}
 
 /* ---- Tuiles de lit --------------------------------------------------- */
 .rea-lit {{ line-height: 1.3; }}
-.rea-lit-num {{ font-size: .66rem; font-weight: 700; letter-spacing: .07em;
-    text-transform: uppercase; color: {GRIS}; }}
-.rea-lit-nom {{ font-size: .92rem; font-weight: 700; margin: 2px 0 1px 0;
+.rea-lit-num {{ font-size: .68rem; font-weight: 600; letter-spacing: .07em;
+    text-transform: uppercase; color: {DISCRET}; }}
+.rea-lit-nom {{ font-size: .92rem; font-weight: 600; margin: 4px 0 0 0;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
-.rea-lit-motif {{ font-size: .76rem; color: {GRIS}; margin-bottom: 3px;
+.rea-lit-motif {{ font-size: .76rem; color: {NEUTRE}; margin-bottom: 4px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
-.rea-lit-libre {{ font-size: .84rem; color: {VERT}; font-weight: 600; margin: 2px 0 4px 0; }}
+.rea-lit-libre {{ font-size: .84rem; color: {OK}; font-weight: 500; margin: 4px 0; }}
 
-/* ---- Pastilles d'état ------------------------------------------------ */
-.rea-chips {{ display: flex; flex-wrap: wrap; gap: 3px; margin: 1px 0 6px 0; }}
+/* ---- Pastilles d'état ------------------------------------------------
+   Rouge : alerte (allergie). Orange : une action attend. Bleu : ce que le
+   logiciel compte. Gris : un état, sans plus — un dispositif en place. Le
+   sens est toujours dans le texte de la pastille, la couleur ne fait que
+   le souligner. */
+.rea-chips {{ display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px 0; }}
 .rea-chip {{
-    display: inline-flex; align-items: center; padding: 0 6px; border-radius: 999px;
-    font-size: .68rem; font-weight: 600; line-height: 1.6; border: 1px solid transparent;
+    display: inline-flex; align-items: center; padding: 0 8px; border-radius: 4px;
+    font-size: .7rem; font-weight: 500; line-height: 1.7; border: 1px solid transparent;
     white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
 }}
-.rea-chip.alerte    {{ background: #FCE4E7; color: #96131F; border-color: #F3BFC5; }}
-.rea-chip.attention {{ background: #FDF0DC; color: #8A5200; border-color: #F5D9AE; }}
-.rea-chip.info      {{ background: #E4EEF9; color: #144E7F; border-color: #C2D9F0; }}
-.rea-chip.ok        {{ background: #E1F2EC; color: #14624A; border-color: #B9E0D2; }}
-.rea-chip.examen    {{ background: #EEE8F8; color: #4C2E86; border-color: #D6C8F0; }}
-.rea-chip.neutre    {{ background: #EEF1F6; color: #454C58; border-color: {BORDURE}; }}
+.rea-chip.alerte    {{ background: rgba(184,53,43,.07); color: #9c2a21; border-color: rgba(184,53,43,.35);
+    font-weight: 600; }}
+.rea-chip.attention {{ background: rgba(208,138,26,.09); color: {ATTENTION}; border-color: rgba(176,111,8,.35); }}
+.rea-chip.info      {{ background: rgba(42,90,140,.08); color: #234c76; border-color: rgba(42,90,140,.25); }}
+.rea-chip.ok        {{ background: rgba(47,127,82,.08); color: #256541; border-color: rgba(47,127,82,.28); }}
+.rea-chip.fort      {{ background: {FOND_CARTE}; color: #1c1c1a; border-color: rgba(28,28,26,.32);
+    font-weight: 600; }}
+.rea-chip.examen,
+.rea-chip.neutre    {{ background: {FOND_CARTE}; color: {NEUTRE}; border-color: {BORDURE}; }}
 
-/* ---- Blocs de section colorés --------------------------------------- */
+/* Une valeur hors norme : la couleur ET le mot. */
+.rea-hors {{ display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 3px;
+    font-size: .68rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+    color: #9c2a21; background: rgba(184,53,43,.07); vertical-align: 1px;
+    font-family: 'IBM Plex Sans', sans-serif; }}
+
+/* ---- Blocs de section ----------------------------------------------- */
 .rea-bloc {{
-    border: 1px solid {BORDURE}; border-left: 3px solid {GRIS};
-    border-radius: 8px; padding: 7px 10px 6px 10px; background: #fff; margin-bottom: 6px;
+    border: 1px solid {BORDURE};
+    border-radius: 8px; padding: 8px 12px; background: {FOND_CARTE}; margin-bottom: 8px;
 }}
 .rea-bloc-titre {{
-    font-size: .64rem; font-weight: 800; letter-spacing: .085em;
-    text-transform: uppercase; margin-bottom: 3px;
+    font-size: .66rem; font-weight: 600; letter-spacing: .08em;
+    text-transform: uppercase; margin-bottom: 4px;
 }}
-.rea-bloc ul {{ margin: 0; padding-left: .95rem; }}
+.rea-bloc ul {{ margin: 0; padding-left: 1rem; }}
 .rea-bloc li {{ font-size: .82rem; line-height: 1.55; }}
 /* Variante « grand » — pour les trois blocs de tête de l'écran Identité, lus
    de loin et rarement plus de six lignes : la place est là (demande du
    service, 8 septembre). */
-.rea-bloc.grand {{ padding: 10px 13px 9px 13px; }}
-.rea-bloc.grand .rea-bloc-titre {{ font-size: .72rem; margin-bottom: 6px; }}
+.rea-bloc.grand {{ padding: 12px 16px 8px 16px; }}
+.rea-bloc.grand .rea-bloc-titre {{ font-size: .72rem; margin-bottom: 8px; }}
 .rea-bloc.grand li {{ font-size: 1rem; line-height: 1.75; }}
-.rea-bloc li.arretee, .rea-bloc li span.arretee, .arretee {{ text-decoration: line-through; color: {GRIS}; }}
-.rea-j {{ font-weight: 700; color: {BLEU}; }}
-.rea-fin {{ color: {ROUGE}; font-weight: 700; }}
+.rea-bloc li.arretee, .rea-bloc li span.arretee, .arretee {{ text-decoration: line-through; color: {DISCRET}; }}
+.rea-j {{ font-weight: 600; color: {ACCENT}; font-family: {POLICE_CHIFFRES};
+    font-variant-numeric: tabular-nums; font-size: .92em; }}
+/* Dernier jour d'une cure : une échéance, pas une alerte. */
+.rea-fin {{ color: {ATTENTION}; font-weight: 600; }}
 
 /* ---- Mode visite : lu debout, à un mètre de l'écran ------------------
    Le reste de l'application est lu assis, à cinquante centimètres, en train
@@ -214,63 +250,72 @@ div[data-testid="stVerticalBlockBorderWrapper"] > div > div[data-testid="stVerti
    nettement plus grande et une seule colonne de valeurs alignées : l'œil
    descend, il ne balaie pas (demande du service, 9 septembre). */
 .rea-v-bloc {{
-    border: 1px solid {BORDURE}; border-left: 4px solid {GRIS};
-    border-radius: 10px; background: #fff; margin-bottom: 9px; overflow: hidden;
+    border: 1px solid {BORDURE};
+    border-radius: 8px; background: {FOND_CARTE}; margin-bottom: 8px; overflow: hidden;
 }}
 .rea-v-titre {{
-    font-size: .7rem; font-weight: 800; letter-spacing: .09em;
-    text-transform: uppercase; padding: 6px 12px 5px 12px;
-    border-bottom: 1px solid {BORDURE};
+    font-size: .7rem; font-weight: 600; letter-spacing: .08em;
+    text-transform: uppercase; padding: 8px 12px 4px 12px;
+    border-bottom: 1px solid {LIGNE};
 }}
 .rea-v-ligne {{
-    display: flex; align-items: baseline; gap: 10px;
-    padding: 6px 12px; border-bottom: 1px solid #EEF1F6; font-size: 1.02rem;
+    display: flex; align-items: baseline; gap: 12px;
+    padding: 6px 12px; border-bottom: 1px solid {LIGNE}; font-size: 1.02rem;
 }}
 .rea-v-ligne:last-child {{ border-bottom: none; }}
-.rea-v-ligne:nth-child(even) {{ background: #FAFBFD; }}
+.rea-v-ligne:nth-child(even) {{ background: #fbfbfa; }}
 /* Le compteur de jours, en tête et de largeur fixe : c'est la colonne que
    l'œil suit pour trouver « J7/7 » sans lire les lignes une à une. */
 .rea-v-j {{
-    flex: none; min-width: 3.5rem; font-weight: 700; font-size: .84rem;
-    color: {BLEU}; text-align: right;
+    flex: none; min-width: 3.5rem; font-weight: 600; font-size: .84rem;
+    color: {ACCENT}; text-align: right;
+    font-family: {POLICE_CHIFFRES}; font-variant-numeric: tabular-nums;
 }}
-.rea-v-j.fin {{ color: {ROUGE}; }}
-.rea-v-produit {{ flex: 1 1 auto; font-weight: 600; }}
+.rea-v-j.fin {{ color: {ATTENTION}; }}
+.rea-v-produit {{ flex: 1 1 auto; font-weight: 500; }}
 .rea-v-dose {{
-    flex: none; font-variant-numeric: tabular-nums; font-weight: 700;
-    color: #1A2430; white-space: nowrap;
+    flex: none; font-variant-numeric: tabular-nums;
+    font-weight: 600; color: #1c1c1a; white-space: nowrap;
 }}
-.rea-v-detail {{ font-size: .8rem; color: {GRIS}; font-weight: 400; }}
-.rea-v-ligne.arretee .rea-v-produit {{ text-decoration: line-through; color: {GRIS}; }}
-.rea-v-vide {{ padding: 8px 12px; font-size: .86rem; color: {GRIS}; }}
+.rea-v-detail {{ font-size: .8rem; color: {DISCRET}; font-weight: 400;
+    font-family: 'IBM Plex Sans', sans-serif; }}
+.rea-v-ligne.arretee .rea-v-produit {{ text-decoration: line-through; color: {DISCRET}; }}
+.rea-v-vide {{ padding: 8px 12px; font-size: .86rem; color: {DISCRET}; }}
 
 /* Une valeur de biologie et sa précédente : le chiffre gros, la cinétique
    petite à côté. Une valeur seule ne dit pas si le rein décroche. */
 .rea-v-mesure {{
     display: flex; align-items: baseline; gap: 8px;
-    padding: 5px 12px; border-bottom: 1px solid #EEF1F6; font-size: .95rem;
+    padding: 4px 12px; border-bottom: 1px solid {LIGNE}; font-size: .95rem;
 }}
 .rea-v-mesure:last-child {{ border-bottom: none; }}
-.rea-v-nom {{ flex: 1 1 auto; color: {GRIS}; }}
-.rea-v-val {{ font-weight: 700; font-size: 1.08rem; font-variant-numeric: tabular-nums; }}
-.rea-v-val.haut {{ color: {ROUGE}; }}
-.rea-v-val.bas {{ color: {BLEU}; }}
-.rea-v-avant {{ font-size: .78rem; color: {GRIS}; font-variant-numeric: tabular-nums; }}
-.rea-v-texte {{ padding: 7px 12px; font-size: .95rem; line-height: 1.55; }}
+.rea-v-nom {{ flex: 1 1 auto; color: {NEUTRE}; }}
+.rea-v-val {{ font-weight: 500; font-size: 1.05rem;
+    font-family: {POLICE_CHIFFRES}; font-variant-numeric: tabular-nums; }}
+/* Hors norme, vers le haut comme vers le bas : une seule couleur d'alerte,
+   et le mot « haut » ou « bas » à côté (voir `_mesure`). */
+.rea-v-val.haut, .rea-v-val.bas {{ color: {ALERTE}; }}
+.rea-v-avant {{ font-size: .78rem; color: {DISCRET};
+    font-family: {POLICE_CHIFFRES}; font-variant-numeric: tabular-nums; }}
+.rea-v-texte {{ padding: 8px 12px; font-size: .95rem; line-height: 1.55; }}
 
 /* ---- Prescrit : la ligne de pancarte, lisible sans se pencher --------
    Elle était en .82rem, la taille d'une légende. C'est pourtant la ligne la
    plus lue du logiciel. */
 .rea-p-ligne {{ display: flex; align-items: baseline; gap: 8px; font-size: .95rem; }}
 .rea-p-produit {{ flex: 1 1 auto; }}
-.rea-p-dose {{ flex: none; font-variant-numeric: tabular-nums; font-weight: 700; }}
+.rea-p-dose {{ flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }}
 
 /* ---- Tableaux plus denses ------------------------------------------- */
 div[data-testid="stDataFrame"] {{ font-size: .8rem; }}
+.rea-bloc table td, .rea-v-bloc table td {{ font-variant-numeric: tabular-nums; }}
 
-/* ---- Sélecteur de voie (panneau « Ajouter une ligne ») --------------- */
+/* ---- Sélecteurs segmentés --------------------------------------------
+   Ils passent à la ligne plutôt que de déborder. Leur couleur est celle de
+   l'accent, la même pour tous : plus aucune règle ne les vise par leur
+   rang, ce qui colorait les onglets de la Recherche aux
+   couleurs des voies. */
 div[data-testid="stButtonGroup"] > div[role="radiogroup"] {{ flex-wrap: wrap; }}
-{_CSS_BOUTONS_VOIES}
 
 /* ---- Au doigt, pas à la souris ---------------------------------------
    Les infirmiers ouvrent leur poste sur un téléphone, au lit du malade,
@@ -282,7 +327,7 @@ div[data-testid="stButtonGroup"] > div[role="radiogroup"] {{ flex-wrap: wrap; }}
 @media (max-width: 640px) {{
     /* Les marges latérales se resserrent, pas celle du haut : la barre
        d'outils de Streamlit est fixe et masquerait le titre de l'écran. */
-    .block-container {{ padding: 2.6rem .7rem 2rem .7rem !important; }}
+    .block-container {{ padding: 2.6rem 12px 2rem 12px !important; }}
     button {{ min-height: 46px !important; }}
     input[type="text"], input[type="number"], input[type="password"] {{
         min-height: 44px !important;
@@ -301,6 +346,27 @@ div[data-testid="stButtonGroup"] > div[role="radiogroup"] {{ flex-wrap: wrap; }}
 }}
 </style>
 """
+
+
+def style_bordure(couleur: str) -> str:
+    """La bordure gauche d'un bloc ne se marque que pour un ÉTAT — alerte,
+    action attendue, rien à signaler. Un bloc d'information garde le liseré
+    neutre de toutes les cartes : un trait de couleur sur chaque bloc ne
+    signalait plus rien."""
+    if couleur in (ALERTE, ATTENTION, OK):
+        return f"border-left:3px solid {couleur}"
+    return ""
+
+
+def hors_norme(sens: str | None, *, court: bool = False) -> str:
+    """Le mot qui accompagne une valeur hors norme : la couleur seule ne
+    porte jamais le sens (règle commune avec NéoParcours). `court` donne
+    « H » / « B », pour une cellule de tableau étroite."""
+    if sens not in ("haut", "bas"):
+        return ""
+    mot = ("H" if sens == "haut" else "B") if court else sens
+    titre = "au-dessus de la norme" if sens == "haut" else "en dessous de la norme"
+    return f'<span class="rea-hors" title="{titre}">{mot}</span>'
 
 
 def appliquer() -> None:
@@ -330,7 +396,7 @@ def bloc(titre: str, lignes_html: list[str], couleur: str = GRIS, *, grand: bool
     corps = "".join(f"<li>{l}</li>" for l in lignes_html) if lignes_html else ""
     classe = "rea-bloc grand" if grand else "rea-bloc"
     st.markdown(
-        f'<div class="{classe}" style="border-left-color:{couleur}">'
+        f'<div class="{classe}" style="{style_bordure(couleur)}">'
         f'<div class="rea-bloc-titre" style="color:{couleur}">{titre}</div>'
         f"<ul>{corps}</ul></div>",
         unsafe_allow_html=True,
@@ -339,7 +405,7 @@ def bloc(titre: str, lignes_html: list[str], couleur: str = GRIS, *, grand: bool
 
 def bloc_html(titre: str, contenu: str, couleur: str = GRIS) -> None:
     st.markdown(
-        f'<div class="rea-bloc" style="border-left-color:{couleur}">'
+        f'<div class="rea-bloc" style="{style_bordure(couleur)}">'
         f'<div class="rea-bloc-titre" style="color:{couleur}">{titre}</div>'
         f"{contenu}</div>",
         unsafe_allow_html=True,
