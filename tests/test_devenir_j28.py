@@ -79,3 +79,27 @@ def test_jours_sans_ventilation_d_un_deces_apres_j28(base):
     comptent (Schoenfeld 2002) — ils ne valent pas zéro."""
     sid = _sejour(base, 4, date_heure_sortie="2026-09-15T12:00", mode_sortie="deces")
     assert scores.jours_sans_ventilation(base, sid) == 28
+
+
+def test_jours_sans_ventilation_d_un_sortant_retrouve_vivant_a_j28(base):
+    """Intubé du 1er au 4, sorti le 10, retrouvé vivant à J28 : 25 jours sans
+    ventilation. Le critère restait « non calculable » pour tous les sortants
+    vivants avant J28, même une fois leur statut relevé."""
+    from rea.services import dispositifs
+
+    sid = _sejour(base, 5, date_heure_sortie="2026-08-10T12:00", mode_sortie="domicile")
+    i = dispositifs.poser(base, sejour_id=sid, type_="intubation", date_pose="2026-08-01")
+    dispositifs.retirer(base, i, date_retrait="2026-08-04", motif_retrait="programmee")
+    assert scores.jours_sans_ventilation(base, sid) is None        # statut inconnu
+    sejours.noter_statut_j28(base, sid, statut="vivant")
+    assert scores.jours_sans_ventilation(base, sid) == 25
+
+
+def test_une_sonde_oubliee_a_la_sortie_ne_retire_pas_de_jours_sans_ventilation(base):
+    from rea.services import dispositifs
+
+    sid = _sejour(base, 6, date_heure_sortie="2026-08-04T12:00",
+                  mode_sortie="transfert_hopital")
+    dispositifs.poser(base, sejour_id=sid, type_="intubation", date_pose="2026-08-01")
+    sejours.noter_statut_j28(base, sid, statut="vivant")
+    assert scores.jours_sans_ventilation(base, sid) == 25

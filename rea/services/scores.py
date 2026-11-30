@@ -15,7 +15,7 @@ bonnes dates :
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, timedelta
 
 from .. import aides as fichiers
 from ..database import Base
@@ -172,14 +172,27 @@ def jours_sans_ventilation(base: Base, sejour_id: str, duree: int = 28) -> int |
     if sejour is None:
         return None
     admission = parse_date(sejour["date_admission"])
-    fin_suivi = parse_date(sejour.get("date_sortie")) or date.today()
+    sortie = parse_date(sejour.get("date_sortie"))
+    fin_suivi = sortie or date.today()
     jours_observes = (fin_suivi - admission).days if admission else None
+    if dom_devenir.statut_j28(sejour) == "vivant":
+        # Sorti vivant avant J28 et retrouvé vivant à J28 (saisi à la
+        # relance) : la période est complète. Le critère restait « non
+        # calculable » pour tous ces patients — la majorité des sortants.
+        jours_observes = duree
+    # La ventilation ne compte que dans la fenêtre des 28 jours, et jamais
+    # après la sortie — une sonde laissée ouverte dans le logiciel au départ
+    # du patient retirait sinon des jours sans ventilation à chaque jour.
+    borne = admission + timedelta(days=duree) if admission else None
+    if sortie is not None and (borne is None or sortie < borne):
+        borne = sortie
     # Décédé **avant J28** — la définition des jours sans ventilation
     # (Schoenfeld, Crit Care Med 2002). Un décès en réanimation au 40e jour
     # laisse un patient vivant à J28 : ses jours sans ventilation se comptent.
     decede = dom_devenir.decede_avant_j28(sejour)
     return dom.jours_sans_ventilation(
-        jours_ventile=dispositifs_service.duree_ventilation_jours(base, sejour_id),
+        jours_ventile=dispositifs_service.duree_ventilation_jours(
+            base, sejour_id, fin_sejour=borne),
         decede=decede,
         duree_suivi_jours=duree,
         jours_observes=jours_observes,

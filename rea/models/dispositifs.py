@@ -261,7 +261,8 @@ def etats_affiches(etats_: list[EtatDispositif]) -> list[EtatDispositif]:
     return gardes
 
 
-def duree_ventilation_jours(lignes: list[dict], a_la_date: str | date | None = None) -> int:
+def duree_ventilation_jours(lignes: list[dict], a_la_date: str | date | None = None,
+                            fin_sejour: str | date | None = None) -> int:
     """Jours de ventilation sur prothèse : sonde d'intubation puis canule de
     trachéotomie, **sans compter deux fois** les jours où les deux se
     chevauchent. Retirer l'intubation au relais par la trachéotomie ne doit
@@ -270,12 +271,37 @@ def duree_ventilation_jours(lignes: list[dict], a_la_date: str | date | None = N
     Limite connue : un trachéotomisé sevré du respirateur, canule en place,
     continue d'être compté — le logiciel ne sait pas s'il est branché.
     """
+    return jours_exposition(lignes, TYPES_VENTILATION, a_la_date, fin_sejour)
+
+
+def jours_exposition(lignes: list[dict], types, a_la_date: str | date | None = None,
+                     fin_sejour: str | date | None = None) -> int:
+    """Jours d'exposition à au moins un dispositif des `types` — le
+    dénominateur des taux d'infection (protocole ECDC HAI-Net ICU : des
+    jours-patient exposés, pas des jours-dispositif additionnés).
+
+    * **La réunion des épisodes**, pas leur somme : deux cathéters centraux
+      posés ensemble, ou la sonde d'intubation encore là le jour de la
+      trachéotomie, ne font pas deux jours d'exposition.
+    * **Bornée à la sortie** (`fin_sejour`) : un dispositif que personne n'a
+      « retiré » dans le logiciel à la sortie ou au décès cessait de compter…
+      jamais. Il ajoutait un jour d'exposition à chaque jour qui passait, et
+      les taux d'infection du service baissaient d'eux-mêmes.
+
+    Un jour = un minuit passé avec le dispositif, comme le compteur J.
+    """
     reference = parse_date(a_la_date) or date.today()
-    intervalles = sorted(
-        (parse_date(l["date_pose"]), parse_date(l.get("date_retrait")) or reference)
-        for l in lignes
-        if l["type"] in TYPES_VENTILATION and parse_date(l.get("date_pose"))
-    )
+    borne = parse_date(fin_sejour)
+    intervalles = []
+    for l in lignes:
+        debut = parse_date(l.get("date_pose"))
+        if l["type"] not in types or debut is None:
+            continue
+        fin = parse_date(l.get("date_retrait")) or reference
+        if borne is not None:
+            fin = min(fin, borne)
+        intervalles.append((debut, fin))
+    intervalles.sort()
     total, fin_courante = 0, None
     for debut, fin in intervalles:
         if fin_courante is not None and debut < fin_courante:
