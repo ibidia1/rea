@@ -39,9 +39,13 @@ def _pancarte_de_demain(sejour: dict, date_jour_str: str) -> None:
     preparee = bool(journee_demain and journee_demain.get("preparee_le"))
     validee = bool(journee_demain and journee_demain.get("validee_le"))
 
+    # La date en clair sur chaque bouton, jamais « demain » : « demain »
+    # dépend du jour affiché au-dessus, qui n'est pas toujours aujourd'hui
+    # (règles d'interface communes avec NéoParcours).
+    jour_mois = format_date_fr(demain)[:5]
     st.markdown(f"**Pancarte du {format_date_fr(demain)}**")
     if not preparee:
-        if st.button("Préparer la pancarte de demain", use_container_width=True):
+        if st.button(f"Préparer la pancarte du {jour_mois}", use_container_width=True):
             prescriptions_service.preparer_pancarte_de_demain(
                 contexte.base(), sejour["id"], aujourdhui=date_jour_str, utilisateur_id=contexte.utilisateur_id()
             )
@@ -50,7 +54,7 @@ def _pancarte_de_demain(sejour: dict, date_jour_str: str) -> None:
 
     if not validee:
         st.caption("Préparée — à relire avant impression.")
-        if st.button("Valider la pancarte de demain", use_container_width=True):
+        if st.button(f"Valider la pancarte du {jour_mois}", use_container_width=True):
             prescriptions_service.valider_pancarte_de_demain(
                 contexte.base(), sejour["id"], aujourdhui=date_jour_str, utilisateur_id=contexte.utilisateur_id()
             )
@@ -58,13 +62,15 @@ def _pancarte_de_demain(sejour: dict, date_jour_str: str) -> None:
         return
 
     st.caption(f"Validée le {format_date_fr(journee_demain['validee_le'][:10])}.")
-    if st.button("Imprimer la pancarte de demain", type="primary", use_container_width=True):
+    if st.button(f"Imprimer la pancarte du {jour_mois}", type="primary",
+                 use_container_width=True):
         snap = pancarte_service.imprimer(
             contexte.base(), sejour["id"], demain, utilisateur_id=contexte.utilisateur_id()
         )
         st.session_state["derniere_impression"] = snap["html"]
         st.session_state["nom_impression"] = f"feuille-lit{sejour['lit_admission']}-{demain}.html"
-        st.success(f"Feuille de demain enregistrée — version {snap['version']}.")
+        st.success(f"Feuille du {format_date_fr(demain)} enregistrée — "
+                   f"version {snap['version']}.")
 
 
 def _soignants_du_patient(sejour: dict) -> None:
@@ -98,7 +104,7 @@ def _soignants_du_patient(sejour: dict) -> None:
             f" · <a href='tel:{a['telephone'].replace(' ', '')}'>{a['telephone']}</a>"
             if a.get("telephone") else ""
         )
-        couleur = theme.BLEU if courante else "#94a3b8"
+        couleur = theme.BLEU if courante else "#75746f"
         libelle = dom_vacations.libelle(a["vacation"])
         morceaux.append(
             f"<span style='color:{couleur}'>{libelle} : {nom}{numero}</span>"
@@ -141,7 +147,7 @@ def _non_donnes(sejour: dict, date_jour_str: str) -> None:
 
 
 def onglet_prescrit(sejour: dict) -> None:
-    date_jour = st.date_input("Jour affiché", value=date.today(), key="date_prescrit")
+    date_jour = st.date_input("Jour affiché", value=date.today(), key="date_prescrit", format="DD/MM/YYYY")
     date_jour_str = str(date_jour)
     _soignants_du_patient(sejour)
     _non_donnes(sejour, date_jour_str)
@@ -182,7 +188,7 @@ def onglet_prescrit(sejour: dict) -> None:
                 + ", ".join(bilan_entrees.sans_debit)
                 + " : ni vitesse, ni volume sur 24 h. Compléter la ligne pour "
                 "que le bilan hydrique ait un sens.",
-                icon="⚠️",
+                icon=":material/warning:",
             )
         _afficher_pancarte(
             voies_remplies, pancarte, date_jour_str, sedation, vitesses_jour,
@@ -680,7 +686,7 @@ def _panneau_ajouter_ligne(sejour: dict, date_jour_str: str) -> None:
     # produit — un formulaire Streamlit ne se réaffiche qu'une fois soumis.
     date_debut = st.date_input(
         "Début du traitement", value=date.fromisoformat(date_jour_str),
-        key=f"debut_{voie}_{sejour['id']}",
+        key=f"debut_{voie}_{sejour['id']}", format="DD/MM/YYYY",
     )
     jour_affiche = dom.etiquette_jour({"date_debut": str(date_debut)}, date_jour_str)
     if str(date_debut) != date_jour_str:

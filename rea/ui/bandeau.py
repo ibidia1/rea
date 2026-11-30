@@ -29,7 +29,7 @@ def bandeau_demonstration() -> None:
             "**BASE DE DÉMONSTRATION** — patients fictifs, refaite chaque jour. "
             "Ne pas y admettre un vrai patient : la base du service s'ouvre par "
             "l'icône « Réanimation - Local » ou « Réanimation - Serveur ».",
-            icon="🎓",
+            icon=":material/school:",
         )
 
 
@@ -58,7 +58,7 @@ def haut_de_page() -> None:
         f"« {dom_droits.libelle(essai)} ».** Tout ce qui s'écrit reste signé "
         f"« {utilisateur_ui.nom_utilisateur_courant()} » — l'essai change ce "
         "qu'on voit, jamais qui signe.",
-        icon="🧪",
+        icon=":material/science:",
     )
     if retour.button("Quitter l'essai", use_container_width=True,
                      type="primary", key="quitter_essai"):

@@ -267,7 +267,7 @@ def _etat_du_jour(sejour: dict, date_jour_str: str) -> None:
         if arret is not None:
             lignes_abords.append(f"<b>{html.escape(arret.texte.split(' (')[0])}</b>")
         if dom_dispositifs.intubation_a_retirer(etats) is not None:
-            lignes_abords.insert(0, f'<b style="color:{theme.ROUGE}">⚠ '
+            lignes_abords.insert(0, f'<b style="color:{theme.ATTENTION}">⚠ '
                                     f"{html.escape(dom_dispositifs.RAPPEL_INTUBATION)}</b>")
         _bloc("Abords et dispositifs",
               "".join(f'<div class="rea-v-ligne"><span class="rea-v-produit">{l}</span></div>'
@@ -321,8 +321,8 @@ def _gaz_du_sang(sejour: dict, date_jour_str: str) -> None:
         if not any(valeurs):
             continue
         cases = "".join(
-            f'<td style="padding:.15rem .4rem;text-align:right'
-            f'{";font-weight:700" if rang == len(gaz) - 1 else ";color:#64748b"}">'
+            f'<td class="rea-num" style="padding:.15rem .4rem;text-align:right'
+            f'{";font-weight:600" if rang == len(gaz) - 1 else ";color:#6c6b66"}">'
             f'{html.escape(v) if v else "—"}</td>'
             for rang, v in enumerate(valeurs)
         )
@@ -358,7 +358,7 @@ def _biologie(sejour: dict, date_jour_str: str) -> None:
     )
     if not jours:
         _bloc("Biologie",
-              '<div class="rea-v-vide">Aucun bilan enregistré.</div>', theme.VERT)
+              '<div class="rea-v-vide">Aucun bilan enregistré.</div>', theme.NEUTRE)
         return
 
     alertes = {
@@ -386,14 +386,18 @@ def _biologie(sejour: dict, date_jour_str: str) -> None:
             # Seule la valeur la plus récente porte l'alerte : colorer les
             # trois ferait lire trois anomalies là où il n'y en a qu'une, et
             # la colonne d'avant-hier n'appelle plus aucune conduite.
+            # La couleur ne porte jamais seule le sens : « H » ou « B » suit
+            # la valeur hors norme (règle commune avec NéoParcours).
+            sens = alertes.get(id_analyte) if dernier else None
             couleur = (
-                f";color:{theme.ROUGE};font-weight:700"
-                if dernier and alertes.get(id_analyte) else
-                (";font-weight:700" if dernier else ";color:#64748b")
+                f";color:{theme.ALERTE};font-weight:600" if sens else
+                (";font-weight:600" if dernier else f";color:{theme.DISCRET}")
             )
             cases += (
-                f'<td style="padding:.15rem .4rem;text-align:right{couleur}">'
-                f"{html.escape(_nombre(valeur)) if valeur is not None else '—'}</td>"
+                f'<td class="rea-num" style="padding:.15rem .4rem;text-align:right;'
+                f'white-space:nowrap{couleur}">'
+                f"{html.escape(_nombre(valeur)) if valeur is not None else '—'}"
+                f"{theme.hors_norme(sens, court=True)}</td>"
             )
         lignes += (
             f'<tr><td style="padding:.15rem .4rem;white-space:nowrap">'
@@ -405,7 +409,7 @@ def _biologie(sejour: dict, date_jour_str: str) -> None:
         "Biologie",
         '<div style="overflow-x:auto"><table style="width:100%;font-size:.82rem">'
         f'<tr><th></th>{entetes}</tr>{lignes}</table></div>',
-        theme.VERT,
+        theme.NEUTRE,
     )
 
 
@@ -431,7 +435,7 @@ def _infectieux(sejour: dict, date_jour_str: str) -> None:
             "</div>"
         )
     if lignes:
-        _bloc("Bilan infectieux", "".join(lignes), theme.ORANGE)
+        _bloc("Bilan infectieux", "".join(lignes), theme.NEUTRE)
 
 
 def _avis(sejour: dict, date_jour_str: str) -> None:
@@ -566,7 +570,10 @@ def _bilan_entrees_sorties(sejour: dict, date_jour_str: str) -> None:
         signe = "+" if bilan.net_ml >= 0 else ""
         lignes.append(_mesure(
             "Bilan", f"{signe}{bilan.net_ml:.0f} mL", None,
-            alerte="haut" if abs(bilan.net_ml) > 2000 else None,
+            # Au-delà de ± 2 L : « haut » pour un bilan très positif, « bas »
+            # pour un bilan très négatif — le mot doit dire le sens.
+            alerte=(None if abs(bilan.net_ml) <= 2000
+                    else "haut" if bilan.net_ml > 0 else "bas"),
         ))
     elif bilan.motif_indisponible:
         lignes.append(
@@ -602,7 +609,7 @@ def _plans(sejour: dict, date_jour_str: str) -> None:
 
 def _bloc(titre: str, corps: str, couleur: str) -> None:
     st.markdown(
-        f'<div class="rea-v-bloc" style="border-left-color:{couleur}">'
+        f'<div class="rea-v-bloc" style="{theme.style_bordure(couleur)}">'
         f'<div class="rea-v-titre" style="color:{couleur}">{html.escape(titre)}</div>'
         f"{corps}</div>",
         unsafe_allow_html=True,
@@ -623,6 +630,7 @@ def _mesure(nom: str, valeur: str, avant: str | None, *, alerte: str | None = No
         '<div class="rea-v-mesure">'
         f'<span class="rea-v-nom">{html.escape(nom)}</span>'
         f'<span class="{classe}">{html.escape(valeur)}{incise}</span>'
+        + theme.hors_norme(alerte)
         + (f'<span class="rea-v-avant">{html.escape(avant)}</span>' if avant else "")
         + "</div>"
     )

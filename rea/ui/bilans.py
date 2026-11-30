@@ -93,7 +93,7 @@ def onglet_bilans(sejour: dict) -> None:
         supprimer_bilan(sejour)
 
         st.subheader("Texte généré")
-        date_affichee = st.date_input("Jour", value=date.today(), key="date_bilan_texte")
+        date_affichee = st.date_input("Jour", value=date.today(), key="date_bilan_texte", format="DD/MM/YYYY")
         texte = bilans_service.texte_genere(contexte.base(), sejour["id"], str(date_affichee))
         st.text_area(
             "Prêt à coller dans l'évolution",
@@ -231,7 +231,7 @@ def panneau_microbiologie(sejour: dict) -> None:
         with st.form(f"micro_{sejour['id']}"):
             c1, c2 = st.columns(2)
             date_prelevement = c1.date_input("Date", value=date.today(),
-                                             key="micro_date")
+                                             key="micro_date", format="DD/MM/YYYY")
             type_prelevement = c2.selectbox(
                 "Prélèvement", listes.codes(listes.PRELEVEMENTS),
                 format_func=lambda c: listes.libelle(listes.PRELEVEMENTS, c),
@@ -249,7 +249,7 @@ def panneau_microbiologie(sejour: dict) -> None:
                     "Type", listes.codes(listes.INFECTIONS_NOSOCOMIALES),
                     format_func=lambda c: listes.libelle(listes.INFECTIONS_NOSOCOMIALES, c),
                 )
-                date_diagnostic = st.date_input("Date du diagnostic", value=date.today())
+                date_diagnostic = st.date_input("Date du diagnostic", value=date.today(), format="DD/MM/YYYY")
                 germe_nosoco = st.text_input("Germe (si connu)")
                 if st.form_submit_button("Déclarer"):
                     micro_service.declarer_infection_nosocomiale(
@@ -446,7 +446,7 @@ def saisie_bilan(sejour: dict) -> None:
     # la garde se saisit le lendemain matin, et il doit porter l'heure du
     # prélèvement, pas celle de la frappe (demande du service, 8 septembre).
     c_jour, c_heure = st.columns([1, 1])
-    jour = c_jour.date_input("Jour du prélèvement", value=date.today(), key="bilan_jour")
+    jour = c_jour.date_input("Jour du prélèvement", value=date.today(), key="bilan_jour", format="DD/MM/YYYY")
     heure = c_heure.time_input("Heure", value=datetime.now().time(), key="bilan_heure")
     date_heure = f"{jour}T{heure:%H:%M}"
     if jour < date.today():
@@ -596,7 +596,7 @@ def vue_cinetique(sejour: dict) -> None:
                     delta_color="off",
                 )
                 if v.alerte:
-                    couleur = theme.ROUGE if v.alerte == "haut" else theme.BLEU
+                    couleur = theme.ALERTE
                     mot = "au-dessus" if v.alerte == "haut" else "en dessous"
                     a = cat.analyte(v.analyte)
                     borne = a.borne_haute if v.alerte == "haut" else a.borne_basse

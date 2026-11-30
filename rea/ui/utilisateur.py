@@ -56,7 +56,7 @@ def _entete_accueil(base: Base) -> None:
                 "**BASE DE DÉMONSTRATION** — patients fictifs. Un compte par "
                 "rôle, tous avec le code **demo2026** : « Démo — Senior », "
                 "« Démo — Interne », « Démo — Infirmière de jour »…",
-                icon="🎓",
+                icon=":material/school:",
             )
     with droite:
         if not utilisateurs_service.administrateurs(base):
@@ -100,7 +100,7 @@ def selecteur(base: Base) -> str | None:
             "tout le monde peut le lire. Entrer avec ce compte demandera d'en "
             "choisir un autre, et c'est seulement à ce moment-là que le "
             "compte protège quelque chose.",
-            icon="🔓",
+            icon=":material/lock_open:",
         )
 
     sans_code = utilisateurs_service.comptes_sans_code(base)
@@ -114,7 +114,7 @@ def selecteur(base: Base) -> str | None:
             "comptes n'ont pas de code, n'importe quel téléphone du service "
             "peut entrer sous leur nom. À corriger dans "
             "Administration → Comptes.",
-            icon="⚠️",
+            icon=":material/warning:",
         )
     # « Accès admin » ne fait que filtrer la liste : le code reste exigé, et
     # une porte qui s'ouvrirait d'un clic ne serait pas une porte.
@@ -125,7 +125,7 @@ def selecteur(base: Base) -> str | None:
             st.info(
                 "**Accès administrateur** — seuls les comptes qui gèrent les "
                 "comptes sont proposés. Le code reste demandé.",
-                icon="🔑",
+                icon=":material/key:",
             )
 
     st.caption("Sélection obligatoire avant toute saisie (SPEC §1.2)")
@@ -213,7 +213,7 @@ def _code_oublie(base: Base, utilisateurs: list[dict]) -> None:
                 f"Une demande est déjà déposée pour « {nom} ». Prévenir un "
                 "administrateur : il la traitera depuis Administration → "
                 "Comptes.",
-                icon="✅",
+                icon=":material/check_circle:",
             )
             return
 
@@ -354,7 +354,7 @@ def _remplacer_le_code_provisoire(base: Base, compte: dict) -> None:
         "que tout le monde peut lire. Choisir un vrai code avant d'ouvrir un "
         "dossier — c'est la seule chose qui protège ce compte, et il "
         "administre tous les autres.",
-        icon="🔓",
+        icon=":material/lock_open:",
     )
     with st.form("remplacer_code_provisoire"):
         code = st.text_input("Nouveau code d'accès", type="password")
@@ -395,7 +395,7 @@ def mon_code(base: Base) -> None:
     compte = utilisateurs_service.par_id(base, identifiant)
     if not compte:
         return
-    etiquette = "Mon code d'accès" if compte["pin"] else "⚠️ Poser mon code d'accès"
+    etiquette = "Mon code d'accès" if compte["pin"] else "⚠ Poser mon code d'accès"
     with st.popover(etiquette, use_container_width=True):
         if compte["pin"]:
             actuel = st.text_input("Code actuel", type="password", key="mc_actuel")

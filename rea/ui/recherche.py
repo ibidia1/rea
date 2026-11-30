@@ -57,8 +57,8 @@ def ecran(base: Base, utilisateur_id: str | None = None) -> None:
 def _filtres() -> stats.Filtres:
     with st.expander("Définir la cohorte", expanded=True):
         c1, c2, c3, c4 = st.columns(4)
-        debut = c1.date_input("Admissions depuis", value=None, key="coh_debut")
-        fin = c2.date_input("Jusqu'au", value=None, key="coh_fin")
+        debut = c1.date_input("Admissions depuis", value=None, key="coh_debut", format="DD/MM/YYYY")
+        fin = c2.date_input("Jusqu'au", value=None, key="coh_fin", format="DD/MM/YYYY")
         type_admission = c3.selectbox(
             "Type de motif", ["Tous", "Traumatique", "Non traumatique"]
         )
@@ -266,7 +266,7 @@ def _afficher_croisement(croisement) -> None:
         f"<td style='padding:.35rem .6rem'>{html.escape(str(s.libelle))}</td>"
         f"<td style='padding:.35rem .6rem;text-align:right'>{s.effectif}</td>"
         f"<td style='padding:.35rem .6rem;"
-        f"color:{'#94a3b8' if not s.interpretable else 'inherit'}'>{html.escape(s.texte)}</td>"
+        f"color:{'#75746f' if not s.interpretable else 'inherit'}'>{html.escape(s.texte)}</td>"
         f"</tr>"
         for s in croisement.strates
     )
@@ -274,7 +274,7 @@ def _afficher_croisement(croisement) -> None:
     theme.bloc_html(
         f"{retenus} séjour{'s' if retenus > 1 else ''} dans le tableau",
         "<table style='width:100%;font-size:.9rem'>"
-        "<tr style='color:#64748b;font-size:.78rem'>"
+        "<tr style='color:#6c6b66;font-size:.78rem'>"
         "<th style='text-align:left'>Tranche</th><th>n</th>"
         "<th style='text-align:left'>&nbsp;Résultat</th></tr>"
         + lignes + "</table>",
@@ -294,14 +294,14 @@ def _table_1(base: Base, selection: list[dict]) -> None:
     corps = "".join(
         f"<tr><td>{l.libelle}</td>"
         f"<td style='text-align:right;font-weight:600'>{l.valeur}</td>"
-        f"<td style='text-align:right;color:{'#94a3b8' if not l.manquants else theme.ORANGE}'>"
+        f"<td style='text-align:right;color:{'#75746f' if not l.manquants else theme.ORANGE}'>"
         f"{l.renseignes}/{l.total}</td>"
-        f"<td style='color:#94a3b8;font-size:0.8rem'>{l.note}</td></tr>"
+        f"<td style='color:#75746f;font-size:0.8rem'>{l.note}</td></tr>"
         for l in lignes
     )
     st.markdown(
         "<table style='width:100%;border-collapse:collapse;font-size:0.9rem'>"
-        "<thead><tr style='text-align:left;color:#64748b'><th>Caractéristique</th>"
+        "<thead><tr style='text-align:left;color:#6c6b66'><th>Caractéristique</th>"
         "<th style='text-align:right'>Valeur</th><th style='text-align:right'>Renseignés</th>"
         "<th>Note</th></tr></thead><tbody>" + corps + "</tbody></table>",
         unsafe_allow_html=True,
@@ -336,7 +336,7 @@ def _indicateurs(base: Base, selection: list[dict]) -> None:
     )
     for taux in stats.taux_infections_dispositifs(base, selection):
         couleur = theme.GRIS if taux.valeur is None else theme.BLEU
-        valeur = "—" if taux.valeur is None else f"{taux.valeur}"
+        valeur = "—" if taux.valeur is None else f"{taux.valeur:.1f}".replace(".", ",")
         ic = taux.intervalle
         detail = (
             "Incalculable : aucun jour-dispositif enregistré."
@@ -346,9 +346,9 @@ def _indicateurs(base: Base, selection: list[dict]) -> None:
         )
         theme.bloc_html(
             taux.libelle,
-            f"<span style='font-size:1.5rem;font-weight:600'>{valeur}</span> "
-            f"<span style='color:#94a3b8'>{taux.unite}</span><br>"
-            f"<span style='color:#94a3b8;font-size:0.82rem'>{detail} · {taux.note}</span>",
+            f"<span class='rea-num' style='font-size:1.5rem;font-weight:600'>{valeur}</span> "
+            f"<span style='color:#75746f'>{taux.unite}</span><br>"
+            f"<span style='color:#75746f;font-size:0.82rem'>{detail} · {taux.note}</span>",
             couleur,
         )
 
@@ -475,13 +475,13 @@ def _gravite(base: Base, selection: list[dict]) -> None:
         f"<tr><td>{c['classe']}</td><td style='text-align:right'>{c['n']}</td>"
         f"<td style='text-align:right'>{c['predite'] * 100:.0f} %</td>"
         f"<td style='text-align:right'>{c['observes']}/{c['n']} ({c['mortalite'].valeur * 100:.0f} %)</td>"
-        f"<td style='text-align:right;color:#64748b'>{c['mortalite'].bas * 100:.0f}–"
+        f"<td style='text-align:right;color:#6c6b66'>{c['mortalite'].bas * 100:.0f}–"
         f"{c['mortalite'].haut * 100:.0f} %</td>"
         f"<td style='text-align:right'>{c['attendus']}</td></tr>"
         for c in cal["classes"]
     )
     st.markdown(
-        "<table style='width:100%;font-size:.9rem'><tr style='color:#64748b'>"
+        "<table style='width:100%;font-size:.9rem'><tr style='color:#6c6b66'>"
         "<th style='text-align:left'>Risque prédit</th><th>n</th>"
         "<th>Mortalité prédite</th><th>Observée</th><th>IC95</th>"
         "<th>Décès attendus</th></tr>" + corps + "</table>",
@@ -551,14 +551,23 @@ def _qualite(base: Base, selection: list[dict]) -> None:
         if not concernes:
             continue
         part = renseignes / concernes
-        couleur = theme.VERT if part >= 0.95 else theme.ORANGE if part >= 0.8 else theme.ROUGE
         manquants = ligne["manquants"]
         titre = (f"{ligne['donnee']} — {renseignes}/{concernes} "
                  f"({part * 100:.0f} %)")
         if not manquants:
-            theme.bloc_html(titre, "Complet.", couleur)
+            theme.bloc_html(titre, "Complet.", theme.OK)
             continue
-        with st.expander(f"{'🟢' if part >= 0.95 else '🟠' if part >= 0.8 else '🔴'} {titre}"):
+        # Le niveau se dit en mots, pas en pastille de couleur : un dossier
+        # à compléter est une tâche (orange), sous 80 % la donnée n'est plus
+        # exploitable et l'étiquette le dit.
+        niveau = ("à compléter" if part >= 0.95
+                  else "incomplet" if part >= 0.8
+                  else "inexploitable en l'état")
+        with st.expander(
+            f"{titre} · {niveau} — {len(manquants)} dossier"
+            f"{'s' if len(manquants) > 1 else ''}",
+            icon=":material/check_circle:" if part >= 0.95 else ":material/warning:",
+        ):
             st.dataframe(
                 {
                     "lit": [s.get("lit_admission") for s in manquants],
@@ -642,7 +651,8 @@ def _antibiotiques(base: Base, selection: list[dict]) -> None:
     c1.metric("Jours de traitement antibiotique", resultat["jours_de_traitement"])
     c2.metric(
         "Pour 1000 journées d'hospitalisation",
-        resultat["dot_pour_1000_journees"] if resultat["dot_pour_1000_journees"] is not None else "—",
+        "—" if resultat["dot_pour_1000_journees"] is None
+        else f"{resultat['dot_pour_1000_journees']:.1f}".replace(".", ","),
     )
     if resultat["note"]:
         st.caption(resultat["note"])
@@ -680,7 +690,7 @@ def _export(base: Base, selection: list[dict], filtres: stats.Filtres,
         st.warning(
             "L'export contiendra du texte libre : il n'est alors plus "
             "pseudonymisé de façon fiable et se traite comme un dossier "
-            "nominatif.", icon="⚠️",
+            "nominatif.", icon=":material/warning:",
         )
     c1, c2 = st.columns(2)
     if c1.button("Exporter la cohorte", type="primary", use_container_width=True):

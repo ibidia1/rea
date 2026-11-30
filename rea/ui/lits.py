@@ -7,7 +7,7 @@ import streamlit as st
 
 from .. import config, listes
 from ..models import prescription as dom
-from ..models.dates import lendemain
+from ..models.dates import format_date_fr, lendemain
 from ..services import bilans as bilans_service
 from ..services import dispositifs as dispositifs_service
 from ..services import lits as lits_service
@@ -93,6 +93,7 @@ def _tableau_de_bord(occupes: list[dict], resumes: dict) -> None:
     demain = str(lendemain(aujourdhui))
 
     synoptique: list[dict] = []
+    jour_mois_demain = format_date_fr(demain)[:5]
     echeances: list[str] = []
     dispositifs_anciens: list[str] = []
     a_preparer: list[str] = []
@@ -144,7 +145,9 @@ def _tableau_de_bord(occupes: list[dict], resumes: dict) -> None:
             fleche = ""
             if v.delta:
                 fleche = " ↑" if v.delta > 0 else " ↓"
-            marque = " !" if v.alerte else ""
+            # « H » / « B » plutôt qu'un « ! » : le sens du dépassement se
+            # lit sans ouvrir le dossier.
+            marque = {"haut": " H", "bas": " B"}.get(v.alerte or "", "")
             return f"{champs.format_valeur(v.valeur)}{fleche}{marque}"
 
         synoptique.append({
@@ -160,8 +163,8 @@ def _tableau_de_bord(occupes: list[dict], resumes: dict) -> None:
             "CRP": _valeur("crp"),
             "Créat.": _valeur("creat"),
             "Hb": _valeur("hb"),
-            "Bilans demain": len(pancarte["bilans_demandes"]) or "—",
-            "Pancarte demain": "prête" if prete else "à préparer",
+            f"Bilans {jour_mois_demain}": len(pancarte["bilans_demandes"]) or "—",
+            f"Pancarte {jour_mois_demain}": "prête" if prete else "à préparer",
         })
 
     import pandas as pd
@@ -176,15 +179,15 @@ def _tableau_de_bord(occupes: list[dict], resumes: dict) -> None:
     )
     st.caption(
         "Flèche = variation depuis le prélèvement précédent · "
-        "« ! » = hors des bornes usuelles, à valider par un senior"
+        "H / B = au-dessus / en dessous des bornes usuelles, à valider par un senior"
     )
 
     g, m, d = st.columns(3)
     with g:
         theme.bloc(
             "Traitements à revoir",
-            echeances or ["Aucune échéance aujourd'hui"],
-            theme.ROUGE if echeances else theme.VERT,
+            echeances or [f"Aucune échéance le {format_date_fr(aujourdhui)}"],
+            theme.ATTENTION if echeances else theme.OK,
         )
     with m:
         theme.bloc(
@@ -194,7 +197,7 @@ def _tableau_de_bord(occupes: list[dict], resumes: dict) -> None:
         )
     with d:
         theme.bloc(
-            f"Pancartes de demain ({len(a_preparer)} à préparer)",
+            f"Pancartes du {jour_mois_demain} ({len(a_preparer)} à préparer)",
             a_preparer or ["Toutes préparées"],
             theme.BLEU if a_preparer else theme.VERT,
         )
@@ -233,7 +236,7 @@ def _carte_lit(lit_info: dict, resumes: dict) -> None:
         if not e.en_place or e.type not in ("intubation", "sedation", "eer", "kt_central"):
             continue
         court = e.texte.split(" (")[0]
-        style = "attention" if e.type in ("intubation", "sedation", "eer") else "neutre"
+        style = "fort" if e.type in ("intubation", "sedation", "eer") else "neutre"
         pastilles.append((court, style))
     theme.chips(pastilles[:4])
 

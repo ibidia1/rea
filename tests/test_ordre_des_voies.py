@@ -6,7 +6,6 @@ partout où les traitements se suivent : écran Prescrit, mode Visite,
 regroupement par voie du service, observation générée.
 """
 
-import re
 
 from rea import listes
 from rea.services import prescriptions as prescriptions_service
@@ -41,18 +40,18 @@ def test_une_voie_inconnue_ne_perd_pas_sa_ligne():
     assert groupes["XXX"] == [{"voie": "XXX", "produit": "?"}]
 
 
-def test_la_couleur_des_boutons_suit_l_ordre_des_voies():
-    """Le CSS vise les boutons par leur rang : s'il suit un autre ordre que
-    celui de l'écran, chaque bouton porte la couleur de son voisin."""
+def test_aucun_selecteur_n_est_colore_par_son_rang():
+    """Le sélecteur de voie était coloré bouton par bouton, par leur rang
+    (`nth-of-type`). La règle ne savait pas distinguer ce sélecteur des
+    autres : les onglets de la Recherche portaient les couleurs des voies.
+    Les voies n'ont plus de couleur (règles d'interface communes avec
+    NéoParcours) ; plus aucune règle ne vise un bouton par son rang."""
     from rea.ui import theme
 
-    couleurs = re.findall(
-        r'nth-of-type\((\d+)\) \{ border-color:(#[0-9a-fA-F]{6})',
-        theme._CSS_BOUTONS_VOIES,
-    )
-    assert [int(rang) for rang, _ in couleurs] == list(range(1, len(listes.ORDRE_VOIES) + 1))
-    for (_, couleur), voie in zip(couleurs, listes.ORDRE_VOIES):
-        assert couleur.lower() == theme.COULEUR_VOIE[voie].lower(), voie
+    assert ":nth-of-type(" not in theme.CSS
+    assert set(theme.COULEUR_VOIE) == set(listes.ORDRE_VOIES)
+    assert len(set(theme.COULEUR_VOIE.values())) == 1, "une voie ne se reconnaît pas à sa couleur"
+    assert theme.ALERTE not in theme.COULEUR_VOIE.values()
 
 
 def test_les_ecrans_ne_reordonnent_pas_les_voies_dans_leur_code():

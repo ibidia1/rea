@@ -157,7 +157,7 @@ def ecran_nouvelle_admission(lit: int | None) -> None:
         )
         date_naissance = None if non_identifie else st.date_input(
             "Date de naissance", value=None, min_value=date(1900, 1, 1), max_value=date.today(),
-            key="admission_date_naissance",
+            key="admission_date_naissance", format="DD/MM/YYYY",
         )
         c_sexe, c_groupe = st.columns(2)
         sexe = c_sexe.selectbox(
@@ -203,7 +203,7 @@ def ecran_nouvelle_admission(lit: int | None) -> None:
     with col2:
         c_date, c_heure = st.columns(2)
         date_admission = c_date.date_input(
-            "Date d'admission", value=date.today(), key="admission_date_admission"
+            "Date d'admission", value=date.today(), key="admission_date_admission", format="DD/MM/YYYY"
         )
         # L'heure d'arrivée : sur la feuille du premier jour, rien n'est
         # prescrit avant elle, et une bande « ADMISSION » la marque (demande

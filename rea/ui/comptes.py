@@ -32,7 +32,7 @@ def ecran(base, utilisateur_id: str | None = None) -> None:
             "être choisi par n'importe qui à l'ouverture : leur rôle organise "
             "l'écran, il ne protège pas le dossier. Poser un code ci-dessous "
             "ferme cette porte, compte par compte.",
-            icon="⚠️",
+            icon=":material/warning:",
         )
 
     _demandes_de_code(base, utilisateur_id)
@@ -59,13 +59,13 @@ def _demandes_de_code(base, utilisateur_id) -> None:
     st.warning(
         f"**{len(demandes)} demande(s) de code oublié.** Tant qu'elles ne "
         "sont pas traitées, ces personnes ne peuvent pas entrer.",
-        icon="🔑",
+        icon=":material/key:",
     )
     for demande in demandes:
         c1, c2, c3 = st.columns([4, 2, 2])
         c1.markdown(
             f"**{demande['nom']}** — {dom_droits.libelle(demande['role'])}<br>"
-            f"<span style='font-size:.78rem;color:#94a3b8'>"
+            f"<span style='font-size:.78rem;color:#75746f'>"
             f"demandé le {demande['demande_le'].replace('T', ' à ')}</span>",
             unsafe_allow_html=True,
         )
@@ -90,7 +90,7 @@ def _demandes_de_code(base, utilisateur_id) -> None:
                 "vive voix. Ce code est écrit dans le logiciel : il ne protège "
                 "rien, et le compte réclamera un vrai code dès la première "
                 "entrée. Le blocage des essais ratés sera également levé.",
-                icon="⚠️",
+                icon=":material/warning:",
             )
             oui, non = st.columns(2)
             if oui.button("Oui, remettre le code à zéro",
@@ -188,7 +188,7 @@ def _liste(base, comptes, utilisateur_id) -> None:
         c1, c2, c3, c4 = st.columns([3, 2, 1.6, 1.4])
         c1.markdown(
             f"**{compte['nom']}**<br>"
-            f"<span style='font-size:.78rem;color:#94a3b8'>"
+            f"<span style='font-size:.78rem;color:#75746f'>"
             f"{etat} · {code} · {tel}</span>",
             unsafe_allow_html=True,
         )
