@@ -1,0 +1,216 @@
+/* Réanimation polyvalente — feuille de style de la nouvelle interface.
+
+   Règles d'affichage (reprises de l'interface actuelle) :
+   - fonds gris neutres, cartes blanches, UN accent bleu encre ;
+   - le rouge réservé à l'alerte, toujours avec un mot ; l'orange pour ce
+     qui attend une action ; le vert pour « rien à signaler » ;
+   - IBM Plex Sans pour le texte, Plex Mono pour les chiffres comparés ;
+   - grille de 4 px ; pas d'emoji, pas de dégradé, pas d'animation en boucle ;
+   - lisible de loin et debout : contraste avant esthétique. */
+
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; src: url("/static/polices/IBMPlexSans-400.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; src: url("/static/polices/IBMPlexSans-500.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; src: url("/static/polices/IBMPlexSans-600.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 700; src: url("/static/polices/IBMPlexSans-700.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url("/static/polices/IBMPlexMono-400.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500; src: url("/static/polices/IBMPlexMono-500.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 600; src: url("/static/polices/IBMPlexMono-600.woff2") format("woff2"); }
+
+:root {
+  --fond: #f7f7f5;
+  --fond-releve: #efefec;
+  --carte: #ffffff;
+  --champ: #fbfbfa;
+  --texte: #1c1c1a;
+  --texte-2: #54534e;
+  --discret: #6c6b66;
+  --bordure: #e2e2de;
+  --bordure-forte: #cfcfca;
+  --ligne: #ececea;
+  --accent: #2a5a8c;
+  --accent-encre: #234c76;
+  --accent-doux: rgba(42, 90, 140, .08);
+  --alerte: #b8352b;
+  --alerte-encre: #9c2a21;
+  --alerte-doux: rgba(184, 53, 43, .07);
+  --attention: #8f5400;
+  --attention-trait: #b06f08;
+  --attention-doux: rgba(208, 138, 26, .09);
+  --ok: #2f7f52;
+  --ok-doux: rgba(47, 127, 82, .08);
+  --rayon: 8px;
+  --chiffres: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 15px; }
+body {
+  margin: 0; background: var(--fond); color: var(--texte);
+  font-family: "IBM Plex Sans", system-ui, sans-serif; line-height: 1.45;
+}
+h1 { font-size: 1.45rem; font-weight: 600; margin: 0 0 4px; letter-spacing: -.005em; }
+h2 { font-size: 1.05rem; font-weight: 600; margin: 0 0 8px; }
+a { color: var(--accent-encre); }
+code { font-family: var(--chiffres); font-size: .92em; }
+.num { font-family: var(--chiffres); font-variant-numeric: tabular-nums; }
+.legende { color: var(--discret); font-size: .84rem; font-weight: 400; }
+.lien-discret { color: var(--discret); font-size: .84rem; }
+
+/* ---- En-tête ------------------------------------------------------------ */
+.entete {
+  display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+  padding: 8px 24px; background: var(--carte); border-bottom: 1px solid var(--bordure);
+}
+.entete-titre { font-weight: 600; color: var(--texte); text-decoration: none; }
+.entete-menu { display: flex; gap: 4px; flex: 1; }
+.entete-menu a {
+  padding: 6px 12px; border-radius: 6px; color: var(--texte-2); text-decoration: none;
+}
+.entete-menu a[aria-current="page"] { background: var(--accent-doux); color: var(--accent-encre); font-weight: 500; }
+.entete-compte { display: flex; align-items: center; gap: 12px; }
+.entete-nom { font-weight: 500; }
+.entete-role { color: var(--discret); font-size: .84rem; }
+.entete-compte form { margin: 0; }
+.bandeau-demo {
+  padding: 8px 24px; background: var(--attention-doux); color: var(--attention);
+  border-bottom: 1px solid rgba(176, 111, 8, .3);
+}
+.page { padding: 16px 24px 32px; }
+.pied { padding: 8px 24px 16px; color: var(--discret); font-size: .8rem; }
+
+/* ---- Cartes, blocs, messages ---------------------------------------------- */
+.carte { background: var(--carte); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 12px 16px; }
+.carte-etroite { max-width: 560px; margin: 24px auto; }
+.bloc {
+  background: var(--carte); border: 1px solid var(--bordure); border-radius: var(--rayon);
+  padding: 8px 12px; margin-bottom: 8px;
+}
+.bloc.alerte { border-left: 3px solid var(--alerte); }
+.bloc.attention { border-left: 3px solid var(--attention-trait); }
+.bloc.ok { border-left: 3px solid var(--ok); }
+.bloc-titre {
+  font-size: .7rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--texte-2); margin: 0 0 4px;
+}
+.bloc.alerte .bloc-titre { color: var(--alerte-encre); }
+.bloc.attention .bloc-titre { color: var(--attention); }
+.bloc.ok .bloc-titre { color: var(--ok); }
+.bloc ul { margin: 0; padding-left: 16px; }
+.bloc p { margin: 4px 0; }
+.message { padding: 8px 12px; border-radius: 6px; border: 1px solid transparent; margin: 8px 0; }
+.message.info { background: var(--accent-doux); color: var(--accent-encre); border-color: rgba(42, 90, 140, .2); }
+.message.alerte { background: var(--alerte-doux); color: var(--alerte-encre); border-color: rgba(184, 53, 43, .3); }
+.message.attention { background: var(--attention-doux); color: var(--attention); border-color: rgba(176, 111, 8, .3); }
+.liste-simple { list-style: none; padding: 0; margin: 0; }
+.liste-simple li { padding: 4px 0; border-bottom: 1px solid var(--ligne); }
+.liste-simple li:last-child { border-bottom: none; }
+.liste-simple .legende { display: block; }
+
+/* ---- Boutons et formulaires ------------------------------------------------- */
+.bouton {
+  display: inline-block; font: inherit; font-size: .9rem; padding: 6px 12px; min-height: 36px;
+  border-radius: 6px; border: 1px solid var(--bordure-forte); background: var(--carte);
+  color: var(--texte); cursor: pointer; text-decoration: none; text-align: center;
+}
+.bouton:hover { border-color: var(--accent); color: var(--accent); }
+.bouton.principal { background: var(--accent); border-color: var(--accent); color: #fff; }
+.bouton.principal:hover { background: var(--accent-encre); color: #fff; }
+.bouton.discret { border-color: var(--bordure); color: var(--texte-2); }
+.bouton.large { width: 100%; margin-bottom: 8px; }
+.bouton:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.formulaire { display: grid; gap: 4px; margin-top: 12px; }
+.formulaire label { font-size: .86rem; color: var(--texte-2); margin-top: 8px; }
+.formulaire .bouton { margin-top: 12px; justify-self: start; }
+input, select {
+  font: inherit; padding: 6px 8px; min-height: 36px; border: 1px solid var(--bordure-forte);
+  border-radius: 6px; background: var(--champ); color: var(--texte);
+}
+.aide { color: var(--discret); font-size: .8rem; margin: 0; }
+.depliant { margin-top: 16px; }
+.depliant summary { cursor: pointer; color: var(--texte-2); }
+.connexion-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+
+/* ---- Pastilles ---------------------------------------------------------------
+   Rouge : alerte. Orange : action attendue. Bleu : ce que le logiciel
+   compte. Gris appuyé : un état important. Gris : un état. */
+.pastilles { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; padding: 0; margin: 4px 0 8px; }
+.pastille {
+  font-size: .72rem; font-weight: 500; line-height: 1.7; padding: 0 8px; border-radius: 4px;
+  border: 1px solid var(--bordure); background: var(--carte); color: var(--texte-2);
+  white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+}
+.pastille.alerte { background: var(--alerte-doux); color: var(--alerte-encre); border-color: rgba(184, 53, 43, .35); font-weight: 600; }
+.pastille.attention { background: var(--attention-doux); color: var(--attention); border-color: rgba(176, 111, 8, .35); }
+.pastille.info { background: var(--accent-doux); color: var(--accent-encre); border-color: rgba(42, 90, 140, .25); }
+.pastille.ok { background: var(--ok-doux); color: var(--ok); border-color: rgba(47, 127, 82, .28); }
+.pastille.fort { color: var(--texte); border-color: rgba(28, 28, 26, .32); font-weight: 600; }
+
+/* ---- Tableau des lits --------------------------------------------------------- */
+.metriques { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.metrique {
+  background: var(--carte); border: 1px solid var(--bordure); border-radius: var(--rayon);
+  padding: 8px 12px; min-width: 120px;
+}
+.metrique dt { font-size: .74rem; color: var(--texte-2); }
+.metrique dd { margin: 0; font-size: 1.2rem; font-weight: 500; }
+.metrique-seule { display: inline-block; margin-bottom: 8px; }
+.lits {
+  list-style: none; padding: 0; margin: 0 0 12px;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px;
+}
+.lit { padding: 8px 12px; min-height: 116px; }
+.lit-num { font-size: .68rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--discret); }
+.lit-nom {
+  display: block; font-weight: 600; margin-top: 4px; color: var(--texte); text-decoration: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lit-nom:hover { color: var(--accent); text-decoration: underline; }
+.lit-motif { font-size: .8rem; color: var(--texte-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lit-libre { color: var(--ok); font-weight: 500; margin-top: 4px; }
+.lit.libre { background: transparent; border-style: dashed; }
+
+/* ---- Dossier du patient -------------------------------------------------------- */
+.dossier-tete { margin-bottom: 12px; }
+.dossier-tete .legende { margin: 0 0 4px; }
+.onglets { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; border-bottom: 1px solid var(--bordure); }
+.onglets a {
+  padding: 8px 16px; color: var(--texte-2); text-decoration: none;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.onglets a[aria-current="page"] { color: var(--accent-encre); border-bottom-color: var(--accent); font-weight: 500; }
+.onglets-autres { color: var(--discret); font-size: .78rem; margin-left: auto; }
+
+/* ---- Prescrit ------------------------------------------------------------------- */
+.prescrit { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(260px, 1fr); gap: 16px; }
+.jour { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.jour label { color: var(--texte-2); font-size: .86rem; }
+.voies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
+.voie { margin-bottom: 0; }
+.ligne {
+  display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) auto; gap: 8px; align-items: baseline;
+  padding: 4px 0; border-bottom: 1px solid var(--ligne); font-size: .95rem;
+}
+.ligne:last-child { border-bottom: none; }
+.ligne-j { color: var(--accent); font-weight: 600; font-size: .84rem; text-align: right; }
+.ligne-j.fin, .fin { color: var(--attention); font-weight: 600; }
+.ligne-produit { min-width: 0; }
+.ligne-detail { color: var(--discret); font-size: .8rem; }
+.ligne-sous { display: block; color: var(--discret); font-size: .78rem; }
+.ligne-dose { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ligne.arretee .ligne-produit { text-decoration: line-through; color: var(--discret); }
+.prescrit-actions form { margin: 0; }
+
+/* ---- Petits écrans : une colonne, des cibles pour le doigt -------------------- */
+@media (max-width: 1100px) {
+  .lits { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .prescrit { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .page, .entete, .bandeau-demo { padding-left: 12px; padding-right: 12px; }
+  .lits, .voies { grid-template-columns: minmax(0, 1fr); }
+  .bouton, input, select { min-height: 44px; }
+  input, select { font-size: 16px; }
+  .onglets-autres { display: none; }
+}

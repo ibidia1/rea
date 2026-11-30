@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titre_page %}Connexion — Réanimation polyvalente{% endblock %}
+{% block contenu %}
+<section class="carte carte-etroite connexion">
+  <div class="connexion-tete">
+    <h1>Réanimation polyvalente</h1>
+    <a class="lien-discret" href="{{ '/connexion' if filtre_admin else '/connexion?admin=1' }}">
+      {{ "Tous les comptes" if filtre_admin else "Accès administrateur" }}</a>
+  </div>
+  <p class="legende">Version {{ version }} · sélection obligatoire avant toute saisie (SPEC §1.2)</p>
+
+  {% if demonstration %}
+  <p class="message info">Comptes de démonstration : un par rôle, tous avec le code <code>demo2026</code>.</p>
+  {% endif %}
+  {% if provisoires %}
+  <p class="message alerte"><strong>Code de départ encore en place</strong> sur
+    {% for n in provisoires %}« {{ n }} »{% if not loop.last %}, {% endif %}{% endfor %}.
+    Ce code (<code>{{ code_initial }}</code>) est écrit dans le logiciel : tout le monde peut le lire.
+    Entrer avec ce compte demandera d'en choisir un autre.</p>
+  {% endif %}
+  {% if nb_sans_code %}
+  <p class="message alerte"><strong>{{ nb_sans_code }} compte(s) sans code d'accès</strong>, alors que
+    l'application est joignable depuis le réseau. À corriger dans Administration → Comptes.</p>
+  {% endif %}
+  {% if filtre_admin %}
+  <p class="message info"><strong>Accès administrateur</strong> — seuls les comptes qui gèrent les
+    comptes sont proposés. Le code reste demandé.</p>
+  {% endif %}
+  {% if erreur %}<p class="message alerte" role="alert">{{ erreur }}</p>{% endif %}
+
+  <form method="post" action="/connexion" class="formulaire">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="nom">Qui êtes-vous ?</label>
+    <select id="nom" name="nom" required autofocus>
+      <option value="" {% if not nom_choisi %}selected{% endif %} disabled>Choisir son nom</option>
+      {% for n in noms %}
+      <option value="{{ n }}" {% if n == nom_choisi %}selected{% endif %}>{{ n }}</option>
+      {% endfor %}
+    </select>
+    <label for="code">Code d'accès</label>
+    <input id="code" name="code" type="password" autocomplete="current-password">
+    <p class="aide">À laisser vide si aucun code n'a été posé sur ce compte.</p>
+    <button class="bouton principal" type="submit">Entrer</button>
+  </form>
+</section>
+{% endblock %}

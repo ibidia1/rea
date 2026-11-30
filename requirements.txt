@@ -16,3 +16,13 @@
 #
 # st.segmented_control (écrans Prescrit et fiche) est arrivé en 1.40.
 streamlit==1.63.0
+
+# Nouvelle interface web (ARCHITECTURE.md), installée à côté de Streamlit
+# pendant la transition. Mêmes règles : versions épinglées, vérifiées par
+# tests/test_web.py. Aucun outil JavaScript : HTMX est livré dans
+# rea/web/static/.
+fastapi==0.165.0
+uvicorn==0.55.0
+jinja2==3.1.6
+python-multipart==0.0.34
+itsdangerous==2.2.0

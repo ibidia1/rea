@@ -1,0 +1,4 @@
+{% set liste = pastilles if pastilles is defined else dossier.pastilles %}
+<ul class="pastilles">
+  {% for texte, sens in liste %}<li class="pastille {{ sens }}">{{ texte }}</li>{% endfor %}
+</ul>

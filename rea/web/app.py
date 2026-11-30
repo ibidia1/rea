@@ -1,0 +1,142 @@
+"""Montage de l'application : sessions, sécurité, modules.
+
+Aucune logique ici, comme dans `rea_app.py` : chaque écran vit dans son
+module (`rea/web/modules/<domaine>/`), qui s'inscrit dans `MODULES`.
+"""
+
+from __future__ import annotations
+
+import secrets
+from pathlib import Path
+from typing import Callable
+
+from fastapi import FastAPI, Request
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.sessions import SessionMiddleware
+
+from .. import config
+from ..database import Base, obtenir_base
+from . import session
+from .gabarits import rendre
+from .modules.connexion import routes as connexion
+from .modules.lits import routes as lits
+from .modules.prescrit import routes as prescrit
+
+ICI = Path(__file__).resolve().parent
+
+#: Les modules montés, dans l'ordre. Ajouter un écran = ajouter son module ici.
+MODULES = (connexion, lits, prescrit)
+
+#: Une session dure une garde : douze heures, puis il faut se reconnecter.
+DUREE_SESSION_S = 12 * 3600
+
+# Pas de script venu d'ailleurs, pas d'intégration dans le cadre d'un autre
+# site. Les styles en ligne restent permis : HTMX en pose pour ses
+# indicateurs de chargement.
+_POLITIQUE = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data:; font-src 'self'; frame-ancestors 'none'; "
+    "form-action 'self'; base-uri 'none'"
+)
+
+
+def cle_de_session() -> str:
+    """La clé qui signe les cookies de session, tirée au hasard une fois et
+    gardée dans le dossier du service, à côté de `donnees/` (sans y toucher) :
+    redémarrer ne déconnecte personne."""
+    fichier = config.RACINE / ".cle_session_web"
+    if fichier.exists():
+        return fichier.read_text(encoding="utf-8").strip()
+    fichier.parent.mkdir(parents=True, exist_ok=True)
+    cle = secrets.token_urlsafe(48)
+    fichier.write_text(cle, encoding="utf-8")
+    try:
+        fichier.chmod(0o600)
+    except OSError:
+        pass
+    return cle
+
+
+def creer_app(fabrique_base: Callable[[], Base] = obtenir_base,
+              cle: str | None = None) -> FastAPI:
+    app = FastAPI(title="Réanimation polyvalente", docs_url=None, redoc_url=None,
+                  openapi_url=None)
+    app.state.obtenir_base = fabrique_base
+
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=cle or cle_de_session(),
+        session_cookie="rea_session",
+        max_age=DUREE_SESSION_S,
+        same_site="strict",
+        https_only=False,  # le poste sert en HTTP sur le réseau du service
+    )
+
+    @app.middleware("http")
+    async def entetes_de_securite(request: Request, appel_suivant):
+        reponse = await appel_suivant(request)
+        reponse.headers.setdefault("Content-Security-Policy", _POLITIQUE)
+        reponse.headers.setdefault("X-Content-Type-Options", "nosniff")
+        reponse.headers.setdefault("Referrer-Policy", "same-origin")
+        if request.url.path.startswith("/static/"):
+            reponse.headers.setdefault("Cache-Control", "public, max-age=3600")
+        else:
+            # Un dossier de patient ne reste pas dans le cache du navigateur.
+            reponse.headers.setdefault("Cache-Control", "no-store")
+        return reponse
+
+    # Les polices IBM Plex sont celles que sert déjà l'interface Streamlit.
+    app.mount("/static/polices", StaticFiles(directory=ICI.parent.parent / "static" / "fonts"),
+              name="polices")
+    app.mount("/static", StaticFiles(directory=ICI / "static"), name="static")
+
+    for module in MODULES:
+        app.include_router(module.routeur)
+
+    @app.get("/", include_in_schema=False)
+    def accueil(request: Request):
+        compte = session.compte_de_la_session(request)
+        if compte is None:
+            return RedirectResponse("/connexion", status_code=303)
+        if session.peut(compte, "dossier_lire"):
+            return RedirectResponse("/lits", status_code=303)
+        return rendre(request, "a_venir.html", {
+            "titre": "Poste infirmier",
+            "texte": "Le poste infirmier arrive avec la phase 2 (surveillance "
+                     "numérique). En attendant, il reste dans l'interface "
+                     "actuelle.",
+        }, compte=compte)
+
+    @app.exception_handler(session.NonConnecte)
+    def _non_connecte(request: Request, _exc):
+        if request.headers.get("hx-request"):
+            # Une requête HTMX ne suit pas une redirection pour toute la page :
+            # on lui demande de recharger sur l'écran de connexion.
+            reponse = RedirectResponse("/connexion", status_code=303)
+            reponse.headers["HX-Redirect"] = "/connexion"
+            return reponse
+        return RedirectResponse("/connexion", status_code=303)
+
+    @app.exception_handler(session.CodeProvisoire)
+    def _code_provisoire(_request: Request, _exc):
+        return RedirectResponse("/connexion/code", status_code=303)
+
+    @app.exception_handler(session.Interdit)
+    def _interdit(request: Request, exc: session.Interdit):
+        return rendre(request, "erreur.html", {
+            "titre": "Accès refusé",
+            "texte": "Ce compte n'a pas le droit d'ouvrir cette page. Demander à "
+                     "un administrateur de vérifier son rôle.",
+        }, statut=403)
+
+    @app.exception_handler(session.JetonInvalide)
+    def _jeton(request: Request, _exc):
+        return rendre(request, "erreur.html", {
+            "titre": "Formulaire expiré",
+            "texte": "Ce formulaire vient d'une page trop ancienne ou d'une autre "
+                     "session. Revenir en arrière, recharger la page, puis "
+                     "recommencer.",
+        }, statut=400)
+
+    return app

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titre_page %}Tableau des lits — Réanimation polyvalente{% endblock %}
+{% block contenu %}
+<h1>Tableau des lits <span class="legende">· {{ aujourdhui | date_fr }}</span></h1>
+<dl class="metriques">
+  {% for libelle, valeur in metriques %}
+  <div class="metrique"><dt>{{ libelle }}</dt><dd class="num">{{ valeur }}</dd></div>
+  {% endfor %}
+</dl>
+<ul class="lits">
+  {% for c in cartes %}
+  <li class="carte lit {{ 'occupe' if c.occupe else 'libre' }}">
+    <div class="lit-num">Lit {{ c.lit }} · ch. {{ c.chambre }}</div>
+    {% if c.occupe %}
+    <a class="lit-nom" href="/sejour/{{ c.sejour_id }}/prescrit">{{ c.nom }}</a>
+    <div class="lit-motif">{{ c.motif }}</div>
+    {% set pastilles = c.pastilles %}{% include "pastilles.html" %}
+    {% else %}
+    <div class="lit-libre">Libre</div>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+<section class="bloc {{ 'attention' if a_preparer else 'ok' }}">
+  <h2 class="bloc-titre">Pancartes du {{ demain | date_fr(court=True) }} · {{ a_preparer | length }} à préparer</h2>
+  {% if a_preparer %}
+  <ul>
+    {% for p in a_preparer %}
+    <li><a href="/sejour/{{ p.sejour_id }}/prescrit">Lit {{ p.lit }} · {{ p.nom }}</a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>Toutes préparées.</p>
+  {% endif %}
+</section>
+{% endblock %}
