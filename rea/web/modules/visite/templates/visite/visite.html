@@ -1,0 +1,21 @@
+{% extends "dossier/page.html" %}
+{% block onglet %}
+<form method="get" class="jour">
+  <label for="jour-visite">Jour</label>
+  <input id="jour-visite" name="jour" value="{{ jour | date_fr }}" size="10" inputmode="numeric">
+  <button class="bouton discret" type="submit">Afficher</button>
+</form>
+{% if jour != aujourdhui %}<p class="legende">Vous regardez le {{ jour | date_fr }} — les traitements et les valeurs sont ceux de ce jour-là.</p>{% endif %}
+<div class="visite">
+  {% for cote in ("gauche", "droite") %}
+  <div>
+    {% for titre, corps, couleur, bordure in colonnes[cote] %}
+    <section class="rea-v-bloc" style="{{ bordure }}">
+      <h2 class="rea-v-titre" style="color:{{ couleur }}">{{ titre }}</h2>
+      {{ corps }}
+    </section>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

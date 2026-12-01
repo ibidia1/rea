@@ -1,0 +1,200 @@
+{% extends "dossier/page.html" %}
+{% block onglet %}
+<nav class="sous-onglets" aria-label="Bilans">
+  {% if peut("dossier_ecrire") %}<a href="?mode=saisie" {% if mode == "saisie" %}aria-current="page"{% endif %}>Saisir un bilan</a>{% endif %}
+  <a href="?mode=lecture" {% if mode == "lecture" %}aria-current="page"{% endif %}>Visualiser</a>
+</nav>
+
+{% if mode == "saisie" %}
+<form method="post" action="/sejour/{{ dossier.sejour.id }}/bilans/resultats" class="carte" id="saisie">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if erreur %}<p class="message alerte" role="alert">{{ erreur }}</p>{% endif %}
+  {% if avertissements %}
+  <div class="message attention" role="alert">
+    {% for a in avertissements %}<p>{{ a.message }}</p>{% endfor %}
+    <label class="case"><input type="checkbox" name="forcer" value="1"> Forcer l'enregistrement malgré les avertissements (la valeur sera marquée « forcée »)</label>
+  </div>
+  {% endif %}
+  <div class="champs-ligne">
+    <label for="jour-bilan">Jour du prélèvement</label>
+    <input id="jour-bilan" name="jour" value="{{ v.get('jour', '') }}" size="10" inputmode="numeric">
+    <label for="heure-bilan">Heure</label>
+    <input id="heure-bilan" name="heure" value="{{ v.get('heure', '') }}" size="6">
+  </div>
+  <p class="aide">L'heure du prélèvement, pas celle de la frappe. Ouvrir un titre pour saisir.</p>
+
+  <details class="groupe-bilan" {% if s.mode or v.get('g_ph') or v.get('g_pao2') %}open{% endif %}>
+    <summary>Gaz du sang & ventilation</summary>
+    <label for="mode">Mode ventilatoire</label>
+    <select id="mode" name="mode" hx-get="/bilans/ventilation" hx-trigger="change" hx-target="#parametres-ventilation" hx-include="this">
+      <option value="">Choisir le mode</option>
+      {% for code, libelle in s.modes %}<option value="{{ code }}" {% if code == s.mode %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+    </select>
+    <div class="grille-champs" id="parametres-ventilation">
+      {% with ventilation=s.ventilation, debit=s.debit %}{% include "bilans/_ventilation.html" %}{% endwith %}
+    </div>
+    <div class="grille-champs">
+      {% for cle, libelle, plage in s.sang %}
+      <div><label for="g_{{ cle }}">{{ libelle }}</label><input id="g_{{ cle }}" name="g_{{ cle }}" value="{{ v.get('g_' ~ cle, '') }}" placeholder="{{ plage }}" inputmode="decimal"></div>
+      {% endfor %}
+    </div>
+  </details>
+
+  {% for g in s.groupes %}
+  <details class="groupe-bilan" {% if g.ouvert %}open{% endif %}>
+    <summary>{{ g.titre }}</summary>
+    {% if g.code == "lipidique" %}
+    <div class="radios"><span>Lipides en</span>
+      <label class="case"><input type="radio" name="unite_lipides" value="mmol/L" {% if v.get('unite_lipides', 'mmol/L') == 'mmol/L' %}checked{% endif %}> mmol/L</label>
+      <label class="case"><input type="radio" name="unite_lipides" value="g/L" {% if v.get('unite_lipides') == 'g/L' %}checked{% endif %}> g/L</label></div>
+    {% endif %}
+    <div class="grille-champs">
+      {% for c in g.champs %}
+      <div><label for="a_{{ c.id }}">{{ c.libelle }}</label>
+        <input id="a_{{ c.id }}" name="a_{{ c.id }}" value="{{ c.valeur }}" placeholder="{{ c.plage }}" inputmode="decimal">
+        {% if c.signal %}<span class="signal">{{ c.signal }}</span>{% endif %}</div>
+      {% endfor %}
+    </div>
+  </details>
+  {% endfor %}
+
+  {% if s.derivees %}
+  <section class="bloc">
+    <h3 class="bloc-titre">Calculé automatiquement</h3>
+    <ul>{% for d in s.derivees %}<li><strong>{{ d.libelle }}</strong> : {{ d.valeur }} {{ d.unite }} <span class="legende">— {{ d.formule }}</span></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+  {% if s.sans_poids %}<p class="legende">Poids non renseigné à l'admission : la clairance de la créatinine ne peut pas être calculée.</p>{% endif %}
+  <p class="champs-ligne">
+    <button class="bouton" type="submit" name="action" value="verifier">Vérifier</button>
+    <button class="bouton principal" type="submit" name="action" value="enregistrer">Enregistrer le bilan</button>
+  </p>
+</form>
+
+<details class="bloc depliant-bloc" id="catalogue">
+  <summary>Bilans ajoutés par le service</summary>
+  {% for a in s.locaux %}
+  <form method="post" action="/bilans/analytes/{{ a.id }}/retirer" class="champs-ligne">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="sejour_id" value="{{ dossier.sejour.id }}">
+    <span>{{ a.libelle }}{% if a.unite %} ({{ a.unite }}){% endif %} <span class="legende">— code {{ a.code }}</span></span>
+    <button class="mini" type="submit" aria-label="Retirer {{ a.libelle }}">×</button>
+  </form>
+  {% endfor %}
+  <form method="post" action="/bilans/analytes" class="grille-champs">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="sejour_id" value="{{ dossier.sejour.id }}">
+    <div><label for="nouveau-bilan">Nouveau bilan</label><input id="nouveau-bilan" name="libelle" placeholder="ex. Troponine" required></div>
+    <div><label for="unite-bilan">Unité</label><input id="unite-bilan" name="unite" placeholder="ng/L"></div>
+    <div><label for="basse">Borne basse (facultatif)</label><input id="basse" name="borne_basse" inputmode="decimal"></div>
+    <div><label for="haute">Borne haute (facultatif)</label><input id="haute" name="borne_haute" inputmode="decimal"></div>
+    <div><button class="bouton" type="submit">Ajouter au catalogue du service</button></div>
+  </form>
+</details>
+
+<h2 id="microbiologie">Microbiologie</h2>
+<div class="colonnes-2">
+  <div>
+    <form method="post" action="/sejour/{{ dossier.sejour.id }}/microbiologie/prelevements" class="bloc champs-ligne">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input name="date" value="{{ aujourdhui }}" size="10" aria-label="Date du prélèvement" inputmode="numeric">
+      <select name="type_prelevement" aria-label="Prélèvement">{% for c, l in m.prelevements %}<option value="{{ c }}">{{ l }}</option>{% endfor %}</select>
+      <button class="bouton" type="submit">Enregistrer le prélèvement</button>
+    </form>
+    <details class="bloc depliant-bloc">
+      <summary>Déclarer une infection acquise</summary>
+      <form method="post" action="/sejour/{{ dossier.sejour.id }}/microbiologie/infections" class="formulaire">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label for="type_infection">Type</label>
+        <select id="type_infection" name="type_infection">{% for c, l in m.types_infection %}<option value="{{ c }}">{{ l }}</option>{% endfor %}</select>
+        <label for="date-infection">Date du diagnostic</label><input id="date-infection" name="date" value="{{ aujourdhui }}" inputmode="numeric">
+        <label for="germe-infection">Germe (si connu)</label><input id="germe-infection" name="germe">
+        <button class="bouton" type="submit">Déclarer</button>
+      </form>
+      <p class="legende">Seules les infections diagnostiquées au moins 48 h après l'admission comptent dans les taux du service.</p>
+    </details>
+  </div>
+  <div>
+    {% for l in m.attente %}
+    <form method="post" action="/sejour/{{ dossier.sejour.id }}/microbiologie/{{ l.id }}/resultat" class="bloc attention">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <p><strong>{{ l.libelle }}</strong> du {{ l.date_prelevement | date_fr }} — en attente</p>
+      <div class="champs-ligne">
+        <select name="resultat" aria-label="Résultat">{% for c, lib in m.resultats %}<option value="{{ c }}">{{ lib }}</option>{% endfor %}</select>
+        <input name="germe" placeholder="Germe" aria-label="Germe">
+      </div>
+      <details><summary>Antibiogramme</summary>
+        <div class="antibiogramme">
+          {% for cle, titre in m.categories %}
+          <fieldset><legend>{{ titre }}</legend>
+            {% for c, lib in m.antibiotiques %}<label class="case"><input type="checkbox" name="{{ cle }}" value="{{ c }}"> {{ lib }}</label>{% endfor %}
+          </fieldset>
+          {% endfor %}
+        </div>
+      </details>
+      <button class="bouton" type="submit">Enregistrer le résultat</button>
+    </form>
+    {% endfor %}
+    {% if m.rendus %}<section class="bloc"><h3 class="bloc-titre">Résultats rendus</h3><ul>{% for r in m.rendus %}<li>{{ r }}</li>{% endfor %}</ul></section>{% endif %}
+    {% if m.infections %}<section class="bloc alerte"><h3 class="bloc-titre">Infections déclarées</h3><ul>{% for r in m.infections %}<li>{{ r }}</li>{% endfor %}</ul></section>{% endif %}
+    {% if not m.attente and not m.rendus and not m.infections %}<p class="legende">Aucun prélèvement enregistré pour ce séjour.</p>{% endif %}
+  </div>
+</div>
+
+{% else %}
+  {% if not c %}
+  <p class="legende">Aucun bilan enregistré pour ce séjour.</p>
+  {% else %}
+  <nav class="choix-voie" aria-label="Panneau">
+    {% for code, titre in c.panels %}<a class="bouton {{ 'actif' if code == c.panel else 'discret' }}" href="?mode=lecture&panel={{ code }}">{{ titre }}</a>{% endfor %}
+  </nav>
+  <dl class="metriques">
+    {% for x in c.variations %}
+    <div class="metrique {{ 'hors' if x.alerte else '' }}"><dt>{{ x.libelle }}</dt>
+      <dd class="num">{{ x.valeur }}{% if x.delta %} <span class="delta">{{ x.delta }}</span>{% endif %}</dd>
+      {% if x.alerte %}<dd class="signal">{{ x.texte_alerte }}</dd>{% endif %}</div>
+    {% endfor %}
+  </dl>
+  {% if c.lignes %}
+  <div class="tableau-defilant">
+    <table class="tableau num">
+      <thead><tr><th></th>{% for e in c.entetes %}<th>{{ e }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for libelle, vals in c.lignes %}<tr><th scope="row">{{ libelle }}</th>{% for x in vals %}<td>{{ x }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <p class="legende">Valeurs telles que saisies. Les bornes usuelles servant à signaler une anomalie restent à valider par un senior.</p>
+  {% endif %}
+  {% if c.courbes %}
+  <details class="bloc depliant-bloc" {% if c.courbes | length <= 4 %}open{% endif %}>
+    <summary>Courbes</summary>
+    <div class="colonnes-2">{% for titre, svg in c.courbes %}<div><p class="bloc-titre">{{ titre }}</p>{{ svg }}</div>{% endfor %}</div>
+  </details>
+  {% endif %}
+  {% endif %}
+  <section class="bloc" id="texte">
+    <h3 class="bloc-titre">Texte généré — prêt à coller dans l'évolution</h3>
+    <form method="get" class="champs-ligne"><input type="hidden" name="mode" value="lecture">
+      <input name="jour" value="{{ jour_texte | date_fr }}" size="10" aria-label="Jour" inputmode="numeric"><button class="bouton" type="submit">Afficher</button></form>
+    <textarea readonly rows="8" class="texte-genere">{{ texte or "(aucun bilan ce jour-là)" }}</textarea>
+  </section>
+{% endif %}
+
+{% if suppression %}
+<details class="bloc depliant-bloc" id="supprimer" {% if request.query_params.get("prelevement") %}open{% endif %}>
+  <summary>Supprimer un bilan erroné</summary>
+  <p class="legende">La valeur disparaît de la cinétique, de la visite et de la feuille ; le journal garde la trace. Pour corriger : supprimer la valeur fausse, puis ressaisir la bonne à la même heure.</p>
+  <form method="get" class="champs-ligne">
+    <input type="hidden" name="mode" value="{{ mode }}">
+    <select name="prelevement" aria-label="Prélèvement">{% for dh, lib in suppression.choix %}<option value="{{ dh }}" {% if dh == suppression.choisi %}selected{% endif %}>{{ lib }}</option>{% endfor %}</select>
+    <button class="bouton discret" type="submit">Choisir</button>
+  </form>
+  <form method="post" action="/sejour/{{ dossier.sejour.id }}/bilans/supprimer" class="formulaire">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="prelevement" value="{{ suppression.choisi }}">
+    <label class="case"><input type="checkbox" name="tout" value="1"> Tout le prélèvement</label>
+    <div class="cases">{% for t, i, lib in suppression.valeurs %}<label><input type="checkbox" name="valeur" value="{{ t }}:{{ i }}"> {{ lib }}</label>{% endfor %}</div>
+    <label for="motif-suppr">Motif</label><input id="motif-suppr" name="motif" placeholder="ex. erreur de concentration, mauvais patient" required>
+    <label class="case"><input type="checkbox" name="confirmer" value="1" required> Je confirme la suppression</label>
+    <button class="bouton" type="submit">Supprimer</button>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

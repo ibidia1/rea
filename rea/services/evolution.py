@@ -496,6 +496,11 @@ def texte_bilan_hydrique(base: Base, sejour_id: str, date_jour: str) -> str:
     )
 
 
+def elements_automatiques(base: Base, sejour_id: str, plan: str, date_jour: str) -> str:
+    """Public : ce que l'écran affiche en tête de chaque plan."""
+    return _elements_automatiques(base, sejour_id, plan, date_jour)
+
+
 def _elements_automatiques(base: Base, sejour_id: str, plan: str, date_jour: str) -> str:
     """Ce que le logiciel sait déjà et que personne ne devrait retaper :
     « Sédaté J4 », « Extubé J2 », le mode ventilatoire du dernier gaz du sang,

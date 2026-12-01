@@ -289,3 +289,77 @@ li.antecedent form { margin: 0; }
 li.antecedent input { width: 100%; }
 .ajout-antecedent { border-bottom: 1px solid var(--ligne); padding-bottom: 8px; margin-bottom: 8px; }
 @media (max-width: 900px) { .trois-blocs { grid-template-columns: minmax(0, 1fr); } }
+svg.graphique { width: 100%; max-width: 720px; height: auto; display: block; }
+.cartes-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.nom-dispositif { font-weight: 600; margin: 0; }
+.grille-champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0 12px; }
+.grille-champs label { display: block; font-size: .86rem; color: var(--texte-2); margin-top: 8px; }
+.grille-champs input, .grille-champs select { width: 100%; }
+@media (max-width: 900px) { .cartes-3 { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Bilans ---------------------------------------------------------------------- */
+.sous-onglets { display: flex; gap: 4px; margin: 12px 0; }
+.sous-onglets a { padding: 6px 12px; border-radius: 6px; color: var(--texte-2); text-decoration: none; border: 1px solid var(--bordure); background: var(--carte); }
+.sous-onglets a[aria-current="page"] { background: var(--accent-doux); color: var(--accent-encre); border-color: rgba(42, 90, 140, .3); font-weight: 500; }
+.groupe-bilan { border-top: 1px solid var(--ligne); padding: 8px 0; }
+.groupe-bilan summary { cursor: pointer; font-weight: 500; }
+.signal { display: block; font-size: .74rem; font-weight: 600; color: var(--alerte-encre); }
+.metrique.hors { border-color: rgba(184, 53, 43, .4); }
+.metrique.hors dd.num { color: var(--alerte); }
+.metrique dd.signal { font-size: .72rem; }
+.delta { font-size: .74rem; color: var(--discret); }
+.tableau-defilant { overflow-x: auto; }
+table.tableau { border-collapse: collapse; background: var(--carte); font-size: .86rem; }
+table.tableau th, table.tableau td { padding: 4px 8px; border-bottom: 1px solid var(--ligne); text-align: right; white-space: nowrap; }
+table.tableau th[scope=row], table.tableau thead th:first-child { text-align: left; font-family: "IBM Plex Sans", sans-serif; font-weight: 500; }
+table.tableau thead th { color: var(--texte-2); font-weight: 500; }
+.texte-genere { width: 100%; font: inherit; font-size: .9rem; padding: 8px; border: 1px solid var(--bordure-forte); border-radius: 6px; background: var(--champ); }
+.antibiogramme { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-height: 280px; overflow-y: auto; }
+
+/* ---- Évolution ----------------------------------------------------------------- */
+.rappels { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+.bloc.info { border-left: 3px solid var(--accent); }
+.score { font-size: 1.6rem; font-weight: 600; margin: 4px 0; }
+.plan textarea, #conduite { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--bordure-forte); border-radius: 6px; background: var(--champ); margin-top: 8px; }
+#evolution > label { display: block; margin-top: 8px; color: var(--texte-2); }
+.pleine-largeur { grid-column: 1 / -1; }
+.pleine-largeur textarea { width: 100%; font: inherit; }
+form.sortie { max-width: 720px; }
+form.sortie textarea { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--bordure-forte); border-radius: 6px; background: var(--champ); }
+
+/* ---- Visite : lue debout, à un mètre de l'écran ------------------------------------
+   Une échelle plus grande et une seule colonne de valeurs alignées : l'œil
+   descend, il ne balaie pas. Classes reprises de l'interface actuelle. */
+.visite { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; }
+.rea-v-bloc { border: 1px solid var(--bordure); border-radius: 8px; background: var(--carte); margin-bottom: 8px; overflow: hidden; }
+.rea-v-titre { font-size: .7rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: 8px 12px 4px; margin: 0; border-bottom: 1px solid var(--ligne); }
+.rea-v-ligne { display: flex; align-items: baseline; gap: 12px; padding: 6px 12px; border-bottom: 1px solid var(--ligne); font-size: 1.02rem; }
+.rea-v-ligne:last-child { border-bottom: none; }
+.rea-v-ligne:nth-child(even) { background: #fbfbfa; }
+.rea-v-j { flex: none; min-width: 3.5rem; font-weight: 600; font-size: .84rem; color: var(--accent); text-align: right; font-family: var(--chiffres); font-variant-numeric: tabular-nums; }
+.rea-v-j.fin { color: var(--attention); }
+.rea-v-produit { flex: 1 1 auto; font-weight: 500; }
+.rea-v-dose { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.rea-v-detail { font-size: .8rem; color: var(--discret); font-weight: 400; }
+.rea-v-ligne.arretee .rea-v-produit { text-decoration: line-through; color: var(--discret); }
+.rea-v-vide { padding: 8px 12px; font-size: .86rem; color: var(--discret); }
+.rea-v-mesure { display: flex; align-items: baseline; gap: 8px; padding: 4px 12px; border-bottom: 1px solid var(--ligne); font-size: .95rem; }
+.rea-v-mesure:last-child { border-bottom: none; }
+.rea-v-nom { flex: 1 1 auto; color: var(--texte-2); }
+.rea-v-val { font-weight: 500; font-size: 1.05rem; font-family: var(--chiffres); font-variant-numeric: tabular-nums; }
+.rea-v-val.haut, .rea-v-val.bas { color: var(--alerte); }
+.rea-v-avant { font-size: .78rem; color: var(--discret); font-family: var(--chiffres); font-variant-numeric: tabular-nums; }
+.rea-v-texte { padding: 8px 12px; font-size: .95rem; line-height: 1.55; }
+.rea-v-bloc table td { font-variant-numeric: tabular-nums; }
+.rea-num { font-family: var(--chiffres); font-variant-numeric: tabular-nums; }
+.rea-hors { display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 3px; font-size: .68rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--alerte-encre); background: var(--alerte-doux); vertical-align: 1px; font-family: "IBM Plex Sans", sans-serif; }
+@media (max-width: 1000px) { .visite { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Recherche --------------------------------------------------------------------- */
+table.tableau.large { width: 100%; }
+table.tableau td.manque { color: var(--attention); }
+table.tableau td.note { text-align: left; color: var(--discret); font-size: .8rem; white-space: normal; }
+table.tableau td { white-space: normal; }
+.methode h2 { margin-top: 0; }
+.methode p, .methode li { max-width: 80ch; }
+details.bloc.attention { border-left: 3px solid var(--attention-trait); }

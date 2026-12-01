@@ -1,0 +1,55 @@
+{% extends "dossier/page.html" %}
+{% block onglet %}
+{% if sejour.date_sortie %}
+<p class="message ok">Séjour clôturé le {{ sejour.date_sortie | date_fr }}{% if sejour.date_sortie | heure %} à {{ sejour.date_sortie | heure }}{% endif %}.</p>
+{% if j28.a_relancer %}
+<p class="message info">Sorti vivant avant J28 : son <strong>devenir à J28</strong> reste à vérifier (appel, dossier du service d'aval). C'est ce qui rend la mortalité à J28 calculable.</p>
+{% endif %}
+{% if j28.saisi %}<p>Devenir à J28 : <strong>{{ j28.libelles[j28.saisi] }}</strong> (noté le {{ j28.date | date_fr }}).</p>
+{% elif j28.deduit %}<p>Devenir à J28 : <strong>{{ j28.libelles[j28.deduit] }}</strong> — déduit du séjour.</p>{% endif %}
+{% if (j28.a_relancer or j28.saisi) and peut("dossier_ecrire") %}
+<form method="post" action="/sejour/{{ sejour.id }}/j28" class="champs-ligne bloc">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <select name="statut" aria-label="Devenir à J28"><option value="">Vivant, décédé ou perdu de vue</option>
+    {% for code, libelle in j28.libelles.items() %}<option value="{{ code }}">{{ libelle }}</option>{% endfor %}</select>
+  <label for="date-j28">Vérifié le</label><input id="date-j28" name="date" value="{{ aujourdhui }}" size="10" inputmode="numeric">
+  <button class="bouton" type="submit">Enregistrer</button>
+</form>
+{% endif %}
+<section class="bloc">
+  <h3 class="bloc-titre">Compte rendu de sortie</h3>
+  <textarea id="compte-rendu-sortie" class="texte-genere" rows="12" readonly>{{ compte_rendu }}</textarea>
+  <button class="bouton" type="button" data-copier="#compte-rendu-sortie">Copier le compte rendu de sortie</button>
+</section>
+{% elif peut("dossier_ecrire") %}
+<form method="post" action="/sejour/{{ sejour.id }}/sortie" class="carte formulaire sortie">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if erreur %}
+  <div class="message alerte" role="alert"><p>{{ erreur }}</p>
+    {% if verdict %}{% for a in verdict.impossibles + verdict.improbables %}<p>{{ a.message }}</p>{% endfor %}
+    {% if verdict.impossibles %}<button class="bouton" type="submit" name="forcer" value="1">Clôturer malgré tout</button>{% endif %}{% endif %}
+  </div>
+  {% endif %}
+  <label for="mode_sortie">Mode de sortie</label>
+  <select id="mode_sortie" name="mode_sortie">{% for c, l in modes %}<option value="{{ c }}" {% if v.get('mode_sortie') == c %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <label for="destination">Destination (service, établissement)</label>
+  <input id="destination" name="destination" value="{{ v.get('destination', '') }}">
+  <label class="case"><input type="checkbox" name="meme_etablissement" value="1" {% if v.get('meme_etablissement') %}checked{% endif %}> Même établissement</label>
+  <div class="champs-cote">
+    <div><label for="jour-sortie">Date de sortie</label><input id="jour-sortie" name="jour" value="{{ v.get('jour', '') }}" inputmode="numeric"></div>
+    <div><label for="heure-sortie">Heure de sortie</label><input id="heure-sortie" name="heure" value="{{ v.get('heure', '') }}"></div>
+  </div>
+  <label for="complication">Complications du séjour</label>
+  <select id="complication" name="complication">{% for c, l in complications %}<option value="{{ c }}" {% if v.get('complication') == c %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <label for="complication_texte">Préciser (si complications présentes)</label>
+  <input id="complication_texte" name="complication_texte" value="{{ v.get('complication_texte', '') }}">
+  <label for="ordonnance">Ordonnance de sortie</label>
+  <textarea id="ordonnance" name="ordonnance" rows="4">{{ v.get('ordonnance', '') }}</textarea>
+  <label for="consultation">Consultation externe</label>
+  <input id="consultation" name="consultation" value="{{ v.get('consultation', '') }}">
+  <button class="bouton principal" type="submit">Clôturer le séjour</button>
+</form>
+{% else %}
+<p class="legende">Séjour en cours.</p>
+{% endif %}
+{% endblock %}

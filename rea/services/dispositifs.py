@@ -118,6 +118,13 @@ def modifier(
     base.mettre_a_jour("dispositif", dispositif_id, valeurs, utilisateur_id=utilisateur_id)
 
 
+def dispositif(base: Base, dispositif_id: str) -> dict | None:
+    """Un dispositif, ou None s'il n'existe pas ou a été supprimé."""
+    return base.une_ligne(
+        "SELECT * FROM dispositif WHERE id = ? AND supprime = 0", (dispositif_id,)
+    )
+
+
 def du_sejour(base: Base, sejour_id: str) -> list[dict]:
     return base.requete(
         "SELECT * FROM dispositif WHERE sejour_id = ? AND supprime = 0 "
