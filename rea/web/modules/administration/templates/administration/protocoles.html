@@ -1,0 +1,70 @@
+{% extends "administration/_cadre.html" %}
+{% block section %}
+<p class="legende">Un protocole n'est proposé à l'écran que s'il est <strong>validé et signé</strong> par le chef de service (SPEC §4.5). Les autres restent des brouillons : visibles ici, jamais proposés aux internes. Selon son déclencheur, il apparaît à l'admission (motif d'entrée, région traumatique) ou dans l'Évolution sous le rappel qui l'a déclenché. Dans tous les cas il est <em>proposé</em> : les lignes ne sont posées qu'après un clic, et restent modifiables.</p>
+{% if not installes %}<p class="message info">Aucun protocole installé.</p>{% endif %}
+<div class="cartes-3">
+{% for p in installes %}
+  <section class="bloc {{ 'valide' if p.valide else 'brouillon' }}"><h3 class="bloc-titre"><a href="/administration/protocoles?code={{ p.code }}#editeur">{{ p.titre }}</a></h3>
+    <ul class="liste-simple">{% for l in p.lignes %}<li>{{ l }}</li>{% endfor %}</ul></section>
+{% endfor %}
+</div>
+
+<h2 id="editeur">{{ "Modifier « " ~ existant ~ " »" if existant else "Nouveau protocole" }}</h2>
+<p class="legende">Choisir un protocole ci-dessus pour le modifier{% if existant %}, ou <a href="/administration/protocoles#editeur">en créer un nouveau</a>{% endif %}. Il reste un brouillon tant que « Validé » n'est pas coché <em>et</em> « Signé par » renseigné.</p>
+{% if erreur %}<p class="message alerte" role="alert">{{ erreur }}</p>{% endif %}
+<form method="post" action="/administration/protocoles" class="formulaire editeur-protocole">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if existant %}<input type="hidden" name="existant" value="{{ existant }}">{% endif %}
+  <div class="grille-champs">
+    <div><label for="code">Code (identifiant unique)</label><input id="code" name="code" value="{{ existant or p.code }}" {% if existant %}disabled{% else %}required{% endif %}></div>
+    <div><label for="titre">Titre affiché</label><input id="titre" name="titre" value="{{ p.titre }}" required></div>
+  </div>
+  <fieldset class="declencheur"><legend>Déclencheur — quand ce protocole doit-il être proposé ?</legend>
+    <div class="grille-champs">
+      <div><label for="decl_type">Type</label><select id="decl_type" name="decl_type">
+        {% for c, l in o.declencheurs %}<option value="{{ c }}" {% if c == p.decl_type %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="si-region"><label for="decl_valeur_region_traumatique">Région</label><select id="decl_valeur_region_traumatique" name="decl_valeur_region_traumatique">
+        {% for c, l in o.regions %}<option value="{{ c }}" {% if p.decl_type == "region_traumatique" and c == p.decl_valeur %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="si-motif"><label for="decl_valeur_motif">Motif</label><select id="decl_valeur_motif" name="decl_valeur_motif">
+        {% for c, l in o.motifs %}<option value="{{ c }}" {% if p.decl_type == "motif" and c == p.decl_valeur %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="si-regle"><label for="decl_valeur_regle">Règle d'aide</label>
+        {% if o.regles %}<select id="decl_valeur_regle" name="decl_valeur_regle">
+        {% for c in o.regles %}<option value="{{ c }}" {% if p.decl_type == "regle" and c == p.decl_valeur %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+        {% else %}<p class="message attention">Aucune règle d'aide installée.</p>{% endif %}</div>
+    </div>
+  </fieldset>
+  <fieldset><legend>Lignes de prescription proposées</legend>
+    <p class="aide">La posologie écrite ici est reprise telle quelle : elle vient de vous, pas d'un calcul du logiciel. Laisser vide ce que le prescripteur doit décider au lit du malade — un champ vide reste vide, il n'est jamais deviné.</p>
+    <div class="tableau-defilant"><table class="tableau saisie">
+      <thead><tr><th>Voie</th><th>Produit</th><th>Dose</th><th>Unité</th><th>Rythme</th><th>Vitesse (cc/h)</th><th>Note</th></tr></thead>
+      <tbody>{% for l in p.lignes %}{% set i = loop.index0 %}<tr>
+        <td><select name="l{{ i }}_voie" aria-label="Voie, ligne {{ i + 1 }}"><option value="">—</option>{% for c, t in o.voies %}<option value="{{ c }}" {% if c == l.get("voie") %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></td>
+        <td><input name="l{{ i }}_produit" value="{{ l.get('produit', '') }}" aria-label="Produit, ligne {{ i + 1 }}"></td>
+        <td><input name="l{{ i }}_dose" value="{{ l.get('dose', '') }}" size="5" aria-label="Dose, ligne {{ i + 1 }}"></td>
+        <td><select name="l{{ i }}_unite" aria-label="Unité, ligne {{ i + 1 }}"><option value="">—</option>{% for u in o.unites %}<option value="{{ u }}" {% if u == l.get("unite") %}selected{% endif %}>{{ u }}</option>{% endfor %}</select></td>
+        <td><select name="l{{ i }}_rythme" aria-label="Rythme, ligne {{ i + 1 }}"><option value="">—</option>{% for c, t in o.rythmes %}<option value="{{ c }}" {% if c == l.get("rythme") %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></td>
+        <td><input name="l{{ i }}_vitesse" value="{{ l.get('vitesse', '') }}" size="5" aria-label="Vitesse, ligne {{ i + 1 }}"></td>
+        <td><input name="l{{ i }}_note" value="{{ l.get('note', '') }}" aria-label="Note, ligne {{ i + 1 }}"></td>
+      </tr>{% endfor %}</tbody></table></div>
+  </fieldset>
+  <fieldset><legend>Explorations proposées</legend>
+    <div class="tableau-defilant"><table class="tableau saisie">
+      <thead><tr><th>Type</th><th>Délai (H48, quotidien…)</th><th>Libellé affiché</th></tr></thead>
+      <tbody>{% for e in p.explorations %}{% set i = loop.index0 %}<tr>
+        <td><select name="e{{ i }}_type" aria-label="Type, exploration {{ i + 1 }}"><option value="">—</option>{% for c, t in o.explorations %}<option value="{{ c }}" {% if c == e.get("type") %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></td>
+        <td><input name="e{{ i }}_delai" value="{{ e.get('delai', '') }}" aria-label="Délai, exploration {{ i + 1 }}"></td>
+        <td><input name="e{{ i }}_libelle" value="{{ e.get('libelle', '') }}" aria-label="Libellé, exploration {{ i + 1 }}"></td>
+      </tr>{% endfor %}</tbody></table></div>
+  </fieldset>
+  <label for="consignes">Consignes (une par ligne)</label>
+  <textarea id="consignes" name="consignes" rows="4">{{ p.consignes }}</textarea>
+  <fieldset><legend>Validation</legend><div class="grille-champs">
+    <label class="case"><input type="checkbox" name="valide" value="1" {% if p.valide %}checked{% endif %}> Validé par le chef de service</label>
+    <div><label for="signe_par">Signé par</label><input id="signe_par" name="signe_par" value="{{ p.signe_par }}"></div></div></fieldset>
+  <div class="en-ligne"><button class="bouton principal" type="submit">Enregistrer le protocole</button></div>
+</form>
+{% if existant %}
+<form method="post" action="/administration/protocoles/{{ existant }}/supprimer" class="en-ligne"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <button class="bouton discret" type="submit">Supprimer ce protocole</button></form>
+{% endif %}
+{% endblock %}

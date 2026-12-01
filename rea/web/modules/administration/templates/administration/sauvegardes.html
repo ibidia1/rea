@@ -1,0 +1,51 @@
+{% extends "administration/_cadre.html" %}
+{% block section %}
+{% if depot %}
+<section class="bloc">
+  <h2 class="bloc-titre">Installer « {{ depot.fichier }} » ?</h2>
+  <p class="message info">Ce fichier contient <strong>{{ depot.patients }} patients</strong> et {{ depot.sejours }} séjours (modifié le {{ depot.date }}). La base actuelle en contient {{ depot.actuels }} — elle sera remplacée.</p>
+  <form method="post" action="/administration/sauvegardes/installer" class="formulaire"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="depot" value="{{ depot.nom }}">
+    <label class="case"><input type="checkbox" name="confirme" value="1" required> Je confirme vouloir remplacer la base actuelle par ce fichier</label>
+    <div class="en-ligne"><button class="bouton principal" type="submit">Installer cette base</button>
+      <a class="bouton discret" href="/administration/sauvegardes">Annuler</a></div>
+  </form>
+  <p class="legende">L'état actuel est sauvegardé juste avant : l'opération reste réversible. Si votre compte n'existe pas dans la base installée, vous serez déconnecté.</p>
+</section>
+{% endif %}
+<div class="colonnes-2">
+  <section class="bloc">
+    <h2 class="bloc-titre">Emporter la base</h2>
+    <form method="post" action="/administration/sauvegardes/exporter"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="bouton principal" type="submit">Télécharger une copie complète</button></form>
+    <p class="legende">Une copie complète du service — patients, prescriptions, bilans, tout — dans un seul fichier <code>.db</code>. C'est ce fichier qu'on met sur une clé USB, qu'on garde hors du poste, ou qu'on ouvre sur un autre ordinateur.</p>
+  </section>
+  <section class="bloc">
+    <h2 class="bloc-titre">Installer une base venue d'ailleurs</h2>
+    <form method="post" action="/administration/sauvegardes/importer" enctype="multipart/form-data" class="formulaire"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <label for="fichier">Fichier <code>.db</code> à installer</label>
+      <input id="fichier" name="fichier" type="file" accept=".db" required>
+      <button class="bouton" type="submit">Examiner ce fichier</button></form>
+    <p class="legende">Remplace <strong>entièrement</strong> le contenu du poste — après vous avoir dit combien de patients le fichier contient. L'état actuel est sauvegardé juste avant.</p>
+  </section>
+  <section class="bloc">
+    <h2 class="bloc-titre">Sauvegarder sur ce poste</h2>
+    <form method="post" action="/administration/sauvegardes/maintenant"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="bouton" type="submit">Sauvegarder maintenant</button></form>
+    <p class="legende">Le logiciel sauvegarde déjà tout seul toutes les {{ intervalle }} minutes, à l'ouverture et à la fermeture. Ce bouton sert avant une manipulation qu'on préfère pouvoir annuler. Sont conservées : toutes celles des {{ retention.toutes }} dernières heures, puis une par heure sur {{ retention.horaire }} h, une par jour sur {{ retention.quotidienne }} jours et une par mois sur {{ retention.mensuelle }} mois — sur ce poste uniquement : une sauvegarde qui reste sur le disque du poste ne protège pas d'un disque en panne. Pour cela, il faut l'export.</p>
+  </section>
+  <section class="bloc">
+    <h2 class="bloc-titre">Revenir en arrière</h2>
+    {% if not disponibles %}<p class="message info">Aucune sauvegarde pour l'instant.</p>
+    {% else %}
+    <form method="post" action="/administration/sauvegardes/restaurer" class="formulaire"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <label for="nom-sauvegarde">Sauvegarde ({{ disponibles|length }} disponibles)</label>
+      <select id="nom-sauvegarde" name="nom">
+        {% for s in disponibles %}<option value="{{ s.nom }}">{{ s.quand }} — {{ s.taille_lisible }}{% if loop.first %} (la dernière){% endif %}</option>{% endfor %}</select>
+      <label class="case"><input type="checkbox" name="confirme" value="1" required> Je confirme vouloir remplacer la base actuelle</label>
+      <button class="bouton principal" type="submit">Restaurer</button></form>
+    <p class="legende">Restaurer remplace toute la base actuelle ; l'état d'avant est sauvegardé juste avant, on peut donc encore faire marche arrière.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

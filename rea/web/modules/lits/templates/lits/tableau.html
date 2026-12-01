@@ -22,6 +22,32 @@
   </li>
   {% endfor %}
 </ul>
+{% if synoptique %}
+<h2>Synoptique du service</h2>
+<div class="tableau-defilant"><table class="tableau large synoptique">
+  <thead><tr><th>Lit</th><th class="texte">Patient</th><th>J</th><th class="texte">Motif</th><th class="texte">Dispositifs</th><th class="texte">Durées prévues</th>
+    <th>Entrées 24 h</th>{% for c in colonnes_analytes %}<th>{{ c }}</th>{% endfor %}
+    <th>Bilans {{ demain | date_fr(court=True) }}</th><th>Pancarte {{ demain | date_fr(court=True) }}</th></tr></thead>
+  <tbody>{% for l in synoptique %}<tr>
+    <th scope="row">{{ l.lit }}</th><td class="texte"><a href="/sejour/{{ l.sejour_id }}/visite">{{ l.nom }}</a></td><td>{{ l.j }}</td>
+    <td class="texte">{{ l.motif }}</td><td class="texte">{{ l.dispositifs }}</td><td class="texte">{{ l.durees }}</td>
+    <td class="val">{{ l.entrees }}</td>{% for v in l.analytes %}<td class="val">{{ v }}</td>{% endfor %}
+    <td>{{ l.bilans_demain or "—" }}</td><td class="{{ '' if l.prete else 'attention' }}">{{ "prête" if l.prete else "à préparer" }}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+<p class="legende">Flèche = variation depuis le prélèvement précédent · H / B = au-dessus / en dessous des bornes usuelles, à valider par un senior. Le nom ouvre la visite.</p>
+{% endif %}
+<div class="cartes-3">
+<section class="bloc {{ 'attention' if echeances else 'ok' }}">
+  <h2 class="bloc-titre">Traitements à revoir</h2>
+  {% if echeances %}<ul>{% for e in echeances %}<li><a href="/sejour/{{ e.sejour_id }}/prescrit"><strong>{{ e.qui }}</strong></a> — <span class="{{ e.sens }}">{{ e.texte }}</span></li>{% endfor %}</ul>
+  {% else %}<p>Aucune échéance le {{ aujourdhui | date_fr }}.</p>{% endif %}
+</section>
+<section class="bloc {{ 'attention' if dispositifs_anciens else 'ok' }}">
+  <h2 class="bloc-titre">Dispositifs de 7 jours ou plus</h2>
+  {% if dispositifs_anciens %}<ul>{% for d in dispositifs_anciens %}<li><a href="/sejour/{{ d.sejour_id }}/actes"><strong>{{ d.qui }}</strong></a> — {{ d.texte }}</li>{% endfor %}</ul>
+  {% else %}<p>Aucun.</p>{% endif %}
+</section>
 <section class="bloc {{ 'attention' if a_preparer else 'ok' }}">
   <h2 class="bloc-titre">Pancartes du {{ demain | date_fr(court=True) }} · {{ a_preparer | length }} à préparer</h2>
   {% if a_preparer %}
@@ -34,4 +60,5 @@
   <p>Toutes préparées.</p>
   {% endif %}
 </section>
+</div>
 {% endblock %}

@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block titre_page %}Recherche et indicateurs{% endblock %}
+{% block contenu %}
+<h1>Recherche et indicateurs</h1>
+<details class="bloc depliant-bloc" open>
+  <summary>Définir la cohorte</summary>
+  <form method="get" action="/recherche" class="grille-champs">
+    <input type="hidden" name="vue" value="{{ vue }}">
+    <div><label for="debut">Admissions depuis</label><input id="debut" name="debut" value="{{ fv.debut }}" placeholder="jj/mm/aaaa" inputmode="numeric"></div>
+    <div><label for="fin">Jusqu'au</label><input id="fin" name="fin" value="{{ fv.fin }}" placeholder="jj/mm/aaaa" inputmode="numeric"></div>
+    <div><label for="motif">Type de motif</label><select id="motif" name="motif">{% for c, l in o.motifs %}<option value="{{ c }}" {% if c == fv.motif %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div><label for="statut">Séjours</label><select id="statut" name="statut">{% for c, l in o.statuts %}<option value="{{ c }}" {% if c == fv.statut %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div><label for="age_min">Âge minimum</label><input id="age_min" name="age_min" value="{{ fv.age_min }}" inputmode="numeric"></div>
+    <div><label for="age_max">Âge maximum</label><input id="age_max" name="age_max" value="{{ fv.age_max }}" inputmode="numeric"></div>
+    <fieldset class="pleine-largeur"><legend>Provenance</legend><div class="cases">
+      {% for c, l in o.provenances %}<label><input type="checkbox" name="provenance" value="{{ c }}" {% if c in fv.provenances %}checked{% endif %}> {{ l }}</label>{% endfor %}</div></fieldset>
+    <fieldset class="pleine-largeur"><legend>Ayant eu au moins un de ces dispositifs</legend><div class="cases">
+      {% for c, l in o.dispositifs %}<label><input type="checkbox" name="dispositif" value="{{ c }}" {% if c in fv.dispositifs %}checked{% endif %}> {{ l }}</label>{% endfor %}</div></fieldset>
+    <div><button class="bouton principal" type="submit">Appliquer</button> <a class="lien-discret" href="/recherche?vue={{ vue }}">Tous les séjours</a></div>
+  </form>
+</details>
+<p><strong>{{ n }} séjour{{ "s" if n > 1 }}</strong> — {{ resume }}</p>
+
+<nav class="choix-voie" aria-label="Vue">
+  {% for code, libelle in o.vues %}<a class="bouton {{ 'actif' if code == vue else 'discret' }}" href="/recherche?vue={{ code }}&{{ filtres_url }}">{{ libelle }}</a>{% endfor %}
+</nav>
+
+{% if vue == "methode" %}{% include "recherche/_methode.html" %}
+{% elif not n %}<p class="message info">Aucun séjour ne correspond à ces filtres.</p>
+{% elif vue == "descriptif" %}
+<p class="legende">Format STROBE : chaque ligne dit sur combien de dossiers elle est calculée — une donnée manquante est déclarée, jamais diluée.</p>
+<table class="tableau large">
+  <thead><tr><th>Caractéristique</th><th>Valeur</th><th>Renseignés</th><th>Note</th></tr></thead>
+  <tbody>{% for l in table %}<tr><th scope="row">{{ l.libelle }}</th><td class="num"><strong>{{ l.valeur }}</strong></td>
+    <td class="num {{ 'manque' if l.manquants else '' }}">{{ l.renseignes }}/{{ l.total }}</td><td class="note">{{ l.note }}</td></tr>{% endfor %}</tbody>
+</table>
+{% elif vue == "indicateurs" %}
+<dl class="metriques">
+  <div class="metrique"><dt>Séjours</dt><dd class="num">{{ i.sejours }}</dd></div>
+  <div class="metrique"><dt>Journées d'hospitalisation</dt><dd class="num">{{ i.journees }}</dd></div>
+  <div class="metrique"><dt>Mortalité observée</dt><dd class="num">{{ i.mortalite }}</dd></div>
+</dl>
+{% if i.ic_mortalite %}<p class="legende">Mortalité : {{ i.ic_mortalite }}. C'est la fourchette compatible avec ces données : plus la cohorte est petite, plus elle est large.</p>{% endif %}
+<h2>Infections liées aux dispositifs</h2>
+<p class="legende">Dénominateur en jours-dispositif (protocole ECDC) : rapporter les infections au nombre de patients ferait paraître bon un service qui ventile peu.</p>
+<div class="cartes-3">{% for t in i.taux %}
+  <section class="bloc"><h3 class="bloc-titre">{{ t.libelle }}</h3><p><span class="score num">{{ t.valeur }}</span> <span class="legende">{{ t.unite }}</span></p>
+    <p class="legende">{{ t.detail }} · {{ t.note }}</p></section>{% endfor %}</div>
+<h2>Ventilation mécanique</h2>
+<dl class="metriques">
+  <div class="metrique"><dt>Ratio d'utilisation</dt><dd class="num">{{ i.ventilation.ratio }}</dd></div>
+  <div class="metrique"><dt>Extubations non programmées</dt><dd class="num">{{ i.ventilation.non_programmees }}</dd><dd class="legende">{{ i.ventilation.detail_np }}</dd></div>
+  <div class="metrique"><dt>Échec d'extubation (réintubation ≤ 48 h)</dt><dd class="num">{{ i.ventilation.echecs }}</dd><dd class="legende">{{ i.ventilation.detail_echec }}</dd></div>
+</dl>
+<h2>Mortalité</h2>
+{% if i.rapport %}
+<section class="bloc"><h3 class="bloc-titre">Rapport observé / attendu (IGS II)</h3>
+  <ul><li><strong>{{ i.rapport }}</strong></li><li>{{ i.morts.deces }} décès observés pour {{ i.morts.deces_attendus }} attendus</li>
+    <li>Un intervalle qui contient 1 ne permet de dire ni mieux ni moins bien que prévu.</li>
+    <li>L'IGS II prédit la mortalité hospitalière ; l'observé est ici la mortalité en réanimation : le rapport est un peu sous-estimé.</li>
+    <li>Un rapport &lt; 1 ne prouve pas une meilleure prise en charge : l'étalonnage de l'IGS II vieillit.</li></ul></section>
+{% else %}<p class="message info">{{ i.morts.note or "Rapport observé/attendu non calculable." }}</p>{% endif %}
+{% elif vue == "mois" %}
+{% if not m.assez %}<p class="message info">Il faut au moins trois mois de données pour lire une tendance.</p>
+{% else %}
+<p class="legende"><strong>Carte de contrôle de la mortalité</strong> (mois de sortie) : la ligne pointillée est la moyenne, la bande grise la variation attendue du seul hasard. Un point rouge est un <strong>signal</strong> (hors de la bande, ou huit mois du même côté). Le reste est du bruit.</p>
+{% if m.carte %}{{ m.carte }}
+{% if m.signaux %}<p class="message attention">Signaux : {{ m.signaux | join(" · ") }}</p>{% else %}<p class="message ok">Aucun signal : la mortalité varie autour de {{ m.centre }} dans les limites du hasard.</p>{% endif %}{% endif %}
+<table class="tableau"><thead><tr><th>Mois</th><th>Admissions</th><th>Ventilés</th><th>Sorties</th><th>Décès</th><th>Durée médiane (j)</th></tr></thead>
+  <tbody>{% for t in m.tendances %}<tr><th scope="row">{{ t.mois }}</th><td>{{ t.admissions }}</td><td>{{ t.ventiles }}</td><td>{{ t.sorties }}</td><td>{{ t.deces }}</td><td>{{ t.duree_mediane }}</td></tr>{% endfor %}</tbody></table>
+{% endif %}
+{% elif vue == "gravite" %}
+{% if g.n < 10 %}<p class="message info">{{ g.n }} séjour(s) clos avec un IGS II complet : il en faut au moins une dizaine pour lire une calibration.</p>{% endif %}
+{% if g.n %}
+<p class="legende"><strong>Calibration</strong> : par classe de risque prédit, décès observés face aux attendus.</p>
+<table class="tableau"><thead><tr><th>Risque prédit</th><th>n</th><th>Mortalité prédite</th><th>Observée</th><th>IC95</th><th>Décès attendus</th></tr></thead>
+  <tbody>{% for c in g.classes %}<tr><th scope="row">{{ c.classe }}</th><td>{{ c.n }}</td><td>{{ c.predite }}</td><td>{{ c.observee }}</td><td>{{ c.ic }}</td><td>{{ c.attendus }}</td></tr>{% endfor %}</tbody></table>
+{% if g.auroc %}<dl class="metriques"><div class="metrique"><dt>Discrimination (aire sous la courbe ROC)</dt><dd class="num">{{ g.auroc }}</dd><dd class="legende">{{ g.auroc_ic }} · 0,5 = hasard ; ≥ 0,8 = bonne</dd></div></dl>{% endif %}
+<p class="legende">L'IGS II date de 1993 : il surestime souvent la mortalité actuelle. Un écart décrit l'outil autant que le service.</p>
+{% endif %}
+{% elif vue == "croisements" %}
+<p class="legende">Un <strong>résultat</strong> et un <strong>facteur</strong> : la cohorte est découpée en tranches selon le facteur, le résultat affiché tranche par tranche avec son effectif et son intervalle.</p>
+<form method="get" action="/recherche" class="grille-champs">
+  <input type="hidden" name="vue" value="croisements">
+  {% for k, val in filtres_items %}<input type="hidden" name="{{ k }}" value="{{ val }}">{% endfor %}
+  <div><label for="resultat">Résultat à expliquer</label><select id="resultat" name="resultat">{% for code, l in c.resultats %}<option value="{{ code }}" {% if code == c.resultat %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label for="famille">Famille du facteur</label><select id="famille" name="famille" hx-get="/recherche" hx-include="closest form" hx-target="body" hx-push-url="true"><option value="">Choisir</option>{% for fam in c.familles %}<option value="{{ fam }}" {% if fam == c.famille %}selected{% endif %}>{{ fam }}</option>{% endfor %}</select></div>
+  <div><label for="facteur">Croisé avec</label><select id="facteur" name="facteur" {% if not c.famille %}disabled{% endif %}><option value="">Choisir un facteur</option>{% for code, l in c.facteurs %}<option value="{{ code }}" {% if code == c.facteur %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  {% if c.continu %}<div><label for="seuils">Seuils des tranches (séparés par des virgules ; décimale avec un point)</label><input id="seuils" name="seuils" value="{{ c.seuils }}" placeholder="vide : quartiles de la cohorte"></div>{% endif %}
+  <div><button class="bouton principal" type="submit">Croiser</button></div>
+</form>
+{% if c.erreur %}<p class="message alerte">{{ c.erreur }}</p>{% endif %}
+{% if not c.facteur %}<p class="message info"><strong>{{ c.nb_facteurs }} facteurs</strong> disponibles dans {{ c.nb_familles }} familles, tous issus de ce que contient la base : mortalité selon le PaO₂/FiO₂ le plus bas, durée de ventilation selon le SOFA maximal, durée de séjour selon le germe isolé…</p>{% endif %}
+{% if c.tableau %}
+<h2>{{ c.tableau.titre }}</h2>
+<table class="tableau large"><thead><tr><th>Tranche</th><th>n</th><th>Résultat</th></tr></thead>
+  <tbody>{% for s in c.tableau.strates %}<tr><th scope="row">{{ s.libelle }}</th><td class="num">{{ s.effectif }}</td><td class="{{ '' if s.interpretable else 'legende' }}">{{ s.texte }}</td></tr>{% endfor %}</tbody></table>
+<p class="legende">{{ c.tableau.retenus }} séjour(s) dans le tableau.</p>
+{% for a in c.tableau.avertissements %}<p class="legende">{{ a }}</p>{% endfor %}
+{% endif %}
+{% elif vue == "apyrexie" %}
+<p class="legende">Pour chaque traitement commencé <strong>chez un patient fébrile</strong>, le nombre de jours jusqu'au premier jour apyrétique. Une température non mesurée n'est jamais lue comme une apyrexie.</p>
+{% if not a.produits %}<p class="message info">Aucune molécule prescrite à au moins deux patients.</p>
+{% else %}
+<form method="get" action="/recherche" class="champs-ligne">
+  <input type="hidden" name="vue" value="apyrexie">
+  {% for k, val in filtres_items %}<input type="hidden" name="{{ k }}" value="{{ val }}">{% endfor %}
+  <select name="produit" aria-label="Molécule"><option value="">Choisir une molécule</option>{% for p in a.produits %}<option value="{{ p }}" {% if p == a.produit %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>
+  <button class="bouton" type="submit">Afficher</button>
+</form>
+{% if a.r %}
+{% if not a.r.episodes %}<p class="message info">Aucun traitement par {{ a.produit }} n'a commencé chez un patient fébrile dans cette cohorte.</p>
+{% else %}
+<dl class="metriques">
+  <div class="metrique"><dt>Traitements commencés chez un fébrile</dt><dd class="num">{{ a.r.episodes }}</dd></div>
+  <div class="metrique"><dt>Devenus apyrétiques</dt><dd class="num">{{ a.r.decroches }}</dd></div>
+  <div class="metrique"><dt>Délai médian (Kaplan-Meier)</dt><dd class="num">{{ a.r.mediane }}</dd><dd class="legende">« non atteint » : moins de la moitié a décroché</dd></div>
+</dl>
+{% if a.r.courbe %}<p class="legende">Part des patients apyrétiques selon le jour de traitement (Kaplan-Meier) :</p>{{ a.r.courbe }}{% endif %}
+{% if a.r.delais %}<p class="legende">Délais observés chez ceux qui ont décroché (jours) : {{ a.r.delais }}{% if a.r.delai_median %} · médiane de ces seuls patients : {{ a.r.delai_median }} — optimiste, elle ignore ceux qui n'ont pas décroché.{% endif %}</p>{% endif %}
+{% endif %}
+{% for note in a.r.avertissements %}<p class="legende">{{ note }}</p>{% endfor %}
+{% endif %}
+{% endif %}
+{% elif vue == "antibiotiques" %}
+<dl class="metriques">
+  <div class="metrique"><dt>Jours de traitement antibiotique</dt><dd class="num">{{ atb.jours_de_traitement }}</dd></div>
+  <div class="metrique"><dt>Pour 1000 journées d'hospitalisation</dt><dd class="num">{{ atb.dot_pour_1000_journees | nombre }}</dd></div>
+</dl>
+{% if atb.note %}<p class="legende">{{ atb.note }}</p>{% endif %}
+{% if atb.par_molecule %}
+<table class="tableau"><thead><tr><th>Molécule</th><th>Jours</th></tr></thead>
+  <tbody>{% for mol, j in atb.par_molecule.items() %}<tr><th scope="row">{{ mol }}</th><td>{{ j }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="message info">Aucun antibiotique reconnu dans le prescrit de cette cohorte. Compléter <code>referentiels/antibiotiques_ddd.json</code> si une molécule manque.</p>{% endif %}
+{% elif vue == "qualite" %}
+<h2>Devenir à J28 à vérifier</h2>
+{% if not qd.j28 %}<p class="message ok">Aucun : tous les devenirs à J28 sont connus (saisis ou déduits).</p>
+{% else %}
+<p class="legende"><strong>{{ qd.j28 | length + qd.j28_reste }} patient(s)</strong> sortis vivants avant J28, J28 passé. « Perdu de vue » se dit, il ne se confond pas avec « vivant ».</p>
+{% for s in qd.j28 %}
+<form method="post" action="/sejour/{{ s.id }}/j28" class="bloc champs-ligne">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="retour" value="/recherche?vue=qualite&{{ filtres_url }}">
+  <span><strong>{{ s.nom_affichage }}</strong> · {{ s.matricule }} · admis le {{ s.date_admission | date_fr }}, sorti le {{ s.date_sortie | date_fr }}{% if s.destination %} → {{ s.destination }}{% endif %}</span>
+  {% if peut("dossier_ecrire") %}
+  <select name="statut" aria-label="Devenir à J28"><option value="">Devenir à J28</option><option value="vivant">Vivant à J28</option><option value="decede">Décédé avant J28</option><option value="perdu_de_vue">Perdu de vue</option></select>
+  <input name="date" placeholder="vérifié le jj/mm/aaaa" size="12" aria-label="Vérifié le" required>
+  <button class="bouton" type="submit">Enregistrer</button>
+  {% endif %}
+</form>
+{% endfor %}
+{% if qd.j28_reste %}<p class="legende">… et {{ qd.j28_reste }} autre(s).</p>{% endif %}
+{% endif %}
+<h2>Dossiers à compléter</h2>
+<p class="legende">Une analyse ne vaut que ce que valent ses données manquantes. Cette liste dit quels dossiers compléter.</p>
+{% for l in qd.lignes %}
+{% if not l.manquants %}<section class="bloc ok"><h3 class="bloc-titre">{{ l.titre }}</h3><p>Complet.</p></section>
+{% else %}
+<details class="bloc depliant-bloc {{ 'attention' }}"><summary>{{ l.titre }} · {{ l.niveau }} — {{ l.manquants | length }} dossier{{ "s" if l.manquants | length > 1 }}</summary>
+  <table class="tableau"><thead><tr><th>Lit</th><th>Matricule</th><th>Admission</th><th>Sortie</th></tr></thead>
+    <tbody>{% for s in l.manquants %}<tr><td>{{ s.lit_admission }}</td><td><a href="/sejour/{{ s.id }}/identite">{{ s.matricule or "—" }}</a></td><td>{{ s.date_admission | date_fr }}</td><td>{{ s.date_sortie | date_fr }}</td></tr>{% endfor %}</tbody></table>
+</details>
+{% endif %}
+{% endfor %}
+{% elif vue == "export" %}
+<p class="legende">L'export ne contient ni matricule, ni nom, ni date de naissance : le patient y est désigné par son identifiant d'étude, l'âge remplace la date de naissance. Il emporte son dictionnaire des données et la version de chaque référentiel.</p>
+<form method="post" action="/recherche/export" class="formulaire carte">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="filtres" value="{{ filtres_url }}">
+  <label for="motif-export">Motif de l'export (noté dans le journal)</label>
+  <input id="motif-export" name="motif">
+  <label class="case"><input type="checkbox" name="texte_libre" value="1"> Inclure les zones de texte libre (déconseillé : l'export n'est alors plus pseudonymisé de façon fiable)</label>
+  <p class="champs-ligne">
+    <button class="bouton principal" type="submit" name="action" value="exporter">Exporter la cohorte ({{ n }} séjours)</button>
+    <button class="bouton" type="submit" name="action" value="geler">Geler la base pour analyse</button>
+  </p>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "administration/_cadre.html" %}
+{% block section %}
+<form method="get" action="/administration/journal" class="grille-champs">
+  <div><label for="table">Table</label><select id="table" name="table"><option value="">(toutes)</option>
+    {% for t in tables %}<option value="{{ t }}" {% if t == table %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div><label for="limite">Lignes</label><input id="limite" name="limite" value="{{ limite }}" inputmode="numeric"></div>
+  <div><button class="bouton" type="submit">Afficher</button></div>
+</form>
+<p class="legende">Chaque écriture est tracée : date, utilisateur, table, action et détail. Aucune ligne n'est jamais effacée de la base — une suppression est un marquage.</p>
+{% if not lignes %}<p class="message info">Journal vide.</p>
+{% else %}
+<div class="tableau-defilant"><table class="tableau large journal">
+  <thead><tr><th>Date</th><th>Utilisateur</th><th>Table</th><th>Action</th><th>Détail</th></tr></thead>
+  <tbody>{% for l in lignes %}<tr><th scope="row">{{ l.date }}</th><td>{{ l.utilisateur }}</td><td><strong>{{ l.table }}</strong></td>
+    <td class="{{ l.sens }}">{{ l.action }}</td><td class="note">{{ l.details }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}

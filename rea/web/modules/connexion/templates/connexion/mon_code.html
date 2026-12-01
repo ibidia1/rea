@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titre_page %}Mon code d'accès{% endblock %}
+{% block contenu %}
+<section class="carte carte-etroite">
+  <h1>Mon code d'accès</h1>
+  {% if not a_un_code %}<p class="message attention">Ce compte n'a pas encore de code : n'importe qui peut choisir votre nom à l'ouverture, et signer à votre place.</p>{% endif %}
+  <p class="legende">Un code que vous choisissez vous-même n'est connu que de vous. Un administrateur peut en poser un pour vous, mais il le connaît alors aussi.</p>
+  {% if erreur %}<p class="message alerte" role="alert">{{ erreur }}</p>{% endif %}
+  <form method="post" action="/mon-code" class="formulaire">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% if a_un_code %}<label for="actuel">Code actuel</label><input id="actuel" name="actuel" type="password" autocomplete="current-password" required>{% endif %}
+    <label for="nouveau">Nouveau code</label><input id="nouveau" name="nouveau" type="password" autocomplete="new-password" required>
+    <label for="confirmation">Le retaper</label><input id="confirmation" name="confirmation" type="password" autocomplete="new-password" required>
+    <button class="bouton principal" type="submit">Enregistrer mon code</button>
+  </form>
+</section>
+{% endblock %}

@@ -27,7 +27,7 @@ routeur = APIRouter()
 
 
 def _page(request: Request, *, erreur: str | None = None, nom_choisi: str = "",
-          statut: int = 200):
+          statut: int = 200, ouvrir: str | None = None):
     base = session.base(request)
     utilisateurs = utilisateurs_service.actifs(base)
     if not utilisateurs:
@@ -52,6 +52,11 @@ def _page(request: Request, *, erreur: str | None = None, nom_choisi: str = "",
         "nb_sans_code": len(utilisateurs_service.comptes_sans_code(base))
         if config.AUTH_EXIGEE else 0,
         "code_initial": config.CODE_INITIAL,
+        "tous_les_noms": [u["nom"] for u in utilisateurs_service.actifs(base)],
+        "sans_administrateur": utilisateurs_service.sans_administrateur(base),
+        "rien_n_est_protege": utilisateurs_service.rien_n_est_protege(base),
+        "nom_initial": config.COMPTE_INITIAL_NOM,
+        "ouvrir": ouvrir,
     }, statut=statut, compte={})
 
 
@@ -115,6 +120,98 @@ def premier_compte(request: Request, mode: str = Form("initial"), nom: str = For
     except ValueError as erreur:
         return _page(request, erreur=str(erreur), statut=400)
     session.ouvrir_session(request, utilisateurs_service.par_id(base, identifiant))
+    return RedirectResponse("/", status_code=303)
+
+
+@routeur.post("/connexion/code-oublie", dependencies=[session.Protege])
+def code_oublie(request: Request, nom: str = Form("")):
+    """« J'ai oublié mon code » — une **demande**, pas une remise à zéro : ce
+    serait une porte ouverte à qui saurait un nom. L'administrateur la voit
+    dans Administration → Comptes et y répond en connaissance de cause."""
+    base = session.base(request)
+    compte = next((u for u in utilisateurs_service.actifs(base) if u["nom"] == nom), None)
+    if compte is None:
+        return _page(request, erreur="Choisir son nom dans la liste.", statut=400,
+                     ouvrir="oubli")
+    utilisateurs_service.demander_un_code(base, compte["id"])
+    session.annoncer(request, f"Demande déposée pour « {nom} ». Prévenir un administrateur : "
+                     "il la traitera depuis Administration → Comptes, et vous donnera un "
+                     "code provisoire.", "info")
+    return RedirectResponse("/connexion", status_code=303)
+
+
+@routeur.post("/connexion/designer-administrateur", dependencies=[session.Protege])
+def designer_administrateur(request: Request, mode: str = Form("existant"), nom: str = Form(""),
+                            code: str = Form(""), nouveau: str = Form("")):
+    """La base a des comptes mais aucun administrateur : personne ne pourrait
+    en créer un. Cette porte ne s'ouvre que dans ce cas, et il faut le code
+    du compte que l'on promeut — promouvoir ne donne rien de plus que ce
+    qu'on avait."""
+    base = session.base(request)
+    if not utilisateurs_service.sans_administrateur(base):
+        return RedirectResponse("/connexion", status_code=303)
+    try:
+        if mode == "initial":
+            identifiant = utilisateurs_service.creer_compte_initial(base)
+        else:
+            compte = next((u for u in utilisateurs_service.actifs(base) if u["nom"] == nom), None)
+            if compte is None:
+                return _page(request, erreur="Choisir un compte.", statut=400, ouvrir="admin")
+            reste = utilisateurs_service.blocage_restant(nom)
+            if reste:
+                return _page(request, statut=429, ouvrir="admin", erreur=(
+                    f"Trop d'essais ratés sur ce compte. Réessayer dans {reste} minute(s)."))
+            try:
+                utilisateurs_service.designer_administrateur(base, compte["id"], code=code,
+                                                             nouveau_code=nouveau or None)
+            except ValueError:
+                if compte["pin"]:
+                    utilisateurs_service.noter_echec(nom)
+                raise
+            identifiant = compte["id"]
+    except ValueError as erreur:
+        return _page(request, erreur=str(erreur), statut=400, ouvrir="admin")
+    session.ouvrir_session(request, utilisateurs_service.par_id(base, identifiant))
+    return RedirectResponse("/", status_code=303)
+
+
+@routeur.get("/mon-code")
+def mon_code(request: Request, compte: session.Connecte):
+    return _page_mon_code(request, compte)
+
+
+def _page_mon_code(request: Request, compte: dict, erreur: str | None = None, statut: int = 200):
+    reel = utilisateurs_service.par_id(session.base(request), compte["id"])
+    return rendre(request, "connexion/mon_code.html", {
+        "a_un_code": bool(reel and reel["pin"]), "erreur": erreur}, statut=statut, compte=compte)
+
+
+@routeur.post("/mon-code", dependencies=[session.Protege])
+def changer_mon_code(request: Request, compte: session.Connecte, actuel: str = Form(""),
+                     nouveau: str = Form(""), confirmation: str = Form("")):
+    """Chacun pose et change son propre code : un code que son propriétaire
+    choisit n'est connu que de lui — c'est la différence entre un rôle qui
+    organise l'écran et une identité qui signe."""
+    base = session.base(request)
+    reel = utilisateurs_service.par_id(base, compte["id"])
+    if reel["pin"]:
+        reste = utilisateurs_service.blocage_restant(reel["nom"])
+        if reste:
+            return _page_mon_code(request, compte, f"Trop d'essais ratés. Réessayer dans "
+                                  f"{reste} minute(s).", 429)
+        if not utilisateurs_service.code_correct(actuel, reel["pin"]):
+            utilisateurs_service.noter_echec(reel["nom"])
+            return _page_mon_code(request, compte, "Code actuel incorrect.", 400)
+    refus = utilisateurs_service.code_acceptable(nouveau)
+    if refus:
+        return _page_mon_code(request, compte, refus, 400)
+    if nouveau == config.CODE_INITIAL:
+        return _page_mon_code(request, compte, "C'est le code de départ : en choisir un autre.", 400)
+    if nouveau != confirmation:
+        return _page_mon_code(request, compte, "Les deux codes saisis sont différents.", 400)
+    utilisateurs_service.oublier_echecs(reel["nom"])
+    utilisateurs_service.definir_code(base, reel["id"], nouveau, utilisateur_id=reel["id"])
+    session.annoncer(request, "Code enregistré.")
     return RedirectResponse("/", status_code=303)
 
 

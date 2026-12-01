@@ -42,5 +42,48 @@
     <p class="aide">À laisser vide si aucun code n'a été posé sur ce compte.</p>
     <button class="bouton principal" type="submit">Entrer</button>
   </form>
+
+  <details class="depliant" {% if ouvrir == "oubli" %}open{% endif %}>
+    <summary>J'ai oublié mon code d'accès</summary>
+    <p>Votre code ne peut pas être retrouvé — le logiciel n'en garde qu'une empreinte. Un administrateur peut le <strong>remettre à zéro</strong> : il vous donnera un code provisoire, et vous en choisirez un nouveau en entrant.</p>
+    <form method="post" action="/connexion/code-oublie" class="formulaire">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label for="oubli-nom">Quel compte ?</label>
+      <select id="oubli-nom" name="nom" required>
+        <option value="" selected disabled>Choisir son nom</option>
+        {% for n in tous_les_noms %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+      </select>
+      <button class="bouton" type="submit">Demander la remise à zéro de mon code</button>
+    </form>
+  </details>
+
+  {% if sans_administrateur %}
+  <details class="depliant" open>
+    <summary>Aucun compte administrateur — en désigner un</summary>
+    <p class="message attention">Cette base n'a aucun compte capable de gérer les comptes : personne ne peut donc créer un compte ni poser un code. Désigner un compte existant — son code d'accès est demandé, et un compte qui n'en a pas doit en recevoir un ici.</p>
+    {% if rien_n_est_protege %}
+    <form method="post" action="/connexion/designer-administrateur">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="mode" value="initial">
+      <p class="legende">Aucun compte de cette base n'a de code : le compte <strong>{{ nom_initial }}</strong> peut être créé administrateur directement — il demandera un vrai code dès la première entrée.</p>
+      <button class="bouton" type="submit">Créer le compte {{ nom_initial }}</button>
+    </form>
+    {% endif %}
+    <form method="post" action="/connexion/designer-administrateur" class="formulaire">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="mode" value="existant">
+      <label for="admin-nom">Quel compte devient administrateur ?</label>
+      <select id="admin-nom" name="nom" required>
+        <option value="" selected disabled>Choisir un compte</option>
+        {% for n in tous_les_noms %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+      </select>
+      <label for="admin-code">Son code d'accès actuel</label>
+      <input id="admin-code" name="code" type="password" autocomplete="current-password">
+      <p class="aide">À laisser vide si ce compte n'a pas encore de code.</p>
+      <label for="admin-nouveau">Code d'accès à poser sur ce compte</label>
+      <input id="admin-nouveau" name="nouveau" type="password" autocomplete="new-password">
+      <p class="aide">Obligatoire si le compte n'a pas encore de code ; sinon, à laisser vide pour garder l'actuel.</p>
+      <button class="bouton principal" type="submit">Désigner et entrer</button>
+    </form>
+  </details>
+  {% endif %}
 </section>
 {% endblock %}

@@ -363,3 +363,44 @@ table.tableau td { white-space: normal; }
 .methode h2 { margin-top: 0; }
 .methode p, .methode li { max-width: 80ch; }
 details.bloc.attention { border-left: 3px solid var(--attention-trait); }
+.bandeau-essai { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.bandeau-essai form { margin: 0; }
+.entete-nom { color: var(--texte); text-decoration: none; }
+.entete-nom:hover { text-decoration: underline; }
+
+/* -- administration ------------------------------------------------------- */
+.invisible { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.en-ligne { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
+.ligne-admin { display: grid; grid-template-columns: minmax(200px, 2fr) auto auto auto; gap: 8px 16px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--ligne); }
+.ligne-admin.inactif { opacity: .6; }
+.ligne-admin .depliant { min-width: 180px; }
+.ligne-admin .confirmation { grid-column: 2 / -1; }
+.ligne-admin-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+form.ligne-admin { grid-template-columns: minmax(200px, 2fr) minmax(100px, 1fr) auto; }
+@media (max-width: 700px) { .ligne-admin, form.ligne-admin { grid-template-columns: 1fr; } .ligne-admin .confirmation { grid-column: auto; } }
+label.case { display: flex; gap: 6px; align-items: center; }
+label.case input { width: auto; min-height: 0; }
+.legende .alerte, td.alerte { color: var(--alerte); }
+.legende .attention, td.attention { color: var(--attention); }
+td.ok { color: var(--ok); }
+td.info { color: var(--accent); }
+.bloc.valide { border-left: 4px solid var(--ok); }
+.bloc.brouillon { border-left: 4px solid var(--attention); }
+table.tableau.saisie td { padding: 2px 4px; }
+table.tableau.saisie input, table.tableau.saisie select { min-width: 70px; }
+.declencheur .si-region, .declencheur .si-motif, .declencheur .si-regle { display: none; }
+.declencheur:has(#decl_type option[value=region_traumatique]:checked) .si-region,
+.declencheur:has(#decl_type option[value=motif]:checked) .si-motif,
+.declencheur:has(#decl_type option[value=regle]:checked) .si-regle { display: block; }
+table.tableau.saisie th { text-align: left; }
+.declencheur .grille-champs { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+input[type=radio], input[type=checkbox], .formulaire input[type=radio], .formulaire input[type=checkbox] { width: auto; min-height: 0; }
+.radios label { display: flex; gap: 6px; align-items: center; color: var(--texte); }
+.ligne-regle { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--ligne); }
+.ligne-regle form { margin-left: auto; }
+table.synoptique td.texte { text-align: left; }
+table.synoptique td.attention { color: var(--attention); }
+span.attention { color: var(--attention); }
+span.alerte { color: var(--alerte); }
+table.synoptique th.texte { text-align: left; }
+table.synoptique td.val { white-space: nowrap; }

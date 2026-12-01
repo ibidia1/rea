@@ -1,0 +1,61 @@
+{% extends "administration/_cadre.html" %}
+{% block section %}
+<p class="legende">Les rappels et la check-list quotidienne sont déclaratifs : ils vivent dans <code>{{ dossier }}</code>, avec leurs seuils et leurs sources. Les modifier ne demande pas de reprogrammer le logiciel. Aucun ne propose de posologie (SPEC §3.1).</p>
+<div class="cartes-3">
+{% for j in jeux %}<section class="bloc {{ 'valide' if j.valide else 'brouillon' }}"><h3 class="bloc-titre">{{ j.titre }}</h3>
+  <ul class="liste-simple">{% for l in j.lignes %}<li>{{ l }}</li>{% endfor %}</ul></section>{% endfor %}
+</div>
+
+<h2>Ajouter ou modifier une règle</h2>
+<p class="legende">Une règle enregistrée ici s'applique tout de suite, comme si elle avait été tapée à la main dans le fichier. Le badge « non signé » reste affiché tant qu'un senior n'a pas validé le fichier — ça ne bloque rien.</p>
+<nav class="choix-voie" aria-label="Fichier de règles">
+  {% for n in fichiers %}<a class="bouton {{ 'actif' if n == fichier else 'discret' }}" href="/administration/regles?fichier={{ n }}">{{ n }}</a>{% endfor %}
+</nav>
+<details class="depliant"><summary>Nouveau fichier de règles</summary>
+  <form method="post" action="/administration/regles/nouveau-fichier" class="grille-champs"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div><label for="nf-nom">Nom du fichier (ex. « rappels_cardio »)</label><input id="nf-nom" name="nom" required></div>
+    <div><label for="nf-titre">Titre affiché</label><input id="nf-titre" name="titre"></div>
+    <div><button class="bouton" type="submit">Créer le fichier</button></div></form>
+</details>
+
+{% if fichier %}
+{% if regles %}
+<p class="legende">{{ regles|length }} règle(s) dans ce fichier :</p>
+<ul class="liste-simple">
+{% for r in regles %}<li class="ligne-regle"><a href="/administration/regles?fichier={{ fichier }}&regle={{ r.code }}#editeur-regle"><strong>{{ r.get("libelle", r.code) }}</strong></a> <code>{{ r.code }}</code>
+  <form method="post" action="/administration/regles/{{ fichier }}/{{ r.code }}/supprimer" class="en-ligne"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="bouton discret mini" type="submit">Supprimer</button></form></li>{% endfor %}
+</ul>
+{% endif %}
+
+<h3 id="editeur-regle">{{ "Modifier « " ~ cible ~ " »" if cible else "Nouvelle règle" }}{% if cible %} <a class="lien-discret" href="/administration/regles?fichier={{ fichier }}#editeur-regle">— créer une nouvelle règle à la place</a>{% endif %}</h3>
+{% if erreur %}<p class="message alerte" role="alert">{{ erreur }}</p>{% endif %}
+{% if posologie %}<p class="message alerte">Le mot « {{ posologie }} » ressemble à une posologie — le logiciel ne calcule ni ne propose de dose (SPEC §3.1). Reformuler le message.</p>{% endif %}
+{% if essai is not none %}<p class="message {{ 'ok' if essai else 'info' }}">{{ "Cette règle se déclencherait avec ces valeurs." if essai else "Cette règle ne se déclencherait pas avec ces valeurs." }}</p>{% endif %}
+<form method="post" action="/administration/regles/{{ fichier }}" class="formulaire">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if cible %}<input type="hidden" name="cible" value="{{ cible }}">{% endif %}
+  <div class="grille-champs">
+    <div><label for="r-code">Code (identifiant unique)</label><input id="r-code" name="code" value="{{ cible or r.code }}" {% if cible %}disabled{% endif %}></div>
+    <div><label for="r-libelle">Libellé (titre affiché)</label><input id="r-libelle" name="libelle" value="{{ r.libelle }}"></div>
+    <div><label for="r-gravite">Gravité</label><select id="r-gravite" name="gravite">{% for g in ("alerte", "attention", "info") %}<option value="{{ g }}" {% if g == r.gravite %}selected{% endif %}>{{ g }}</option>{% endfor %}</select></div>
+    <div><label for="r-source">Source (optionnel)</label><input id="r-source" name="source" value="{{ r.source }}"></div>
+  </div>
+  <label for="r-message">Message — <code>{un_fait}</code> insère sa valeur, ex. « Plaquettes à {plaquettes} »</label>
+  <textarea id="r-message" name="message" rows="2">{{ r.message }}</textarea>
+  <fieldset><legend>Condition à remplir</legend><div class="radios">
+    <label><input type="radio" name="combinaison" value="et" {% if r.combinaison == "et" %}checked{% endif %}> toutes (et)</label>
+    <label><input type="radio" name="combinaison" value="ou" {% if r.combinaison == "ou" %}checked{% endif %}> au moins une (ou)</label></div></fieldset>
+  <div class="tableau-defilant"><table class="tableau saisie">
+    <thead><tr><th>Fait</th><th>Opérateur</th><th>Valeur</th><th>Valeur d'essai</th></tr></thead>
+    <tbody>{% for c in r.conditions %}{% set i = loop.index0 %}<tr>
+      <td><select name="c{{ i }}_fait" aria-label="Fait {{ i + 1 }}"><option value="">—</option>{% for code, libelle in faits %}<option value="{{ code }}" {% if code == c.fait %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></td>
+      <td><select name="c{{ i }}_op" aria-label="Opérateur {{ i + 1 }}"><option value="">—</option>{% for op in operateurs %}<option value="{{ op }}" {% if op == c.op %}selected{% endif %}>{{ op }}</option>{% endfor %}</select></td>
+      <td><input name="c{{ i }}_valeur" value="{{ c.valeur }}" size="8" aria-label="Valeur {{ i + 1 }}"></td>
+      <td><input name="c{{ i }}_test" value="{{ c.test }}" size="8" aria-label="Valeur d'essai {{ i + 1 }}" placeholder="essai"></td>
+    </tr>{% endfor %}</tbody></table></div>
+  <p class="aide">« renseigne », « non_renseigne », « vrai » et « faux » se passent de valeur. La colonne « Valeur d'essai » ne sert qu'au bouton Tester : rien n'est enregistré.</p>
+  <div class="en-ligne"><button class="bouton principal" type="submit" name="action" value="enregistrer">Enregistrer la règle</button>
+    <button class="bouton" type="submit" name="action" value="tester">Tester</button></div>
+</form>
+{% endif %}
+{% endblock %}
