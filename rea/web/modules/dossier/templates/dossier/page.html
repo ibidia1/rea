@@ -10,7 +10,7 @@
     {% for code, libelle in dossier.onglets %}
     <a href="/sejour/{{ dossier.sejour.id }}/{{ code }}" {% if code == onglet %}aria-current="page"{% endif %}>{{ libelle }}</a>
     {% endfor %}
-    <span class="onglets-autres">Identité, actes, bilans, évolution, sortie : dans l'interface actuelle pour l'instant</span>
+    {% if dossier.onglets | length < 7 %}<span class="onglets-autres">Les autres onglets : dans l'interface actuelle pour l'instant</span>{% endif %}
   </nav>
 </section>
 {% block onglet %}{% endblock %}

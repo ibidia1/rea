@@ -1,0 +1,9 @@
+{% if protocoles %}
+<p class="bloc-titre">Protocoles proposés</p>
+<p class="aide">Jamais appliqués tout seuls : chaque ligne posée reste une ligne de prescription ordinaire, modifiable.</p>
+{% for p in protocoles %}
+<label class="case-protocole"><input type="checkbox" name="protocole" value="{{ p.code }}" {% if p.code in coches %}checked{% endif %}>
+  {{ p.titre }} — validé le {{ p.date_version }}, signé {{ p.signe_par or "?" }}</label>
+{% if p.consignes %}<p class="aide">{{ p.consignes | join(" · ") }}</p>{% endif %}
+{% endfor %}
+{% endif %}

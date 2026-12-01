@@ -17,6 +17,7 @@
     {% set pastilles = c.pastilles %}{% include "pastilles.html" %}
     {% else %}
     <div class="lit-libre">Libre</div>
+    {% if peut("dossier_ecrire") %}<a class="bouton large" href="/admission?lit={{ c.lit }}">Admettre</a>{% endif %}
     {% endif %}
   </li>
   {% endfor %}

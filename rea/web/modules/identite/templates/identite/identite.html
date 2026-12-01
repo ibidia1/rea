@@ -1,0 +1,135 @@
+{% extends "dossier/page.html" %}
+{% block onglet %}
+<div class="trois-blocs">
+  <section class="bloc grand">
+    <h2 class="bloc-titre">Identité</h2>
+    <ul>
+      <li><strong>{{ dossier.sejour.nom_affichage }}</strong></li>
+      <li>Matricule {{ dossier.sejour.matricule or "—" }}</li>
+      {% for l in i.lignes_identite %}<li>{{ l }}</li>{% endfor %}
+      <li class="{{ i.sens_poids }}">{{ i.poids }}</li>
+    </ul>
+  </section>
+  <section class="bloc grand">
+    <h2 class="bloc-titre">{{ i.titre_motif }}</h2>
+    <ul>{% for l in i.lignes_motif %}<li>{% if loop.first %}<strong>{{ l }}</strong>{% else %}{{ l }}{% endif %}</li>{% endfor %}</ul>
+  </section>
+  <div>
+    {% if i.allergies %}
+    <section class="bloc grand alerte">
+      <h2 class="bloc-titre">Allergies</h2>
+      <ul>{% for a in i.allergies %}<li><strong>{{ a.libelle }}</strong>{% if a.precision %} — {{ a.precision }}{% endif %}</li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+    <section class="bloc grand">
+      <h2 class="bloc-titre">Antécédents</h2>
+      <ul>
+        {% for a in i.tous_antecedents if a.categorie != "allergie" %}<li>{{ a.texte }}</li>
+        {% else %}<li>{{ "Aucun antécédent (déclaré)" if i.etat_antecedents == "absent" else "Aucun antécédent enregistré" }}</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+
+{% if peut("dossier_ecrire") %}
+<div class="actions-dossier">
+  <a class="bouton" href="/sejour/{{ dossier.sejour.id }}/admission/modifier">Modifier l'admission</a>
+  <details class="bloc depliant-bloc">
+    <summary>Transférer vers un autre lit</summary>
+    {% if i.lits_libres %}
+    <form method="post" action="/sejour/{{ dossier.sejour.id }}/transferer" class="champs-ligne">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label for="lit">Nouveau lit</label>
+      <select id="lit" name="lit">{% for l in i.lits_libres %}<option value="{{ l }}">Lit {{ l }}</option>{% endfor %}</select>
+      <button class="bouton" type="submit">Transférer</button>
+    </form>
+    {% else %}<p class="legende">Aucun autre lit n'est libre actuellement.</p>{% endif %}
+  </details>
+</div>
+
+<section class="bloc" id="antecedents">
+  <h2 class="bloc-titre">Antécédents — saisie</h2>
+  {% if i.etat_antecedents != "oui" %}
+  <form method="post" action="/sejour/{{ dossier.sejour.id }}/antecedents/etat" class="champs-ligne">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <span>Le patient a-t-il des antécédents ?</span>
+    <button class="bouton {{ 'actif' if i.etat_antecedents == 'absent' else '' }}" type="submit" name="etat" value="absent">Non</button>
+    <button class="bouton {{ 'actif' if i.etat_antecedents == 'non_renseigne' else '' }}" type="submit" name="etat" value="non_renseigne">Inconnu</button>
+    <span class="legende">Oui : les ajouter ci-dessous.</span>
+  </form>
+  {% else %}
+  <p class="legende">Pour qualifier un antécédent — Diabète « sous insuline » — écrire dans la case à sa droite puis Entrée.</p>
+  <ul class="liste-simple">
+    {% for a in i.tous_antecedents %}
+    <li class="antecedent">
+      <form method="post" action="/antecedent/{{ a.id }}/supprimer">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="sejour_id" value="{{ dossier.sejour.id }}">
+        <button class="mini" type="submit" title="Retirer {{ a.libelle }}" aria-label="Retirer {{ a.libelle }}">×</button>
+      </form>
+      <span>{{ a.libelle }}{% if a.quantification_valeur is not none %} — {{ a.quantification_valeur | nombre }} {{ a.quantification_unite or "" }}{% endif %}
+        <span class="legende">· {{ a.categorie_libelle }}</span></span>
+      <form method="post" action="/antecedent/{{ a.id }}/precision">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="sejour_id" value="{{ dossier.sejour.id }}">
+        <input name="precision" value="{{ a.precision or '' }}" placeholder="préciser (ex. sous insuline)" aria-label="Précision pour {{ a.libelle }}">
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <div class="colonnes-2">
+    <details class="depliant" open>
+      <summary>Ajouter : personnels, chirurgicaux, allergies, familiaux</summary>
+      {% for code_cat, libelle_cat in i.categories %}
+      <form method="post" action="/sejour/{{ dossier.sejour.id }}/antecedents" class="ajout-antecedent">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="categorie" value="{{ code_cat }}">
+        <p class="bloc-titre">{{ libelle_cat }}</p>
+        {% if i.courts[code_cat] %}
+        <div class="cases">{% for c, l in i.courts[code_cat] %}<label><input type="checkbox" name="code" value="{{ c }}"> {{ l }}</label>{% endfor %}</div>
+        {% endif %}
+        <span class="champs-ligne">
+          <input name="autres" placeholder="autre(s), séparés par « ; »" aria-label="Autres antécédents {{ libelle_cat }}">
+          <button class="bouton" type="submit">Ajouter</button>
+        </span>
+      </form>
+      {% endfor %}
+    </details>
+    <details class="depliant" open>
+      <summary>Ajouter : habitudes de vie</summary>
+      <form method="post" action="/sejour/{{ dossier.sejour.id }}/habitudes" class="formulaire">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label for="habitude">Habitude</label>
+        <select id="habitude" name="habitude">
+          <option value="tabagisme">Tabagisme</option><option value="ethylisme">Éthylisme</option>
+          <option value="toxicomanie">Toxicomanie</option><option value="autre">Autre</option>
+        </select>
+        <label for="paquets_annees">Paquets-années (tabagisme)</label>
+        <input id="paquets_annees" name="paquets_annees" placeholder="ex. 20" inputmode="decimal">
+        <label for="libelle_habitude">Libellé (autre)</label>
+        <input id="libelle_habitude" name="libelle">
+        <label for="precision_habitude">Précision — substances pour une toxicomanie</label>
+        <input id="precision_habitude" name="precision" placeholder="ex. cannabis, cocaïne">
+        <button class="bouton" type="submit">Ajouter</button>
+      </form>
+    </details>
+  </div>
+</section>
+{% endif %}
+
+{% if peut("comptes") %}
+<details class="bloc depliant-bloc" id="supprimer">
+  <summary>Supprimer cette admission (erreur de saisie)</summary>
+  <p class="legende">Pour une admission créée par erreur — mauvais patient, double saisie, essai. Elle disparaît des lits et
+    <strong>des statistiques</strong>. Un vrai séjour qui se termine se clôt par une <strong>sortie</strong>, pas ici.</p>
+  <form method="post" action="/sejour/{{ dossier.sejour.id }}/supprimer" class="formulaire">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="motif_suppression">Motif de la suppression</label>
+    <input id="motif_suppression" name="motif" placeholder="ex. admission créée deux fois" required>
+    <label class="case"><input type="checkbox" name="confirmer" value="1" required>
+      Confirmer la suppression de l'admission de {{ dossier.sejour.nom_affichage }} (lit {{ dossier.sejour.lit_admission }})</label>
+    <button class="bouton" type="submit">Supprimer l'admission</button>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

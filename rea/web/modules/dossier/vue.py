@@ -16,7 +16,7 @@ from ....services import sejours as sejours_service
 
 #: Les onglets du dossier déjà portés dans la nouvelle interface, dans
 #: l'ordre de l'écran. Les autres restent dans l'interface actuelle.
-ONGLETS = (("prescrit", "Prescrit"),)
+ONGLETS = (("identite", "Identité"), ("prescrit", "Prescrit"))
 
 
 def pastilles(base: Base, sejour: dict, a_la_date: str | None = None) -> list[tuple[str, str]]:

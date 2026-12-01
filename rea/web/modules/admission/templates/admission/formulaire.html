@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block titre_page %}{{ "Nouvelle admission — lit " ~ lit if mode == "creation" else "Modifier l'admission" }}{% endblock %}
+{% macro choix(nom, liste, actuel) -%}
+<select id="{{ nom }}" name="{{ nom }}">
+  {% for code, libelle in liste %}<option value="{{ code }}" {% if code == actuel %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+</select>
+{%- endmacro %}
+{% block contenu %}
+{% if mode == "creation" %}
+<h1>Nouvelle admission — lit {{ lit }}</h1>
+{% else %}
+<h1>Modifier l'admission — lit {{ sejour.lit_admission }} · {{ sejour.nom_affichage }}</h1>
+<p class="legende">Pour une erreur de saisie ou un complément appris après coup. Le lit ne se change pas ici : c'est un transfert.</p>
+{% endif %}
+
+<form method="post" class="admission carte" action="{{ '/admission' if mode == 'creation' else '/sejour/' ~ sejour.id ~ '/admission/modifier' }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if mode == "creation" %}<input type="hidden" name="lit" value="{{ lit }}">{% endif %}
+
+  {% if erreur %}
+  <div class="message alerte" role="alert">
+    <p>{{ erreur }}</p>
+    {% if verdict and verdict.impossibles %}
+      {% for a in verdict.impossibles + verdict.improbables %}<p>{{ a.message }}</p>{% endfor %}
+      <button class="bouton" type="submit" name="forcer" value="1">Enregistrer malgré tout</button>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="colonnes-2">
+    <fieldset>
+      <legend>Patient</legend>
+      {% if mode == "creation" %}
+      <label class="case"><input type="checkbox" id="non_identifie" name="non_identifie" value="1" {% if v.get('non_identifie') %}checked{% endif %}> Patient non identifié</label>
+      {% endif %}
+      <div class="si-identifie">
+        <label for="matricule">Matricule</label>
+        <input id="matricule" name="matricule" value="{{ v.get('matricule', '') }}">
+        <label for="nom">Nom affiché (ex. « K. Abdelaziz »)</label>
+        <input id="nom" name="nom" value="{{ v.get('nom', '') }}">
+        <label for="date_naissance">Date de naissance</label>
+        <input id="date_naissance" name="date_naissance" value="{{ v.get('date_naissance', '') }}" placeholder="jj/mm/aaaa" inputmode="numeric">
+      </div>
+      <div class="champs-cote">
+        <div><label for="sexe">Sexe</label>{{ choix("sexe", o.sexes, v.get("sexe")) }}</div>
+        <div><label for="groupe">Groupe sanguin</label>{{ choix("groupe", o.groupes, v.get("groupe")) }}</div>
+      </div>
+      <div class="champs-cote">
+        <div><label for="poids">Poids (kg)</label><input id="poids" name="poids" value="{{ v.get('poids', '') }}" placeholder="ex. 70" inputmode="decimal"></div>
+        <div><label for="taille">Taille (cm)</label><input id="taille" name="taille" value="{{ v.get('taille', '') }}" placeholder="ex. 175" inputmode="decimal"></div>
+      </div>
+      <p class="aide">Le poids conditionne la clairance de la créatinine.</p>
+      <label for="creatinine">Créatinine antérieure connue (µmol/L)</label>
+      <input id="creatinine" name="creatinine" value="{{ v.get('creatinine', '') }}" placeholder="si connue — diagnostic d'insuffisance rénale aiguë" inputmode="decimal">
+      <label for="glasgow">Glasgow à l'arrivée (3-15)</label>
+      <input id="glasgow" name="glasgow" value="{{ v.get('glasgow', '') }}" placeholder="avant toute sédation" inputmode="numeric">
+    </fieldset>
+
+    <fieldset>
+      <legend>Admission</legend>
+      <div class="champs-cote">
+        <div><label for="date_admission">Date d'admission</label>
+          <input id="date_admission" name="date_admission" value="{{ v.get('date_admission', '') }}" placeholder="jj/mm/aaaa" inputmode="numeric" required></div>
+        <div><label for="heure_admission">Heure d'admission</label>
+          <input id="heure_admission" name="heure_admission" value="{{ v.get('heure_admission', '') }}" placeholder="hh:mm"></div>
+      </div>
+      <p class="aide">Sur la feuille du premier jour, rien n'est prescrit avant cette heure.</p>
+      <label for="provenance">Provenance</label>{{ choix("provenance", o.provenances, v.get("provenance")) }}
+      <label for="provenance_detail">Préciser le service / l'établissement (si besoin)</label>
+      <input id="provenance_detail" name="provenance_detail" value="{{ v.get('provenance_detail', '') }}">
+      {% if mode == "creation" %}
+      <label class="case"><input type="checkbox" name="readmission" value="1" {% if v.get('readmission') %}checked{% endif %}> Réadmission</label>
+      <label for="motif_readmission">Motif de réadmission (si réadmission)</label>
+      <input id="motif_readmission" name="motif_readmission" value="{{ v.get('motif_readmission', '') }}">
+      {% endif %}
+      <label for="type_admission">Type d'admission (IGS II)</label>{{ choix("type_admission", o.types_admission, v.get("type_admission")) }}
+      <label for="maladie_chronique">Maladie chronique (IGS II)</label>{{ choix("maladie_chronique", o.maladies, v.get("maladie_chronique")) }}
+    </fieldset>
+  </div>
+
+  <fieldset class="motifs" hx-get="/admission/protocoles" hx-trigger="change" hx-include="closest form" hx-target="#protocoles">
+    <legend>Motif d'admission</legend>
+    <div class="radios">
+      <label class="case"><input type="radio" id="trauma-oui" name="traumatique" value="1" {% if v.get('traumatique') == '1' %}checked{% endif %}> Traumatique</label>
+      <label class="case"><input type="radio" id="trauma-non" name="traumatique" value="0" {% if v.get('traumatique') != '1' %}checked{% endif %}> Non traumatique</label>
+    </div>
+
+    <div class="si-trauma">
+      <p class="bloc-titre">Régions atteintes</p>
+      <p class="aide">Deux régions ou plus : statut polytraumatisé, calculé automatiquement.</p>
+      {% for code, libelle in o.regions %}
+      <div class="region">
+        <label class="case"><input type="checkbox" name="region" value="{{ code }}" {% if code in v.get('regions', ()) %}checked{% endif %}> {{ libelle }}</label>
+        <input name="precision_{{ code }}" value="{{ v.get('precision_' ~ code, '') }}" placeholder="préciser la lésion (ex. hématome extra-dural droit)" aria-label="Préciser — {{ libelle }}">
+      </div>
+      {% endfor %}
+      <label for="mecanisme">Mécanisme</label>
+      <select id="mecanisme" name="mecanisme"><option value="">—</option>
+        {% for code, libelle in o.mecanismes %}<option value="{{ code }}" {% if code == v.get('mecanisme') %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+      </select>
+      <label for="mecanisme_detail">Préciser le mécanisme (si besoin)</label>
+      <input id="mecanisme_detail" name="mecanisme_detail" value="{{ v.get('mecanisme_detail', '') }}">
+    </div>
+
+    <div class="si-non-trauma">
+      <label for="motif_principal">Motif principal</label>
+      <select id="motif_principal" name="motif_principal">
+        <option value="">— choisir —</option>
+        {% for categorie, motifs in o.motifs %}
+        <optgroup label="{{ categorie }}">
+          {% for code, libelle in motifs %}<option value="{{ code }}" {% if code == v.get('motif_principal') %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+    </div>
+
+    <details class="depliant" {% if v.get('motifs_associes') %}open{% endif %}>
+      <summary>Motifs non traumatiques associés ({{ v.get('motifs_associes', ()) | length }})</summary>
+      <p class="aide">Complications associées — embolie pulmonaire, SDRA, acidocétose… — qui s'ajoutent au motif principal.</p>
+      {% for categorie, motifs in o.motifs %}
+      <p class="bloc-titre">{{ categorie }}</p>
+      <div class="cases">
+        {% for code, libelle in motifs %}<label><input type="checkbox" name="motif_associe" value="{{ code }}" {% if code in v.get('motifs_associes', ()) %}checked{% endif %}> {{ libelle }}</label>{% endfor %}
+      </div>
+      {% endfor %}
+    </details>
+  </fieldset>
+
+  {% if mode == "creation" %}
+  <div id="protocoles">{% include "admission/_protocoles.html" %}</div>
+  {% endif %}
+
+  <p>
+    <button class="bouton principal" type="submit">{{ "Créer l'admission" if mode == "creation" else "Enregistrer les corrections" }}</button>
+    <a class="lien-discret" href="{{ '/lits' if mode == 'creation' else '/sejour/' ~ sejour.id ~ '/identite' }}">Annuler</a>
+  </p>
+</form>
+{% endblock %}
