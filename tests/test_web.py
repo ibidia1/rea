@@ -459,3 +459,16 @@ def test_la_nouvelle_interface_ne_depend_pas_de_streamlit():
                 assert "streamlit" not in nom, (chemin.name, nom)
                 assert not (nom == "ui" or nom.startswith("ui.") or ".ui." in nom
                             or nom.endswith(".ui")), (chemin.name, nom)
+
+
+def test_le_numero_de_version_du_logiciel_n_est_jamais_masque():
+    """Une page qui passait « version » à son gabarit remplaçait le numéro du
+    logiciel en pied de page (« Version nouvelle »)."""
+    import ast
+    from pathlib import Path
+
+    for chemin in (Path(__file__).resolve().parent.parent / "rea" / "web").rglob("*.py"):
+        for n in ast.walk(ast.parse(chemin.read_text(encoding="utf-8"))):
+            if isinstance(n, ast.Dict):
+                cles = [k.value for k in n.keys if isinstance(k, ast.Constant)]
+                assert "version" not in cles or "nb_lits" in cles, chemin.name

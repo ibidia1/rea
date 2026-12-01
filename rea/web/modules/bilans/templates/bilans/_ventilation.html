@@ -1,0 +1,6 @@
+{% if debit %}
+<div><label for="debit_o2">Débit O₂ (L/min)</label><input id="debit_o2" name="debit_o2" value="{{ v.get('debit_o2', '') }}" placeholder="ex. 6" inputmode="decimal"></div>
+{% endif %}
+{% for cle, libelle, plage in ventilation %}
+<div><label for="g_{{ cle }}">{{ libelle }}</label><input id="g_{{ cle }}" name="g_{{ cle }}" value="{{ v.get('g_' ~ cle, '') }}" placeholder="{{ plage }}" inputmode="decimal"></div>
+{% endfor %}

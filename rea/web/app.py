@@ -19,16 +19,22 @@ from .. import config
 from ..database import Base, obtenir_base
 from . import session
 from .gabarits import rendre
+from .modules.actes import routes as actes
 from .modules.admission import routes as admission
+from .modules.bilans import routes as bilans
 from .modules.connexion import routes as connexion
+from .modules.evolution import routes as evolution
 from .modules.identite import routes as identite
 from .modules.lits import routes as lits
 from .modules.prescrit import routes as prescrit
+from .modules.sortie import routes as sortie
+from .modules.visite import routes as visite
 
 ICI = Path(__file__).resolve().parent
 
 #: Les modules montés, dans l'ordre. Ajouter un écran = ajouter son module ici.
-MODULES = (connexion, lits, admission, identite, prescrit)
+MODULES = (connexion, lits, admission, identite, visite, prescrit, actes, bilans, evolution,
+           sortie)
 
 #: Une session dure une garde : douze heures, puis il faut se reconnecter.
 DUREE_SESSION_S = 12 * 3600

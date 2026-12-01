@@ -1,0 +1,186 @@
+{% extends "dossier/page.html" %}
+{% block onglet %}
+<form method="get" class="jour">
+  <label for="jour-evo">Jour</label>
+  <input id="jour-evo" name="jour" value="{{ jour | date_fr }}" size="10" inputmode="numeric">
+  <button class="bouton discret" type="submit">Afficher</button>
+</form>
+{% if not close %}
+<p class="message info"><strong>Le {{ jour | date_fr }} est la journée en cours</strong> — elle se termine à {{ heure_journee }} h demain.
+  On peut y noter ce qui est déjà arrivé, mais le bilan des 24 h ne s'y calcule pas. La journée qu'on documente à la visite est
+  celle du <a href="?jour={{ dernier_clos }}">{{ dernier_clos | date_fr }}</a>.</p>
+{% endif %}
+
+<section class="rappels">
+  {% for r in rappels %}
+  <div class="bloc {{ r.gravite }}">
+    <h3 class="bloc-titre">{{ r.libelle }}</h3>
+    <p>{{ r.message }}</p>
+    {% if not r.valide %}<p class="legende">Règle de service non encore signée par un senior.</p>{% endif %}
+    {% for p in r.protocoles %}
+    <details><summary>Protocole du service : {{ p.titre }}</summary>
+      <p class="legende">Version {{ p.version_protocole }} du {{ p.date }} — signé {{ p.signe_par }}</p>
+      {% if p.consignes %}<ul>{% for c in p.consignes %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
+      {% if p.lignes %}
+      <p><strong>Lignes proposées au prescrit :</strong></p><ul>{% for l in p.lignes %}<li>{{ l }}</li>{% endfor %}</ul>
+      {% if peut("dossier_ecrire") %}
+      <form method="post" action="/sejour/{{ dossier.sejour.id }}/evolution/protocole">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="jour" value="{{ jour }}">
+        <input type="hidden" name="regle" value="{{ r.code }}"><input type="hidden" name="protocole" value="{{ p.code }}">
+        <button class="bouton" type="submit">Ajouter ces lignes au prescrit</button>
+      </form>
+      {% endif %}
+      {% endif %}
+      {% if p.explorations %}<p><strong>Explorations proposées :</strong> {{ p.explorations | join(", ") }}</p>{% endif %}
+    </details>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="bloc ok"><h3 class="bloc-titre">Rappels</h3><p>Aucun rappel déclenché le {{ jour | date_fr }}.</p></div>
+  {% endfor %}
+</section>
+<p class="legende">Ces rappels sont déclaratifs : leurs seuils se modifient dans <code>regles/*.json</code>. Aucun ne propose de posologie (SPEC §3.1).</p>
+
+<details class="bloc depliant-bloc">
+  <summary>Scores de gravité</summary>
+  <div class="cartes-3">
+    {% for s in (scores.sofa, scores.igs2) %}
+    <div class="bloc">
+      <h3 class="bloc-titre">{{ s.libelle }}</h3>
+      <p class="score num">{{ s.total }}</p>
+      {% if s.complement %}<p>{{ s.complement }}</p>{% endif %}
+      {% if not s.complet %}<p class="legende" title="{{ s.manquantes | join('; ') }}">Incomplet — {{ s.manquantes | length }} variable(s) manquante(s) : {{ s.manquantes[:3] | join(", ") }}{% if s.manquantes | length > 3 %} et {{ s.manquantes | length - 3 }} autres{% endif %}</p>{% endif %}
+      {% if not s.valide %}<p class="legende">Barème non encore relu par un senior contre la publication.</p>{% endif %}
+    </div>
+    {% endfor %}
+    <div class="bloc">
+      <h3 class="bloc-titre">Jours sans ventilation (J28)</h3>
+      {% if scores.jsv is not none %}<p class="score num">{{ scores.jsv }}</p>{% else %}<p class="legende">Pas encore calculable — période de 28 jours non écoulée, ou statut à J28 inconnu.</p>{% endif %}
+      <p class="legende">Un patient décédé compte 0, quelle qu'ait été sa durée de ventilation.</p>
+    </div>
+  </div>
+  <p class="legende">SOFA : composante circulatoire limitée à la PAM. IGS II : calculé sur les valeurs du jour d'admission.</p>
+  {% if scores.courbe_sofa %}<p class="legende">SOFA jour par jour — c'est sa variation qui informe.</p>{{ scores.courbe_sofa }}{% endif %}
+</details>
+
+<details class="bloc depliant-bloc" {% if sepsis.infection or sepsis.vaso or sepsis.hypotension or sepsis.lactate %}open{% endif %}>
+  <summary>Définitions (Berlin, KDIGO, Sepsis-3)</summary>
+  <div class="colonnes-2">
+    {% for d in definitions %}
+    <div class="bloc {{ 'alerte' if d.rempli else '' }}">
+      <h3 class="bloc-titre">{{ d.definition }}</h3>
+      {% if d.applicable %}<p><strong>{{ d.texte }}</strong></p>{% else %}<p class="legende">Non applicable — manque {{ d.manquants | join(", ") }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <form method="get" class="champs-ligne">
+    <input type="hidden" name="jour" value="{{ jour }}">
+    <label class="case"><input type="checkbox" name="infection" value="1" {% if sepsis.infection %}checked{% endif %}> Infection suspectée</label>
+    <label class="case"><input type="checkbox" name="vaso" value="1" {% if sepsis.vaso %}checked{% endif %}> Vasopresseurs</label>
+    <label class="case"><input type="checkbox" name="hypotension" value="1" {% if sepsis.hypotension %}checked{% endif %}> Hypotension persistante</label>
+    <input name="lactate" value="{{ sepsis.lactate }}" placeholder="Lactate (mmol/L)" size="10" inputmode="decimal" aria-label="Lactate">
+    <button class="bouton discret" type="submit">Évaluer Sepsis-3</button>
+  </form>
+  <p class="legende">Ces cases ne s'enregistrent pas : Sepsis-3 demande un jugement clinique qu'aucune donnée saisie ne permet de déduire.</p>
+</details>
+
+{% if erreur %}<p class="message alerte" role="alert" id="erreur">{{ erreur }}</p>{% endif %}
+<form method="post" action="/sejour/{{ dossier.sejour.id }}/evolution" id="evolution">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="jour" value="{{ jour }}">
+  <input type="hidden" name="version" value="{{ version_journee }}">
+  <div class="colonnes-2">
+    {% for plan in plans %}
+    <section class="bloc plan">
+      <h3 class="bloc-titre">{{ plan.titre }}</h3>
+      {% if plan.auto %}<p class="legende">{{ plan.auto }}</p>{% endif %}
+      <div class="grille-champs">
+        {% for c in plan.champs %}
+        <div>
+          <label for="e_{{ c.cle }}">{{ c.libelle }}</label>
+          {% if c.type == "nombre" %}
+          <input id="e_{{ c.cle }}" name="e_{{ c.cle }}" value="{{ c.valeur }}" placeholder="{{ c.plage }}" inputmode="decimal" {% if not peut('dossier_ecrire') %}readonly{% endif %}>
+          {% else %}
+          <select id="e_{{ c.cle }}" name="e_{{ c.cle }}" {% if not peut('dossier_ecrire') %}disabled{% endif %}>
+            {% for code, libelle in c.options %}<option value="{{ code }}" {% if code == c.valeur %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+          </select>
+          {% endif %}
+          {% if c.releve %}<span class="aide">{{ c.releve }}</span>{% endif %}
+        </div>
+        {% endfor %}
+        {% for d in plan.drains %}
+        <div>
+          <label for="e_{{ d.cle }}">{{ d.libelle }}</label>
+          <input id="e_{{ d.cle }}" name="e_{{ d.cle }}" value="{{ d.valeur }}" placeholder="mL /24 h" inputmode="decimal">
+          {% if d.mode is not none %}<span class="aide">↳ {{ "Mode : " ~ d.mode if d.mode else "Mode non noté par l'infirmier" }}</span>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <textarea name="t_{{ plan.cle }}" rows="3" placeholder="Commentaire libre…" aria-label="Commentaire — {{ plan.titre }}">{{ plan.texte }}</textarea>
+      {% if plan.cle == "plan_hemodynamique" %}
+      <div class="bloc">
+        <h4 class="bloc-titre">Bilan hydrique /24 h</h4>
+        {% if bilan.disponible %}
+        <p class="score num">{{ bilan.net }} mL</p>
+        <p>Entrées <strong>{{ bilan.entrees }} mL</strong> − Total pertes <strong>{{ bilan.sorties }} mL</strong></p>
+        <p class="legende">{{ bilan.detail }}</p><p class="legende">{{ bilan.note }}</p>
+        {% else %}<p class="legende">{{ bilan.motif }}</p>{% endif %}
+      </div>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </div>
+  <label for="conduite">Conduite</label>
+  <textarea id="conduite" name="conduite" rows="4">{{ conduite }}</textarea>
+  {% if peut("dossier_ecrire") %}<button class="bouton principal large" type="submit">Enregistrer l'évolution</button>{% endif %}
+</form>
+
+<section class="bloc" id="escarres">
+  <h3 class="bloc-titre">Escarres</h3>
+  {% for e in escarres.liste %}
+  <form method="post" action="/sejour/{{ dossier.sejour.id }}/escarres/{{ e.id }}/guerie" class="champs-ligne">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="jour" value="{{ jour }}">
+    <span>{{ e.texte }}</span>
+    {% if e.en_cours and peut("dossier_ecrire") %}<button class="bouton discret" type="submit">Guérie le {{ jour | date_fr(court=True) }}</button>{% endif %}
+  </form>
+  {% else %}<p class="legende">Aucune escarre.</p>{% endfor %}
+  {% if peut("dossier_ecrire") %}
+  <form method="post" action="/sejour/{{ dossier.sejour.id }}/escarres" class="champs-ligne">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="jour" value="{{ jour }}">
+    <select name="localisation" aria-label="Localisation">{% for l in escarres.localisations %}<option value="{{ l }}">{{ l }}</option>{% endfor %}</select>
+    <select name="grade" aria-label="Grade">{% for g, l in escarres.grades %}<option value="{{ g }}">{{ l }}</option>{% endfor %}</select>
+    <button class="bouton" type="submit">Ajouter l'escarre</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="bloc" id="avis">
+  <h3 class="bloc-titre">Avis spécialisés</h3>
+  {% for a in avis.liste %}
+  <form method="post" action="/sejour/{{ dossier.sejour.id }}/avis/{{ a.id }}/supprimer" class="champs-ligne">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="jour" value="{{ jour }}">
+    <span>{{ a.texte }}</span>
+    {% if peut("dossier_ecrire") %}<button class="mini" type="submit" title="Retirer cet avis (saisi par erreur)" aria-label="Retirer cet avis">×</button>{% endif %}
+  </form>
+  {% else %}<p class="legende">Aucun avis.</p>{% endfor %}
+  {% if peut("dossier_ecrire") %}
+  <form method="post" action="/sejour/{{ dossier.sejour.id }}/avis" class="grille-champs">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="jour" value="{{ jour }}">
+    <div><label for="specialite">Spécialité</label><select id="specialite" name="specialite"><option value="">Choisir</option>{% for c, l in avis.specialites %}<option value="{{ c }}">{{ l }}</option>{% endfor %}</select></div>
+    <div><label for="nom-avis">Nom</label><input id="nom-avis" name="nom" placeholder="ex. Ben Salah"></div>
+    <div><label for="grade-avis">Grade</label><select id="grade-avis" name="grade">{% for c, l in avis.grades %}<option value="{{ c }}">{{ l }}</option>{% endfor %}</select></div>
+    <div><label for="date-avis">Date de l'avis</label><input id="date-avis" name="date_avis" value="{{ jour | date_fr }}" inputmode="numeric"></div>
+    <div class="pleine-largeur"><label for="texte-avis">Avis</label><textarea id="texte-avis" name="texte" rows="2" placeholder="ex. Pas d'indication chirurgicale"></textarea></div>
+    <div><button class="bouton" type="submit">Ajouter l'avis</button></div>
+  </form>
+  {% endif %}
+</section>
+
+<section class="bloc">
+  <h3 class="bloc-titre">Compte rendu du {{ jour | date_fr }}</h3>
+  {% if compte_rendu.strip() %}
+  <textarea id="compte-rendu" class="texte-genere" rows="6" readonly>{{ compte_rendu }}</textarea>
+  <button class="bouton large" type="button" data-copier="#compte-rendu">Copier le compte rendu du jour</button>
+  {% else %}<p class="legende">Rien à copier : la journée n'est pas encore renseignée.</p>{% endif %}
+</section>
+{% endblock %}

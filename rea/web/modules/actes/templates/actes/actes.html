@@ -1,0 +1,171 @@
+{% extends "dossier/page.html" %}
+{% block onglet %}
+{% if a.rappel_intubation %}
+<div class="message attention" role="alert">
+  <p>⚠ {{ a.rappel_intubation.texte }}</p>
+  {% if peut("dossier_ecrire") %}
+  <form method="post" action="/sejour/{{ dossier.sejour.id }}/relais-tracheotomie">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="bouton" type="submit">Retirer l'intubation au {{ a.rappel_intubation.date | date_fr }} (relais par trachéotomie)</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+<h2>Dispositifs en place</h2>
+{% if not a.cartes %}<p class="legende">Aucun dispositif en place.</p>{% endif %}
+<div class="cartes-3">
+  {% for c in a.cartes %}
+  <section class="bloc" id="retrait-{{ c.id }}">
+    <h3 class="bloc-titre">{{ c.type }}</h3>
+    <p class="nom-dispositif">{{ c.nom }}</p>
+    <p class="legende">posé le {{ c.pose | date_fr }}</p>
+    {% if peut("dossier_ecrire") %}
+      {% if c.vitesse %}
+      <form method="post" action="/dispositif/{{ c.id }}/vitesse" class="champs-ligne">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input name="vitesse" value="{{ c.vitesse_actuelle | nombre if c.vitesse_actuelle is not none else '' }}" placeholder="cc/h" size="6" inputmode="decimal" aria-label="Vitesse en cc/h">
+        <button class="bouton" type="submit">Régler</button>
+      </form>
+      {% endif %}
+      {% if zone == "retrait-" ~ c.id and verdict %}
+      <div class="message alerte" role="alert">{% for x in verdict.impossibles + verdict.improbables %}<p>{{ x.message }}</p>{% endfor %}</div>
+      {% endif %}
+      <form method="post" action="/dispositif/{{ c.id }}/retirer" class="champs-ligne">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        {% if c.motifs %}
+        <select name="motif_retrait" aria-label="Motif du retrait">
+          {% for code, libelle in c.motifs %}<option value="{{ code }}" {% if zone == 'retrait-' ~ c.id and v.get('motif_retrait') == code %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+        </select>
+        {% endif %}
+        <input name="date_retrait" value="{{ v.get('date_retrait') if zone == 'retrait-' ~ c.id else aujourdhui }}" size="10" aria-label="Date du retrait" inputmode="numeric">
+        {% if zone == "retrait-" ~ c.id and verdict and verdict.impossibles %}
+        <button class="bouton" type="submit" name="forcer" value="1">{{ c.verbe }} malgré tout</button>
+        {% else %}
+        <button class="bouton" type="submit">{{ c.verbe }}</button>
+        {% endif %}
+      </form>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+
+{% if a.retires %}
+<details class="bloc depliant-bloc">
+  <summary>Retirés ({{ a.retires | length }})</summary>
+  <ul>{% for r in a.retires %}<li>{{ r }}</li>{% endfor %}</ul>
+</details>
+{% endif %}
+
+{% if peut("dossier_ecrire") %}
+<details class="bloc depliant-bloc" id="pose" {% if zone == "pose" or request.query_params.get("pose") %}open{% endif %}>
+  <summary>Poser un dispositif / noter un acte</summary>
+  <nav class="choix-voie" aria-label="Type de dispositif">
+    {% for code, libelle in a.types %}
+    <a class="bouton {{ 'actif' if code == a.pose.type else 'discret' }}" href="?pose={{ code }}#pose">{{ libelle }}</a>
+    {% endfor %}
+  </nav>
+  {% if a.pose.repete %}<p class="legende">Déjà {{ a.pose.deja }} épisode(s) enregistré(s) : celui-ci comptera comme une {{ a.pose.repete | lower }}.</p>{% endif %}
+  {% if a.pose.draine %}<p class="legende">Une fois posé, son recueil des 24 h se relève dans l'évolution : il entre alors dans le bilan hydrique.</p>{% endif %}
+  {% if zone == "pose" and erreur %}
+  <div class="message alerte" role="alert"><p>{{ erreur }}</p>
+    {% if verdict %}{% for x in verdict.impossibles + verdict.improbables %}<p>{{ x.message }}</p>{% endfor %}{% endif %}</div>
+  {% endif %}
+  <form method="post" action="/sejour/{{ dossier.sejour.id }}/dispositifs" class="formulaire">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="type" value="{{ a.pose.type }}">
+    <label for="date_pose">Date de pose</label>
+    <input id="date_pose" name="date_pose" value="{{ v.get('date_pose', aujourdhui) }}" inputmode="numeric">
+    {% if a.pose.relais_possible %}
+    <label class="case"><input type="checkbox" name="relais" value="1" checked>
+      Retirer l'intubation en même temps ({{ a.pose.intubation }}) — relais par trachéotomie</label>
+    {% endif %}
+    {% if a.pose.sites %}
+    <label for="site">Site</label>
+    <select id="site" name="site">{% for s in a.pose.sites %}<option value="{{ s }}" {% if v.get('site') == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+    {% endif %}
+    {% for champ in a.pose.champs %}
+      {% if champ.drain %}
+      <label for="nature_drain">{{ champ.libelle }}</label>
+      <select id="nature_drain" name="nature_drain"><option value="">— choisir —</option>
+        {% for code, libelle in a.natures_drain %}<option value="{{ code }}" {% if v.get('nature_drain') == code %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select>
+      <label for="nature_precision">Préciser (obligatoire si « Autre »)</label>
+      <input id="nature_precision" name="nature_precision" value="{{ v.get('nature_precision', '') }}">
+      {% else %}
+      <label for="champ-{{ champ.cle }}">{{ champ.libelle }}</label>
+      <input id="champ-{{ champ.cle }}" name="{{ champ.cle }}" value="{{ v.get(champ.cle, '') }}" {% if not champ.texte %}inputmode="decimal"{% endif %}>
+      {% endif %}
+    {% endfor %}
+    <label for="commentaire">Commentaire (facultatif)</label>
+    <input id="commentaire" name="commentaire" value="{{ v.get('commentaire', '') }}">
+    {% if zone == "pose" and verdict and verdict.impossibles %}
+    <button class="bouton" type="submit" name="forcer" value="1">Enregistrer malgré tout</button>
+    {% else %}
+    <button class="bouton principal" type="submit">Enregistrer</button>
+    {% endif %}
+  </form>
+</details>
+{% endif %}
+
+<h2>Explorations</h2>
+{% if a.explorations %}
+<section class="bloc">
+  <h3 class="bloc-titre">Explorations du séjour</h3>
+  <ul>{% for e in a.explorations %}<li><span class="legende">{{ e.date | date_fr }}</span> {{ e.texte }}</li>{% endfor %}</ul>
+</section>
+{% else %}<p class="legende">Aucune exploration enregistrée.</p>{% endif %}
+
+{% if peut("dossier_ecrire") %}
+<details class="bloc depliant-bloc" id="exploration" {% if zone == "exploration" or request.query_params.get("exploration") %}open{% endif %}>
+  <summary>Ajouter une exploration ou un acte</summary>
+  <nav class="choix-voie" aria-label="Type d'exploration">
+    {% for code, libelle in a.types_exploration %}
+    <a class="bouton {{ 'actif' if code == a.exploration.type else 'discret' }}" href="?exploration={{ code }}#exploration">{{ libelle }}</a>
+    {% endfor %}
+  </nav>
+  {% if zone == "exploration" and erreur %}<p class="message alerte" role="alert">{{ erreur }}</p>{% endif %}
+  <form method="post" action="/sejour/{{ dossier.sejour.id }}/explorations" class="formulaire">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="type" value="{{ a.exploration.type }}">
+    <div class="champs-cote">
+      <div><label for="date-expl">Date de l'acte</label><input id="date-expl" name="date" value="{{ v.get('date', aujourdhui) }}" inputmode="numeric"></div>
+      <div><label for="heure-expl">Heure</label><input id="heure-expl" name="heure" value="{{ v.get('heure', maintenant) }}"></div>
+    </div>
+    <div class="grille-champs">
+    {% for champ in a.exploration.champs %}
+      <div>
+      <label for="v-{{ champ.cle }}">{{ champ.libelle }}{% if champ.unite %} ({{ champ.unite }}){% endif %}</label>
+      {% if champ.type == "liste" %}
+      <select id="v-{{ champ.cle }}" name="v_{{ champ.cle }}"><option value="">Non renseigné</option>
+        {% for o in champ.options %}<option value="{{ o }}" {% if v.get('v_' ~ champ.cle) == o %}selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+      {% elif champ.type == "trois_etats" %}
+      <select id="v-{{ champ.cle }}" name="v_{{ champ.cle }}"><option value=""></option>
+        {% for o in ("Présent", "Absent", "Non renseigné") %}<option value="{{ o }}" {% if v.get('v_' ~ champ.cle) == o %}selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+      {% else %}
+      <input id="v-{{ champ.cle }}" name="v_{{ champ.cle }}" value="{{ v.get('v_' ~ champ.cle, '') }}" {% if champ.type == "nombre" %}inputmode="decimal"{% endif %}>
+      {% endif %}
+      </div>
+    {% endfor %}
+    </div>
+    <label for="conclusion">Conclusion</label>
+    <input id="conclusion" name="conclusion" value="{{ v.get('conclusion', '') }}">
+    <label for="operateur">Opérateur (facultatif)</label>
+    <input id="operateur" name="operateur" value="{{ v.get('operateur', '') }}">
+    <button class="bouton principal" type="submit">Enregistrer</button>
+  </form>
+</details>
+{% endif %}
+
+{% if a.historisables %}
+<details class="bloc depliant-bloc" id="cinetique" {% if a.cinetique %}open{% endif %}>
+  <summary>Cinétique d'une valeur d'exploration</summary>
+  <form method="get" action="/sejour/{{ dossier.sejour.id }}/actes#cinetique" class="champs-ligne">
+    <select name="cinetique" aria-label="Valeur">
+      {% for t, cle, libelle in a.historisables %}<option value="{{ t }}:{{ cle }}" {% if a.cinetique == t ~ ':' ~ cle %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+    </select>
+    <button class="bouton" type="submit">Tracer</button>
+  </form>
+  {% if a.graphique %}{{ a.graphique }}{% endif %}
+</details>
+{% endif %}
+{% endblock %}
