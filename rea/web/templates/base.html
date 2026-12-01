@@ -34,6 +34,9 @@
   </div>
   {% endif %}
   <main class="page">
+    {% for sens, texte in messages %}
+    <p class="message {{ sens }}" role="status">{{ texte }}</p>
+    {% endfor %}
     {% block contenu %}{% endblock %}
   </main>
   <footer class="pied">Version {{ version }} · {{ nb_lits }} lits</footer>

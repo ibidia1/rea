@@ -1,0 +1,126 @@
+{# Le panneau « Ajouter une ligne » : la voie d'un clic, puis ses seuls champs. #}
+<section class="bloc ajout" id="ajout">
+  <h2 class="bloc-titre">Ajouter une ligne</h2>
+  {% for sens, texte in messages if sens == "ok" and texte.startswith("Ajouté") %}<p class="message ok">{{ texte }}</p>{% endfor %}
+  <nav class="choix-voie" aria-label="Voie">
+    {% for code, titre in voies %}
+    <a class="bouton {{ 'actif' if code == formulaire.voie else 'discret' }}"
+       href="?jour={{ p.jour }}&voie={{ code }}#ajout" {% if code == formulaire.voie %}aria-current="true"{% endif %}>{{ titre }}</a>
+    {% endfor %}
+  </nav>
+  {% set v = ajout %}
+  <form method="post" action="/sejour/{{ dossier.sejour.id }}/lignes#ajout" class="formulaire">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="jour" value="{{ p.jour }}">
+    <input type="hidden" name="voie" value="{{ formulaire.voie }}">
+
+    {% if erreur and zone == "ajout" and not (verdict and verdict.impossibles) %}
+    <p class="message alerte" role="alert">{{ erreur }}</p>
+    {% endif %}
+    {% if verdict and verdict.impossibles %}
+    <div class="message alerte" role="alert">
+      {% for a in verdict.impossibles %}<p>{{ a.message }}</p>{% endfor %}
+      {% for a in verdict.improbables %}<p>{{ a.message }}</p>{% endfor %}
+      <button class="bouton" type="submit" name="forcer" value="1">Enregistrer malgré tout</button>
+    </div>
+    {% endif %}
+
+    <label for="date_debut">Début du traitement</label>
+    <input id="date_debut" name="date_debut" value="{{ v.get('date_debut', '') }}" placeholder="jj/mm/aaaa"
+           inputmode="numeric" size="10"
+           hx-get="/sejour/{{ dossier.sejour.id }}/prescrit/apercu-jour" hx-trigger="change, keyup changed delay:400ms"
+           hx-include="closest form" hx-target="#apercu-j">
+    <p class="aide" id="apercu-j"></p>
+
+    <label for="produit">{{ "Produit" if formulaire.voie == "ENTREES" else "Molécule" }}</label>
+    <input id="produit" name="produit" list="produits-{{ formulaire.voie }}" value="{{ v.get('produit', '') }}"
+           placeholder="{{ 'Choisir un soluté ou une nutrition' if formulaire.voie == 'ENTREES' else 'Taper les premières lettres — nom ou marque' }}"
+           autocomplete="off" required
+           {% if "unite" in formulaire.champs %}hx-get="/prescrit/unite-usuelle" hx-trigger="change" hx-target="#unite-usuelle"{% endif %}>
+    <datalist id="produits-{{ formulaire.voie }}">
+      {% for valeur, etiquette in formulaire.produits %}<option value="{{ valeur }}">{{ etiquette }}</option>{% endfor %}
+    </datalist>
+    <p class="aide">Absent de la liste ? L'écrire en entier : il y sera la prochaine fois.</p>
+
+    {% if "dilution" in formulaire.champs %}
+    <label for="dilution">Dilution (ex. 0,5 mg/cc)</label>
+    <input id="dilution" name="dilution" value="{{ v.get('dilution', '') }}">
+    {% endif %}
+
+    {% if "dose" in formulaire.champs %}
+    <div class="champs-cote">
+      <div><label for="dose">Dose</label>
+        <input id="dose" name="dose" value="{{ v.get('dose', '') }}" placeholder="ex. 40" inputmode="decimal"></div>
+      <div><label for="unite">Unité</label>
+        <select id="unite" name="unite">
+          <option value="">unité usuelle</option>
+          {% for u in formulaire.unites %}<option value="{{ u }}" {% if v.get('unite') == u %}selected{% endif %}>{{ u }}</option>{% endfor %}
+        </select></div>
+    </div>
+    <p class="aide" id="unite-usuelle"></p>
+    {% endif %}
+
+    {% if "nb_ampoules" in formulaire.champs %}
+    <label for="nb_ampoules">{{ formulaire.mot_unites }}</label>
+    <input id="nb_ampoules" name="nb_ampoules" value="{{ v.get('nb_ampoules', '') }}" placeholder="ex. 1" inputmode="decimal">
+    {% endif %}
+
+    {% if "vitesse" in formulaire.champs %}
+    <label for="vitesse">Vitesse (cc/h)</label>
+    <input id="vitesse" name="vitesse" value="{{ v.get('vitesse', '') }}" placeholder="ex. 2" inputmode="decimal">
+    {% endif %}
+
+    {% if "rythme" in formulaire.champs %}
+    <label for="rythme">Rythme</label>
+    <select id="rythme" name="rythme">
+      {% for code, libelle in formulaire.rythmes %}<option value="{{ code }}" {% if v.get('rythme') == code %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+    </select>
+    <label for="heures">Heure(s) de prise</label>
+    <input id="heures" name="heures" value="{{ v.get('heures', '') }}" placeholder="ex. 20 ou 8,14,20 — vide : horaire habituel">
+    {% endif %}
+
+    {% if "condition" in formulaire.champs %}
+    <label for="condition">Condition (si conditionnel)</label>
+    <input id="condition" name="condition" value="{{ v.get('condition', '') }}">
+    {% endif %}
+
+    {% if "volume_dilution" in formulaire.champs %}
+    <label for="volume_dilution">Volume de dilution (mL/prise)</label>
+    <input id="volume_dilution" name="volume_dilution" value="{{ v.get('volume_dilution', '') }}" placeholder="ex. 50" inputmode="decimal">
+    {% endif %}
+
+    {% if "additifs" in formulaire.champs %}
+    <fieldset class="additifs"><legend>Additifs (nombre d'ampoules)</legend>
+      {% for code, nom in formulaire.additifs %}
+      <label class="additif"><input type="checkbox" name="additif" value="{{ code }}" {% if code in v.get('additifs_coches', ()) %}checked{% endif %}> {{ nom }}
+        <input class="petit" name="qte_{{ code }}" value="{{ v.get('qte_' ~ code, '1') }}" inputmode="decimal" aria-label="Nombre d'ampoules de {{ nom }}"></label>
+      {% endfor %}
+    </fieldset>
+    {% endif %}
+
+    {% if "sous_type" in formulaire.champs %}
+    <label for="sous_type">Type</label>
+    <select id="sous_type" name="sous_type">
+      <option value="">selon le produit</option>
+      {% for code, libelle in formulaire.sous_types %}<option value="{{ code }}" {% if v.get('sous_type') == code %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+    </select>
+    {% endif %}
+
+    {% if "volume_24h" in formulaire.champs %}
+    <label for="volume_24h">Volume /24 h (mL)</label>
+    <input id="volume_24h" name="volume_24h" value="{{ v.get('volume_24h', '') }}" placeholder="ex. 1500" inputmode="decimal">
+    {% endif %}
+
+    {% if formulaire.avec_indication %}
+    <label for="indication">Indication</label>
+    <input id="indication" name="indication" value="{{ v.get('indication', '') }}" placeholder="ex. pneumopathie nosocomiale">
+    {% endif %}
+
+    {% if formulaire.avec_duree %}
+    <label for="duree_prevue">Durée prévue (jours, si antibiotique)</label>
+    <input id="duree_prevue" name="duree_prevue" value="{{ v.get('duree_prevue', '') }}" placeholder="ex. 7" inputmode="numeric">
+    {% endif %}
+
+    <button class="bouton principal large" type="submit">Ajouter à la pancarte</button>
+  </form>
+</section>
