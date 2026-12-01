@@ -101,6 +101,7 @@ code { font-family: var(--chiffres); font-size: .92em; }
 .message.info { background: var(--accent-doux); color: var(--accent-encre); border-color: rgba(42, 90, 140, .2); }
 .message.alerte { background: var(--alerte-doux); color: var(--alerte-encre); border-color: rgba(184, 53, 43, .3); }
 .message.attention { background: var(--attention-doux); color: var(--attention); border-color: rgba(176, 111, 8, .3); }
+.message.ok { background: var(--ok-doux); color: var(--ok); border-color: rgba(47, 127, 82, .28); }
 .liste-simple { list-style: none; padding: 0; margin: 0; }
 .liste-simple li { padding: 4px 0; border-bottom: 1px solid var(--ligne); }
 .liste-simple li:last-child { border-bottom: none; }
@@ -201,6 +202,43 @@ input, select {
 .ligne-dose { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ligne.arretee .ligne-produit { text-decoration: line-through; color: var(--discret); }
 .prescrit-actions form { margin: 0; }
+.ligne { grid-template-columns: 3.6rem minmax(0, 1fr) auto auto; }
+.ligne-actions { display: inline-flex; gap: 4px; align-items: center; }
+/* À la souris, les actions d'une ligne n'apparaissent qu'au survol : la
+   pancarte se lit d'abord. Au doigt (pas de survol), elles restent là. */
+@media (hover: hover) {
+  .ligne-actions { opacity: 0; }
+  .ligne:hover .ligne-actions, .ligne:focus-within .ligne-actions { opacity: 1; }
+}
+.ligne-actions form { margin: 0; }
+.mini {
+  font: inherit; font-size: .74rem; line-height: 1; padding: 4px 6px; border-radius: 4px;
+  border: 1px solid var(--bordure); background: var(--carte); color: var(--discret);
+  cursor: pointer; text-decoration: none;
+}
+.mini:hover { border-color: var(--accent); color: var(--accent); }
+button.mini:hover { border-color: var(--alerte); color: var(--alerte); }
+.soignants { font-size: .86rem; color: var(--discret); margin: 0 0 8px; }
+.soignants .courant { color: var(--accent-encre); font-weight: 500; }
+.choix-voie { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.choix-voie .bouton { font-size: .84rem; padding: 4px 8px; min-height: 32px; }
+.bouton.actif { background: var(--accent); border-color: var(--accent); color: #fff; }
+.champs-cote { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.champs-cote label { display: block; }
+.champs-cote input, .champs-cote select { width: 100%; }
+.formulaire input, .formulaire select { width: 100%; }
+.formulaire input.petit, input.petit { width: 4rem; }
+fieldset.additifs { border: 1px solid var(--bordure); border-radius: 6px; padding: 8px; margin: 8px 0 0; }
+fieldset.additifs legend { font-size: .86rem; color: var(--texte-2); }
+.additif { display: flex; align-items: center; gap: 8px; margin: 4px 0; color: var(--texte); }
+.additif input[type=checkbox], .cases input[type=checkbox] { width: auto; min-height: 0; }
+.depliant-bloc summary { cursor: pointer; font-weight: 500; color: var(--texte-2); padding: 4px 0; }
+.depliant-bloc[open] summary { margin-bottom: 8px; }
+.cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px 12px; margin-bottom: 8px; }
+.cases label { display: flex; gap: 6px; align-items: center; }
+form.vitesse { display: grid; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--ligne); }
+form.vitesse:last-child { border-bottom: none; }
+.champs-ligne { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
 /* ---- Petits écrans : une colonne, des cibles pour le doigt -------------------- */
 @media (max-width: 1100px) {

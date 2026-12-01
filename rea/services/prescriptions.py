@@ -236,6 +236,14 @@ def modifier_ligne(
     base.mettre_a_jour("prescription_ligne", ligne_id, valeurs, utilisateur_id=utilisateur_id)
 
 
+def ligne(base: Base, ligne_id: str) -> dict | None:
+    """Une ligne de prescription, ou None si elle n'existe pas ou a été
+    supprimée."""
+    return base.une_ligne(
+        "SELECT * FROM prescription_ligne WHERE id = ? AND supprime = 0", (ligne_id,)
+    )
+
+
 def arreter_ligne(
     base: Base,
     ligne_id: str,

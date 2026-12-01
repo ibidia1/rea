@@ -83,6 +83,7 @@ def rendre(request: Request, nom: str, contexte: dict | None = None, *,
         "csrf": session.jeton(request),
         "demonstration": config.DEMONSTRATION,
         "chemin": request.url.path,
+        "messages": session.messages(request),
     }
     valeurs.update(contexte or {})
     return gabarits.TemplateResponse(request, nom, valeurs, status_code=statut)

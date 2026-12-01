@@ -21,6 +21,7 @@ from ..services import utilisateurs as utilisateurs_service
 
 CLE_UTILISATEUR = "uid"
 CLE_JETON = "csrf"
+CLE_MESSAGES = "messages"
 
 
 class NonConnecte(Exception):
@@ -104,6 +105,20 @@ def exiger(droit: str):
         return compte
 
     return verifier
+
+
+# -- les messages d'une page à la suivante -----------------------------------------
+
+def annoncer(request: Request, texte: str, sens: str = "ok") -> None:
+    """Un message à afficher sur la page suivante — celle où l'on revient
+    après avoir enregistré. `sens` : ok, info, attention, alerte."""
+    messages = list(request.session.get(CLE_MESSAGES, []))
+    messages.append([sens, texte])
+    request.session[CLE_MESSAGES] = messages[-8:]
+
+
+def messages(request: Request) -> list[list[str]]:
+    return request.session.pop(CLE_MESSAGES, [])
 
 
 # -- le jeton anti-falsification --------------------------------------------------

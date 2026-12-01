@@ -261,3 +261,201 @@ def test_toutes_les_dependances_sont_epinglees_et_installees_a_cette_version():
         nom, _, epingle = ligne.partition("==")
         assert epingle, f"{ligne} : version non épinglée"
         assert version(nom) == epingle, f"{nom} installé en {version(nom)}, livré en {epingle}"
+
+
+# -- étape 2 : prescrire -----------------------------------------------------------------
+
+def _url_prescrit(sid, jour=None):
+    return f"/sejour/{sid}/prescrit?jour={(jour or AUJOURDHUI).isoformat()}"
+
+
+def _lignes(base, sid):
+    from rea.services import prescriptions
+
+    return prescriptions.toutes_les_lignes(base, sid)
+
+
+def test_ajouter_une_ligne_iv(client, base):
+    _compte(base)
+    sid = _patient(base)
+    _entrer(client)
+    url = _url_prescrit(sid)
+    r = client.post(f"/sejour/{sid}/lignes", data={
+        "csrf": _jeton(client, url), "jour": AUJOURDHUI.isoformat(), "voie": "IV",
+        "date_debut": AUJOURDHUI.strftime("%d/%m/%Y"), "produit": "Vancomycine",
+        "dose": "1,5", "unite": "g", "rythme": "x2/j", "heures": "",
+        "indication": "bactériémie", "duree_prevue": "10"})
+    assert r.status_code == 303, r.text[:500]
+    ligne = next(l for l in _lignes(base, sid) if l["produit"] == "Vancomycine")
+    assert ligne["dose"] == 1.5 and ligne["unite"] == "g" and ligne["duree_prevue_jours"] == 10
+    assert ligne["horaires_override"] == "8,20"       # horaire habituel du rythme
+    page = client.get(r.headers["location"])
+    assert "Ajouté à la pancarte : Vancomycine." in page.text
+    assert "1,5g x2/j" in page.text
+
+
+def test_une_entree_sans_debit_est_refusee_et_le_formulaire_garde_ses_valeurs(client, base):
+    _compte(base)
+    sid = _patient(base)
+    _entrer(client)
+    r = client.post(f"/sejour/{sid}/lignes", data={
+        "csrf": _jeton(client, _url_prescrit(sid)), "jour": AUJOURDHUI.isoformat(),
+        "voie": "ENTREES", "date_debut": AUJOURDHUI.strftime("%d/%m/%Y"),
+        "produit": "Sérum glucosé 5 %", "additif": "kcl", "qte_kcl": "2"})
+    assert r.status_code == 400
+    assert "bilan hydrique" in r.text
+    assert 'value="Sérum glucosé 5 %"' in r.text
+    assert 'value="kcl" checked' in r.text
+
+
+def test_une_dose_sans_unite_connue_est_refusee(client, base):
+    _compte(base)
+    sid = _patient(base)
+    _entrer(client)
+    r = client.post(f"/sejour/{sid}/lignes", data={
+        "csrf": _jeton(client, _url_prescrit(sid)), "jour": AUJOURDHUI.isoformat(),
+        "voie": "PO", "date_debut": AUJOURDHUI.strftime("%d/%m/%Y"),
+        "produit": "Molécule inconnue du catalogue", "dose": "3", "rythme": "x1/j"})
+    assert r.status_code == 400 and "Choisir l&#39;unité" in r.text
+
+
+def test_un_debut_avant_l_admission_passe_avec_un_avertissement(client, base):
+    """« Improbable », pas « impossible » (models/coherence.py) : la ligne
+    s'enregistre, et l'avertissement s'affiche sur la page suivante."""
+    _compte(base)
+    sid = _patient(base)
+    _entrer(client)
+    r = client.post(f"/sejour/{sid}/lignes", data={
+        "jour": AUJOURDHUI.isoformat(), "voie": "PO", "produit": "Paracétamol",
+        "date_debut": (AUJOURDHUI - timedelta(days=30)).strftime("%d/%m/%Y"),
+        "dose": "1", "unite": "g", "rythme": "x4/j", "csrf": _jeton(client, _url_prescrit(sid))})
+    assert r.status_code == 303
+    assert any(l["produit"] == "Paracétamol" for l in _lignes(base, sid))
+    assert "commence avant l&#39;admission" in client.get(r.headers["location"]).text
+
+
+def test_arreter_une_ligne(client, base):
+    _compte(base)
+    sid = _patient(base)
+    _entrer(client)
+    ligne = _lignes(base, sid)[0]
+    r = client.post(f"/ligne/{ligne['id']}/arreter",
+                    data={"jour": AUJOURDHUI.isoformat(), "csrf": _jeton(client, _url_prescrit(sid))})
+    assert r.status_code == 303
+    assert next(l for l in _lignes(base, sid) if l["id"] == ligne["id"])["statut"] == "arretee"
+
+
+def test_changer_la_dose_garde_le_compteur(client, base):
+    from rea.services import prescriptions
+
+    _compte(base)
+    sid = _patient(base)
+    _entrer(client)
+    ligne = _lignes(base, sid)[0]
+    page = client.get(_url_prescrit(sid) + f"&posologie={ligne['id']}")
+    assert "Changer la dose" in page.text
+    r = client.post(f"/ligne/{ligne['id']}/posologie", data={
+        "jour": AUJOURDHUI.isoformat(), "dose": "500", "unite": "mg", "rythme": "x3/j",
+        "motif": "fonction rénale", "csrf": _jeton(client, _url_prescrit(sid))})
+    assert r.status_code == 303
+    assert len(prescriptions.posologies(base, ligne["id"])) == 2
+    page = client.get(r.headers["location"])
+    assert "J3/7" in page.text and "500mg x3/j" in page.text
+
+
+def test_noter_une_vitesse_et_refuser_la_pompe_d_un_autre(client, base):
+    from rea.services import prescriptions, vitesses
+
+    _compte(base)
+    sid = _patient(base)
+    autre = _patient(base, lit=4, nom="Autre")
+    _entrer(client)
+    pse = prescriptions.ajouter_ligne(
+        base, sejour_id=sid, voie="PSE", produit="Noradrénaline",
+        date_debut=AUJOURDHUI.isoformat(), dilution="0,5 mg/cc", vitesse=2)
+    jeton = _jeton(client, _url_prescrit(sid))
+    r = client.post(f"/sejour/{sid}/vitesses", data={
+        "jour": AUJOURDHUI.isoformat(), "cible": "prescription_ligne", "cible_id": pse,
+        "heure": "16", "vitesse": "1,5", "csrf": jeton})
+    assert r.status_code == 303
+    assert [v["vitesse"] for v in vitesses.reglages(base, "prescription_ligne", pse)] == [1.5]
+    r = client.post(f"/sejour/{autre}/vitesses", data={
+        "jour": AUJOURDHUI.isoformat(), "cible": "prescription_ligne", "cible_id": pse,
+        "heure": "16", "vitesse": "9", "csrf": jeton})
+    assert len(vitesses.reglages(base, "prescription_ligne", pse)) == 1
+
+
+def test_bilans_a_prelever(client, base):
+    _compte(base)
+    sid = _patient(base)
+    _entrer(client)
+    r = client.post(f"/sejour/{sid}/bilans", data={
+        "jour": AUJOURDHUI.isoformat(), "examen": ["nfs", "crp", "inconnu"], "heure": "6h",
+        "csrf": _jeton(client, _url_prescrit(sid))})
+    assert r.status_code == 303
+    page = client.get(r.headers["location"])
+    assert "06:00" in page.text and "NFS" in page.text and "CRP" in page.text
+
+
+def test_les_aides_htmx(client, base):
+    _compte(base)
+    sid = _patient(base)
+    _entrer(client)
+    debut = (AUJOURDHUI - timedelta(days=2)).strftime("%d/%m/%Y")
+    r = client.get(f"/sejour/{sid}/prescrit/apercu-jour?jour={AUJOURDHUI.isoformat()}"
+                   f"&date_debut={debut}")
+    assert "J3" in r.text
+    r = client.get("/prescrit/unite-usuelle?produit=Imipénème")
+    assert r.status_code == 200
+
+
+def test_un_infirmier_ne_prescrit_pas(client, base):
+    _compte(base, nom="IDE", role="infirmier")
+    sid = _patient(base)
+    _entrer(client, nom="IDE")
+    page = client.get(_url_prescrit(sid))
+    assert "Ajouter une ligne" not in page.text and "Arrêter" not in page.text
+    r = client.post(f"/sejour/{sid}/lignes", data={
+        "jour": AUJOURDHUI.isoformat(), "voie": "PO", "produit": "X",
+        "date_debut": AUJOURDHUI.strftime("%d/%m/%Y"), "csrf": _jeton(client, _url_prescrit(sid))})
+    assert r.status_code == 403
+
+
+# -- l'architecture vaut aussi pour la nouvelle interface ---------------------------------
+
+def _fichiers_web():
+    from pathlib import Path
+
+    return sorted((Path(__file__).resolve().parent.parent / "rea" / "web").rglob("*.py"))
+
+
+def test_la_nouvelle_interface_ne_contient_ni_sql_ni_ecriture_directe():
+    import ast
+
+    for chemin in _fichiers_web():
+        texte = chemin.read_text(encoding="utf-8")
+        assert not re.findall(r"\b(SELECT\s+\w|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b",
+                              texte, re.I), chemin.name
+        ecritures = [n for n in ast.walk(ast.parse(texte))
+                     if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                     and n.func.attr in ("inserer", "mettre_a_jour", "supprimer_logiquement")]
+        assert not ecritures, chemin.name
+
+
+def test_la_nouvelle_interface_ne_depend_pas_de_streamlit():
+    """Elle doit survivre au retrait de Streamlit : aucun import de Streamlit
+    ni de l'ancienne interface (`rea/ui`)."""
+    import ast
+
+    for chemin in _fichiers_web():
+        for n in ast.walk(ast.parse(chemin.read_text(encoding="utf-8"))):
+            if isinstance(n, ast.Import):
+                noms = [a.name for a in n.names]
+            elif isinstance(n, ast.ImportFrom):
+                noms = [n.module or ""] + [a.name for a in n.names]
+            else:
+                continue
+            for nom in noms:
+                assert "streamlit" not in nom, (chemin.name, nom)
+                assert not (nom == "ui" or nom.startswith("ui.") or ".ui." in nom
+                            or nom.endswith(".ui")), (chemin.name, nom)

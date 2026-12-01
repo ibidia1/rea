@@ -12,10 +12,13 @@ from __future__ import annotations
 
 import re
 
-from .... import listes
+from .... import config, listes
 from ....database import Base
 from ....models import prescription as dom
+from ....models import vacations as dom_vacations
 from ....models.dates import lendemain
+from ....services import administrations as adm_service
+from ....services import affectations as affectations_service
 from ....services import dispositifs as dispositifs_service
 from ....services import medicaments as medicaments_service
 from ....services import pancarte as pancarte_service
@@ -69,6 +72,7 @@ def _ligne(base: Base, ligne: dict, jour: str) -> dict:
         "produit": produit,
         "dose": virgule(dose),
         "active": ligne["statut"] == "active",
+        "dose_modifiable": ligne["statut"] == "active" and ligne["voie"] not in ("SOINS", "KINE"),
         # Une vitesse réglée plusieurs fois dans la journée se lit heure par
         # heure, sous la ligne ; une seule est déjà dans la dose.
         "vitesses": texte_vitesses(par_heure) if len(par_heure) > 1 else "",
@@ -116,4 +120,148 @@ def pancarte(base: Base, sejour: dict, jour: str) -> dict:
         },
         "impressions": [s for s in pancarte_service.snapshots_du_sejour(base, sid)
                         if s["date_jour"] in (jour, demain)],
+        "historique": pancarte_service.snapshots_du_sejour(base, sid),
+        "qui_coule": elements_qui_coulent(base, sejour, donnees["lignes"], jour),
+        "soignants": soignants(base, sid),
+        "non_donnes": non_donnes(base, sid, jour),
+        "bilans_a_demander": bilans_a_demander(donnees["bilans_demandes"]),
+    }
+
+
+# -- autour de la pancarte ---------------------------------------------------------
+
+def soignants(base: Base, sejour_id: str) -> list[dict]:
+    """Qui s'occupe de ce patient, et à quel numéro l'appeler : la vacation en
+    cours d'abord — c'est celle qu'on appelle maintenant."""
+    vacation_courante, jour = affectations_service.poste_courant()
+    resultat = []
+    for a in sorted(affectations_service.du_sejour(base, sejour_id, jour),
+                    key=lambda x: x["vacation"] != vacation_courante):
+        resultat.append({
+            "vacation": dom_vacations.libelle(a["vacation"]),
+            "nom": a["soignant"],
+            "telephone": a.get("telephone") or "",
+            "courante": a["vacation"] == vacation_courante,
+        })
+    return resultat
+
+
+def non_donnes(base: Base, sejour_id: str, jour: str) -> list[dict]:
+    """Ce qui n'est pas passé ce jour-là : sans cela, une courbe qui ne baisse
+    pas se lit comme un échec du traitement, alors que la dose n'a pas été
+    donnée."""
+    return [{
+        "produit": medicaments_service.nom_affiche(base, l["produit"]),
+        "heure": l["heure_prevue"],
+        "motif": (l["libelle_motif"] or "motif non précisé")
+                 + (f" ({l['motif']})" if l.get("motif") else ""),
+    } for l in adm_service.non_donnees_du_sejour(base, sejour_id, jour)]
+
+
+def elements_qui_coulent(base: Base, sejour: dict, lignes: list[dict], jour: str) -> list[dict]:
+    """Ce dont on peut régler la vitesse heure par heure : les lignes qui
+    portent une vitesse, et la sédation posée comme dispositif."""
+    elements = []
+    for ligne in lignes:
+        if ligne.get("vitesse") is None or ligne["statut"] != "active":
+            continue
+        par_heure = vitesses_service.par_heure(base, vitesses_service.LIGNE, ligne["id"],
+                                               ligne["vitesse"], jour)
+        elements.append({"cible": vitesses_service.LIGNE, "id": ligne["id"],
+                         "libelle": medicaments_service.nom_affiche(base, ligne["produit"]),
+                         "vitesses": texte_vitesses(par_heure)})
+    etats = dispositifs_service.etats(base, sejour["id"], jour)
+    seda = next((e for e in etats if e.type == "sedation" and e.en_place), None)
+    if seda is not None:
+        details = seda.details or {}
+        par_heure = vitesses_service.par_heure(base, vitesses_service.DISPOSITIF, seda.id,
+                                               details.get("vitesse"), jour)
+        elements.append({"cible": vitesses_service.DISPOSITIF, "id": seda.id,
+                         "libelle": f"{details.get('molecules') or 'Sédation'} — sédation",
+                         "vitesses": texte_vitesses(par_heure)})
+    return elements
+
+
+def bilans_a_demander(demandes: list[dict]) -> dict:
+    codes = listes.codes(listes.EXAMENS_A_DEMANDER)
+    deja = {b["examen_code"] for b in demandes}
+    heure = next((b.get("heure_prelevement") for b in demandes if b.get("heure_prelevement")),
+                 config.HEURE_PRELEVEMENT_DEFAUT)
+    return {
+        "examens": [(c, listes.libelle(listes.EXAMENS_A_DEMANDER, c), c in deja) for c in codes],
+        # Enregistrés autrefois, disparus du référentiel : à dire, jamais à taire.
+        "oublies": sorted(deja - set(codes)),
+        "heure": heure,
+    }
+
+
+def heures() -> list[int]:
+    return list(dom.heures_de_la_journee())
+
+
+# -- le formulaire d'ajout -----------------------------------------------------------
+
+def formulaire_ajout(base: Base, voie: str) -> dict:
+    """Ce qu'il faut pour dessiner le formulaire « Ajouter une ligne » d'une
+    voie : ses champs (référentiel des voies) et les listes à proposer."""
+    champs = set(listes.VOIES[voie]["champs"])
+    if voie == "ENTREES":
+        produits = [(listes.libelle(listes.PRODUITS_ENTREES, c), "")
+                    for c in listes.codes(listes.PRODUITS_ENTREES)]
+    else:
+        produits = []
+        for m in medicaments_service.catalogue(base):
+            # « Imipénème · Tienam » : la marque est visible pour qu'on la
+            # trouve en tapant « tie » ; c'est la DCI qui s'enregistre.
+            noms = [n for n in (m.marque, *m.synonymes[:3]) if n]
+            etiquette = " · ".join(noms) + ("  (ajoutée par le service)" if getattr(m, "locale", False) else "")
+            produits.append((m.libelle, etiquette))
+    return {
+        "voie": voie,
+        "titre": listes.VOIES[voie]["titre"],
+        "champs": champs,
+        "produits": produits,
+        "unites": list(listes.UNITES),
+        "rythmes": [(c, listes.libelle(listes.RYTHMES, c)) for c in listes.codes(listes.RYTHMES)],
+        "additifs": [(c, listes.libelle(listes.ADDITIFS_PERFUSION, c))
+                     for c in listes.codes(listes.ADDITIFS_PERFUSION)],
+        "sous_types": [(c, listes.libelle(listes.SOUS_TYPES_ENTREES, c))
+                       for c in listes.codes(listes.SOUS_TYPES_ENTREES)],
+        "avec_indication": voie not in ("SOINS", "KINE"),
+        "avec_duree": voie in ("IV", "PSE"),
+        "mot_unites": "Nombre de comprimés" if voie == "PO" else "Nombre d'ampoules",
+    }
+
+
+def voies() -> list[tuple[str, str]]:
+    return [(c, listes.VOIES[c]["titre"]) for c in listes.ORDRE_VOIES]
+
+
+def apercu_jour(date_debut: str, jour: str) -> str:
+    """« Introduit le 28/11 — la pancarte du 30/11 l'affichera « J3 ». »"""
+    from ....models.dates import format_date_fr
+
+    if date_debut == jour:
+        return ""
+    etiquette = dom.etiquette_jour({"date_debut": date_debut}, jour)
+    return (f"Introduit le {format_date_fr(date_debut)} — la pancarte du "
+            f"{format_date_fr(jour)} l'affichera « {etiquette.texte} ».")
+
+
+def posologie(base: Base, ligne: dict) -> dict:
+    """Le formulaire « changer la dose » d'une ligne, avec son historique."""
+    versions = prescriptions_service.posologies(base, ligne["id"])
+    from ....models.dates import format_date_fr
+
+    return {
+        "ligne": ligne,
+        "libelle": f"{medicaments_service.nom_affiche(base, ligne['produit'])} — "
+                   f"{virgule(dom.dose_affichee(ligne)) or 'sans dose'}",
+        "historique": [
+            f"{format_date_fr(v['date_debut'])} : {virgule(dom.dose_affichee(v)) or '—'}"
+            + (f" ({v['motif_changement']})" if v["motif_changement"] else "")
+            for v in versions
+        ] if len(versions) > 1 else [],
+        "unites": list(listes.UNITES),
+        "rythmes": [(c, listes.libelle(listes.RYTHMES, c)) for c in listes.codes(listes.RYTHMES)],
     }
