@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titre_page %}Lit {{ lit.lit }}{% endblock %}
+{% block contenu %}
+<div class="poste">
+  <div class="identification"><span class="identification-lit">Lit {{ lit.lit }}</span><span class="identification-nom">Libre</span></div>
+  <p class="legende">Aucun patient n'est hospitalisé dans ce lit d'après le logiciel. Si un patient y est installé, son admission reste à faire.</p>
+  {% if peut("dossier_ecrire") %}<p><a class="bouton principal" href="/admission?lit={{ lit.lit }}">Admettre dans ce lit</a></p>{% endif %}
+  <p><a class="bouton discret" href="/">Retour</a></p>
+</div>
+{% endblock %}

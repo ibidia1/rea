@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titre_page %}Écran verrouillé{% endblock %}
+{% block contenu %}
+<section class="carte carte-etroite connexion">
+  <h1>Écran verrouillé</h1>
+  <p>Session de <strong>{{ nom }}</strong>, verrouillée après {{ minutes }} minutes sans geste. Le dossier ne reste pas ouvert au suivant.</p>
+  {% if erreur %}<p class="message alerte" role="alert">{{ erreur }}</p>{% endif %}
+  <form method="post" action="/verrou" class="formulaire">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="code">Code d'accès</label>
+    <input id="code" name="code" type="password" autocomplete="current-password" inputmode="text" autofocus required>
+    <button class="bouton principal" type="submit">Déverrouiller</button>
+  </form>
+  <form method="post" action="/deconnexion" class="formulaire">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="bouton discret" type="submit">Ce n'est pas moi — changer d'utilisateur</button>
+  </form>
+</section>
+{% endblock %}

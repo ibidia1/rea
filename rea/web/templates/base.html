@@ -9,11 +9,14 @@
   <script src="/static/htmx-2.0.4.min.js" defer></script>
   <script src="/static/rea.js" defer></script>
 </head>
-<body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
+<body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'{% if compte and compte.get("pin") %} data-verrou="{{ verrou_secondes }}"{% endif %}>
   <header class="entete">
-    <a class="entete-titre" href="/">Réanimation polyvalente</a>
+    <a class="entete-titre" href="/"><span class="titre-long">Réanimation polyvalente</span><span class="titre-court">Réa</span></a>
     {% if compte %}
     <nav class="entete-menu" aria-label="Menu principal">
+      {% if peut("administrations") %}
+      <a href="/poste" {% if chemin.startswith("/poste") %}aria-current="page"{% endif %}>Mon poste</a>
+      {% endif %}
       {% if peut("dossier_lire") %}
       <a href="/lits" {% if chemin.startswith("/lits") or chemin.startswith("/sejour") %}aria-current="page"{% endif %}>Tableau des lits</a>
       {% endif %}
@@ -27,6 +30,7 @@
     <div class="entete-compte">
       <a class="entete-nom" href="/mon-code" title="Mon code d'accès">{{ compte.nom }}</a>
       <span class="entete-role">{{ libelle_role(compte.role) }}</span>
+      {% if compte.get("pin") %}<a class="bouton discret entete-verrou" href="/verrou" title="Verrouiller l'écran maintenant">Verrouiller</a>{% endif %}
       <form method="post" action="/deconnexion">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <button class="bouton discret" type="submit">Se déconnecter</button>

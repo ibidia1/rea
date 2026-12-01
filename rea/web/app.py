@@ -27,6 +27,7 @@ from .modules.connexion import routes as connexion
 from .modules.evolution import routes as evolution
 from .modules.identite import routes as identite
 from .modules.lits import routes as lits
+from .modules.poste import routes as poste
 from .modules.prescrit import routes as prescrit
 from .modules.recherche import routes as recherche
 from .modules.sortie import routes as sortie
@@ -36,7 +37,7 @@ ICI = Path(__file__).resolve().parent
 
 #: Les modules montés, dans l'ordre. Ajouter un écran = ajouter son module ici.
 MODULES = (connexion, lits, admission, identite, visite, prescrit, actes, bilans, evolution,
-           sortie, recherche, administration)
+           sortie, recherche, administration, poste)
 
 #: Une session dure une garde : douze heures, puis il faut se reconnecter.
 DUREE_SESSION_S = 12 * 3600
@@ -109,13 +110,16 @@ def creer_app(fabrique_base: Callable[[], Base] = obtenir_base,
         compte = session.compte_de_la_session(request)
         if compte is None:
             return RedirectResponse("/connexion", status_code=303)
+        compte = session.avec_essai(request, compte)
+        # L'infirmier arrive sur son poste ; qui prescrit, sur les lits.
+        if session.peut(compte, "administrations") and not session.peut(compte, "dossier_ecrire"):
+            return RedirectResponse("/poste", status_code=303)
         if session.peut(compte, "dossier_lire"):
             return RedirectResponse("/lits", status_code=303)
         return rendre(request, "a_venir.html", {
-            "titre": "Poste infirmier",
-            "texte": "Le poste infirmier arrive avec la phase 2 (surveillance "
-                     "numérique). En attendant, il reste dans l'interface "
-                     "actuelle.",
+            "titre": "Rien à afficher",
+            "texte": "Ce rôle n'ouvre aucun écran. Demander à un administrateur "
+                     "de vérifier son rôle.",
         }, compte=compte)
 
     @app.exception_handler(session.NonConnecte)
@@ -127,6 +131,28 @@ def creer_app(fabrique_base: Callable[[], Base] = obtenir_base,
             reponse.headers["HX-Redirect"] = "/connexion"
             return reponse
         return RedirectResponse("/connexion", status_code=303)
+
+    @app.exception_handler(session.Verrouille)
+    def _verrouille(request: Request, _exc):
+        """L'écran se verrouille : on y revient après le code. Une saisie
+        envoyée pendant le verrou n'est pas enregistrée — on le dit, plutôt
+        que de laisser croire qu'elle l'a été."""
+        if request.method == "GET" and not request.headers.get("hx-request"):
+            suite = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+        else:
+            referent = request.headers.get("referer") or ""
+            hote = f"{request.url.scheme}://{request.url.netloc}"
+            suite = referent[len(hote):] if referent.startswith(hote + "/") else "/"
+            if request.method != "GET" and not request.headers.get("x-rea-battement"):
+                session.annoncer(request, "L'écran s'était verrouillé : la dernière saisie "
+                                 "n'a pas été enregistrée. La refaire.", "alerte")
+        # La première page refusée est celle où l'on revient : les suivantes
+        # (un rechargement, un autre onglet) ne la remplacent pas.
+        request.session.setdefault(session.CLE_SUITE, suite)
+        reponse = RedirectResponse("/verrou", status_code=303)
+        if request.headers.get("hx-request"):
+            reponse.headers["HX-Redirect"] = "/verrou"
+        return reponse
 
     @app.exception_handler(session.CodeProvisoire)
     def _code_provisoire(_request: Request, _exc):

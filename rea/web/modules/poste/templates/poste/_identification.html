@@ -1,0 +1,6 @@
+<div class="identification">
+  <span class="identification-lit">Lit {{ p.lit }}</span>
+  <span class="identification-nom">{{ p.nom }}</span>
+  <span class="legende">{{ p.age }} · J{{ p.j }}</span>
+  {% if p.allergies %}<span class="alerte-texte identification-allergie">Allergie : {{ p.allergies | join(", ") }}</span>{% endif %}
+</div>
