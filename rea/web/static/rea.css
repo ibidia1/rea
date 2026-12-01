@@ -252,3 +252,40 @@ form.vitesse:last-child { border-bottom: none; }
   input, select { font-size: 16px; }
   .onglets-autres { display: none; }
 }
+
+/* ---- Formulaires longs (admission) -------------------------------------------- */
+.colonnes-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+fieldset { border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 8px 12px 12px; margin: 0 0 12px; min-width: 0; }
+fieldset > legend { font-weight: 600; padding: 0 4px; }
+fieldset label { display: block; font-size: .86rem; color: var(--texte-2); margin-top: 8px; }
+fieldset input:not([type=checkbox]):not([type=radio]), fieldset select { width: 100%; }
+label.case { display: flex; align-items: center; gap: 8px; color: var(--texte); }
+label.case input { width: auto; min-height: 0; }
+.radios { display: flex; gap: 16px; }
+.region { display: grid; grid-template-columns: minmax(180px, 1fr) 2fr; gap: 8px; align-items: center; }
+.region label.case { margin-top: 0; }
+.case-protocole { display: flex; gap: 8px; align-items: center; color: var(--texte); margin-top: 8px; }
+.case-protocole input { width: auto; }
+/* Les sections qui dépendent d'un choix : cachées selon ce choix. Sans
+   :has() (navigateur ancien), tout reste affiché — et le serveur ne lit que
+   ce qui correspond au choix fait. */
+.admission:has(#trauma-non:checked) .si-trauma { display: none; }
+.admission:has(#trauma-oui:checked) .si-non-trauma { display: none; }
+.admission:has(#non_identifie:checked) .si-identifie { display: none; }
+@media (max-width: 900px) {
+  .colonnes-2 { grid-template-columns: minmax(0, 1fr); }
+  .region { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- Identité ------------------------------------------------------------------ */
+.trois-blocs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.bloc.grand { padding: 12px 16px; }
+.bloc.grand li { font-size: 1rem; line-height: 1.7; }
+li.attention { color: var(--attention); }
+.actions-dossier { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.actions-dossier .depliant-bloc { flex: 1; margin: 0; }
+li.antecedent { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(160px, 1fr); gap: 8px; align-items: center; }
+li.antecedent form { margin: 0; }
+li.antecedent input { width: 100%; }
+.ajout-antecedent { border-bottom: 1px solid var(--ligne); padding-bottom: 8px; margin-bottom: 8px; }
+@media (max-width: 900px) { .trois-blocs { grid-template-columns: minmax(0, 1fr); } }

@@ -456,6 +456,13 @@ def preciser_antecedent(
     )
 
 
+def antecedent(base: Base, antecedent_id: str) -> dict | None:
+    """Un antécédent, ou None s'il n'existe pas ou a été retiré."""
+    return base.une_ligne(
+        "SELECT * FROM antecedent WHERE id = ? AND supprime = 0", (antecedent_id,)
+    )
+
+
 def supprimer_antecedent(
     base: Base, antecedent_id: str, *, utilisateur_id: str | None = None
 ) -> None:
