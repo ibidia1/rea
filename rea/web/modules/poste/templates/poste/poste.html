@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titre_page %}Mon poste{% endblock %}
+{% block contenu %}
+<div class="poste">
+<h1>Mon poste</h1>
+{% include "poste/_postes.html" %}
+
+{% if not malades %}
+<p class="message info">Choisir ses malades en prenant le poste : c'est ce choix qui dit au surveillant qui appeler pour ce lit.</p>
+<ul class="liste-poste">
+{% for s in a_prendre %}<li class="malade-a-prendre"><span><strong>Lit {{ s.lit }}</strong> · {{ s.nom }}</span>
+  <form method="post" action="/poste/malades"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="sejour_id" value="{{ s.sejour_id }}"><input type="hidden" name="vacation" value="{{ poste.vacation }}"><input type="hidden" name="jour" value="{{ poste.jour }}">
+    <input type="hidden" name="retour" value="{{ retour }}">
+    <button class="bouton principal" type="submit" name="action" value="prendre">Prendre</button></form></li>
+{% else %}<li class="legende">Aucun patient hospitalisé.</li>{% endfor %}
+</ul>
+{% else %}
+
+{% if not poste.precedent %}
+<h2>À faire d'ici {{ horizon }} h <span class="legende">· les retards en tête</span></h2>
+{% if a_faire %}
+<ul class="taches">{% for e in a_faire %}{% set avec_patient = True %}{% include "poste/_element.html" %}{% endfor %}</ul>
+{% else %}<p class="message ok">Rien à faire d'ici {{ horizon }} h pour vos malades.</p>{% endif %}
+{% endif %}
+
+<h2>Mes malades <span class="legende">· triés par prochaine tâche</span></h2>
+<ul class="malades">
+{% for m in malades %}
+<li class="malade{% if m.resume.retards %} en-retard{% endif %}">
+  <a href="/poste/sejour/{{ m.sejour_id }}{% if poste.precedent %}?vacation={{ poste.vacation }}&jour={{ poste.jour }}{% endif %}">
+    {% set p = m %}{% include "poste/_identification.html" %}
+    <span class="malade-resume">
+      {{ m.resume.a_donner }} à donner · {{ m.resume.a_prelever }} à prélever
+      {% if m.resume.a_verifier %} · {{ m.resume.a_verifier }} débit(s) à vérifier{% endif %}
+      {% if m.resume.retards %} · <span class="alerte-texte">{{ m.resume.retards }} en retard</span>{% endif %}
+      {% if not m.resume.a_donner and not m.resume.a_prelever and not m.resume.a_verifier %} · tout est noté{% endif %}
+    </span>
+  </a>
+</li>
+{% endfor %}
+</ul>
+<p><a class="bouton discret" href="/poste/malades{% if poste.precedent %}?vacation={{ poste.vacation }}&jour={{ poste.jour }}{% endif %}">Prendre ou rendre un malade</a></p>
+{% endif %}
+</div>
+{% endblock %}

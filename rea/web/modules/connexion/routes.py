@@ -16,7 +16,7 @@ reprises une à une :
 from __future__ import annotations
 
 from fastapi import APIRouter, Form, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 
 from .... import config
 from ....services import utilisateurs as utilisateurs_service
@@ -248,6 +248,57 @@ def remplacer_code(request: Request, code: str = Form(""), confirmation: str = F
     utilisateurs_service.definir_code(session.base(request), compte["id"], code,
                                       utilisateur_id=compte["id"])
     return RedirectResponse("/", status_code=303)
+
+
+@routeur.get("/verrou")
+def verrou(request: Request):
+    compte = session.compte_de_la_session(request)
+    if compte is None:
+        return RedirectResponse("/connexion", status_code=303)
+    if not compte.get("pin"):
+        # Rien à redemander : un compte sans code ne se verrouille pas.
+        return RedirectResponse("/", status_code=303)
+    # Ouvrir cette page verrouille : c'est le bouton « Verrouiller » de
+    # l'en-tête, et la destination du script quand l'écran reste sans geste.
+    if not request.session.get(session.CLE_VERROU):
+        request.session[session.CLE_VERROU] = True
+        referent = request.headers.get("referer") or ""
+        hote = f"{request.url.scheme}://{request.url.netloc}"
+        if referent.startswith(hote + "/") and session.CLE_SUITE not in request.session:
+            request.session[session.CLE_SUITE] = referent[len(hote):]
+    return _page_verrou(request, compte)
+
+
+def _page_verrou(request: Request, compte: dict, erreur: str | None = None, statut: int = 200):
+    # `compte={}` : l'écran verrouillé ne montre ni menu ni dossier, seulement
+    # à qui appartient la session.
+    return rendre(request, "connexion/verrou.html", {
+        "nom": compte["nom"], "erreur": erreur,
+        "minutes": session.VERROU_SECONDES // 60}, statut=statut, compte={})
+
+
+@routeur.post("/verrou", dependencies=[session.Protege])
+def deverrouiller(request: Request, code: str = Form("")):
+    compte = session.compte_de_la_session(request)
+    if compte is None:
+        return RedirectResponse("/connexion", status_code=303)
+    reste = utilisateurs_service.blocage_restant(compte["nom"])
+    if reste:
+        return _page_verrou(request, compte, f"Trop d'essais ratés. Réessayer dans {reste} "
+                            "minute(s), ou changer d'utilisateur.", 429)
+    if not utilisateurs_service.code_correct(code, compte["pin"]):
+        utilisateurs_service.noter_echec(compte["nom"])
+        return _page_verrou(request, compte, "Code d'accès incorrect.", 400)
+    utilisateurs_service.oublier_echecs(compte["nom"])
+    return RedirectResponse(session.deverrouiller(request), status_code=303)
+
+
+@routeur.post("/activite", dependencies=[session.Protege])
+def activite(compte: session.Connecte):
+    """Un geste à l'écran (frappe, toucher) sans requête : la page le signale
+    au plus une fois par minute, pour qu'un long formulaire en cours de
+    saisie ne se verrouille pas sous les doigts de celui qui le remplit."""
+    return Response(status_code=204)
 
 
 @routeur.post("/deconnexion", dependencies=[session.Protege])

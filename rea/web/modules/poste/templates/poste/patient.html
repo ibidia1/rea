@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titre_page %}Lit {{ patient.lit }} — poste{% endblock %}
+{% block contenu %}
+<div class="poste">
+<p><a class="lien-discret" href="/poste{% if poste.precedent %}?vacation={{ poste.vacation }}&jour={{ poste.jour }}{% endif %}">← Mon poste</a></p>
+{% set p = patient %}{% include "poste/_identification.html" %}
+{% include "poste/_postes.html" %}
+{% if not est_a_moi %}
+<form method="post" action="/poste/malades" class="message info en-ligne"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="sejour_id" value="{{ patient.sejour_id }}"><input type="hidden" name="vacation" value="{{ poste.vacation }}"><input type="hidden" name="jour" value="{{ poste.jour }}">
+  <input type="hidden" name="retour" value="{{ retour }}">
+  Ce patient n'est pas dans vos malades de ce poste. <button class="bouton" type="submit" name="action" value="prendre">Le prendre</button></form>
+{% endif %}
+<nav class="choix-voie onglets-poste" aria-label="Vue">
+  <a class="bouton {{ 'actif' if vue == 'donner' else 'discret' }}" href="?vue=donner{% if poste.precedent %}&vacation={{ poste.vacation }}&jour={{ poste.jour }}{% endif %}">À donner ({{ resume.a_donner }})</a>
+  <a class="bouton {{ 'actif' if vue == 'prelever' else 'discret' }}" href="?vue=prelever{% if poste.precedent %}&vacation={{ poste.vacation }}&jour={{ poste.jour }}{% endif %}">À prélever ({{ resume.a_prelever }})</a>
+</nav>
+{% if not groupes %}
+<p class="message info">{{ "Rien à donner sur cette vacation." if vue == "donner" else "Rien à prélever sur cette vacation. Les examens se demandent dans le Prescrit, avec leur heure." }}</p>
+{% endif %}
+{% for g in groupes %}
+<h2 class="heure-poste">{{ g.quand }}</h2>
+<ul class="taches">{% for e in g.elements %}{% set avec_patient = False %}{% include "poste/_element.html" %}{% endfor %}</ul>
+{% endfor %}
+{% if vue == "donner" and t.si_besoin %}
+<details class="depliant"><summary>Si besoin ({{ t.si_besoin | length }})</summary>
+  <ul class="liste-simple">{% for s in t.si_besoin %}<li><strong>{{ s.texte }}</strong> — {{ s.condition }}</li>{% endfor %}</ul></details>
+{% endif %}
+</div>
+{% endblock %}

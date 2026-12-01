@@ -1,0 +1,50 @@
+{# Une prise ou un prélèvement : un geste, un état écrit en toutes lettres. #}
+  {% set champs %}
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="genre" value="{{ e.genre }}">
+    <input type="hidden" name="cle" value="{{ e.ligne_id if e.genre == 'prise' else e.examen_code }}">
+    <input type="hidden" name="heure" value="{{ e.heure }}">
+    <input type="hidden" name="vacation" value="{{ poste.vacation }}">
+    <input type="hidden" name="jour" value="{{ poste.jour }}">
+    <input type="hidden" name="retour" value="{{ retour }}">
+    <input type="hidden" name="avec_patient" value="{{ '1' if avec_patient and e.get('montrer_patient', True) else '' }}">
+  {% endset %}
+  {% set cible %}hx-post="/poste/sejour/{{ e.sejour_id }}/noter" hx-target="closest li" hx-swap="outerHTML" hx-disabled-elt="find button"{% endset %}
+<li class="tache {{ e.etat }}{% if e.fait %} fait{% elif e.non_fait %} non-fait{% endif %}" id="{{ e.id }}">
+  <div class="tache-texte">
+    {% if avec_patient and e.get("montrer_patient", True) %}<a class="tache-patient" href="/poste/sejour/{{ e.sejour_id }}">Lit {{ e.patient.lit }} · {{ e.patient.nom }}</a>{% if e.patient.allergies %} <span class="alerte-texte">Allergie : {{ e.patient.allergies | join(", ") }}</span>{% endif %}<br>{% endif %}
+    <strong>{{ e.texte }}</strong>{% if e.voie %} <span class="legende">{{ e.voie }}</span>{% endif %}
+    <div class="tache-etat">
+      {% if e.note %}{{ e.detail }}
+      {% elif e.etat == "retard" %}<span class="alerte-texte">En retard — prévu {{ e.quand }}</span>
+      {% elif e.etat == "maintenant" %}À faire — prévu {{ e.quand }}
+      {% elif e.etat == "a_verifier" %}Débit à vérifier
+      {% else %}Prévu {{ e.quand }}{% endif %}
+    </div>
+    {% if erreur is defined and erreur %}<p class="message alerte" role="alert">{{ erreur }}</p>{% endif %}
+    {% if not e.note %}
+    <details class="pas-fait">
+      <summary>{{ "Pas donné…" if e.genre == "prise" else "Pas prélevé…" }}</summary>
+      <form method="post" action="/poste/sejour/{{ e.sejour_id }}/noter" class="formulaire" {{ cible }}>{{ champs }}
+        <label for="m-{{ e.id }}">Pourquoi ?</label>
+        <select id="m-{{ e.id }}" name="motif_code" required>
+          <option value="" selected disabled>Choisir un motif</option>
+          {% for c, l in motifs[e.genre] %}<option value="{{ c }}">{{ l }}</option>{% endfor %}
+        </select>
+        <label for="p-{{ e.id }}">Précision (facultatif)</label>
+        <input id="p-{{ e.id }}" name="motif" placeholder="{{ 'ex. voie jugulaire obstruée depuis 14 h' if e.genre == 'prise' else 'ex. patient au scanner de 7 h 30 à 9 h' }}">
+        <button class="bouton" type="submit" name="action" value="non_fait">Enregistrer « {{ "non donné" if e.genre == "prise" else "non prélevé" }} »</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+  <div class="tache-gestes">
+  {% if e.note %}
+    <form method="post" action="/poste/sejour/{{ e.sejour_id }}/noter" {{ cible }}>{{ champs }}
+      <button class="bouton discret" type="submit" name="action" value="annuler">Annuler</button></form>
+  {% else %}
+    <form method="post" action="/poste/sejour/{{ e.sejour_id }}/noter" {{ cible }}>{{ champs }}
+      <button class="bouton principal geste" type="submit" name="action" value="fait">{{ "Vérifié" if e.continu else ("Donné" if e.genre == "prise" else "Prélevé") }}</button></form>
+  {% endif %}
+  </div>
+</li>

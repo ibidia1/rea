@@ -65,7 +65,8 @@ def _environnement() -> Environment:
     )
     env.filters.update(nombre=nombre, date_fr=date_fr, heure=heure)
     env.globals.update(version=config.VERSION, nb_lits=config.NB_LITS,
-                       libelle_role=dom_droits.libelle)
+                       libelle_role=dom_droits.libelle,
+                       verrou_secondes=session.VERROU_SECONDES)
     return env
 
 

@@ -1,0 +1,5 @@
+<p class="poste-titre"><strong>{{ poste.titre }}</strong>
+  {% if poste.precedent %}<span class="pastille attention">Vacation précédente — rattrapage</span>
+  <a class="lien-discret" href="{{ chemin }}">Revenir au poste en cours</a>
+  {% else %}<a class="lien-discret" href="{{ chemin }}?vacation={{ postes[1].vacation }}&jour={{ postes[1].jour }}">Rattraper la vacation précédente ({{ postes[1].titre }})</a>{% endif %}
+</p>

@@ -97,11 +97,23 @@ propre à SQLite.
 4. Visite, recherche, administration et comptes ; tableau de bord du
    service (synoptique, traitements à revoir, dispositifs anciens). *Fait.*
 
-**Phase 2 — la surveillance numérique** : poste infirmier sur téléphone,
-administrations, surveillance horaire, bilan hydrique, écran du surveillant ;
-PostgreSQL si besoin. Puis **retrait de Streamlit** : tant que la phase 2
-n'est pas faite, le poste infirmier et l'écran du surveillant n'existent que
-dans l'ancienne interface.
+**Phase 2 — la surveillance numérique**, avec ce que NéoParcours a appris
+(Dossier de construction, §12 et §13) :
+
+1. Poste infirmier sur téléphone : mes malades triés par prochaine tâche,
+   « À faire » sur trois heures avec les retards en tête, prises et
+   prélèvements notés par des gestes qui nomment l'état voulu (un double
+   appui ne défait rien), non-donné avec motif, rattrapage de la vacation
+   précédente, page du lit (`/lit/N`), verrouillage après dix minutes sans
+   geste. *Fait.*
+2. Surveillance horaire et bilan hydrique : norme et tendance à côté de
+   chaque valeur, alertes hors norme acquittées avec la conduite tenue.
+3. Écran du surveillant ; écrans rafraîchis toutes les 20 s quand ils sont
+   visibles ; saisies gardées dans le téléphone quand le Wi-Fi coupe, sans
+   double compte ; étiquettes QR des lits ; PostgreSQL si besoin.
+
+Puis **retrait de Streamlit** : d'ici là, la surveillance horaire et l'écran
+du surveillant n'existent que dans l'ancienne interface.
 
 Pendant la transition, les deux interfaces tournent sur la même base :
 l'ancienne sur le port 8501, la nouvelle sur le 8502

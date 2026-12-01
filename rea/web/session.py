@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hmac
 import secrets
+import time
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -23,6 +24,15 @@ CLE_UTILISATEUR = "uid"
 CLE_JETON = "csrf"
 CLE_MESSAGES = "messages"
 CLE_ESSAI = "role_essai"
+CLE_ACTIVITE = "vu"
+CLE_VERROU = "verrou"
+CLE_SUITE = "suite"
+
+#: Sans geste pendant dix minutes, l'écran se verrouille et redemande le
+#: code (Dossier NéoParcours §13.3). Un téléphone posé sur un chariot, un PC
+#: laissé ouvert au poste de soins : le dossier ne reste pas offert au
+#: suivant. La session, elle, dure toujours la garde (douze heures).
+VERROU_SECONDES = 10 * 60
 
 
 class NonConnecte(Exception):
@@ -40,6 +50,10 @@ class Interdit(Exception):
     def __init__(self, droit: str):
         super().__init__(droit)
         self.droit = droit
+
+
+class Verrouille(Exception):
+    """Trop longtemps sans geste : le code est redemandé, la session reste."""
 
 
 class JetonInvalide(Exception):
@@ -74,6 +88,7 @@ def ouvrir_session(request: Request, compte: dict) -> None:
     request.session.clear()
     request.session[CLE_UTILISATEUR] = compte["id"]
     request.session[CLE_JETON] = secrets.token_urlsafe(32)
+    request.session[CLE_ACTIVITE] = int(_maintenant())
 
 
 def fermer_session(request: Request) -> None:
@@ -86,7 +101,40 @@ def connecte(request: Request) -> dict:
         raise NonConnecte()
     if compte.get("code_provisoire"):
         raise CodeProvisoire()
+    surveiller_inactivite(request, compte)
     return avec_essai(request, compte)
+
+
+def _maintenant() -> float:
+    return time.time()
+
+
+def surveiller_inactivite(request: Request, compte: dict) -> None:
+    """Verrouille la session restée sans geste plus de `VERROU_SECONDES`.
+
+    Un compte sans code n'a rien à redemander : il n'est pas verrouillé (son
+    nom se choisit déjà dans une liste). Les rafraîchissements automatiques
+    d'un écran (`X-Rea-Battement`) ne comptent pas comme un geste — sinon un
+    écran qui se met à jour tout seul ne se verrouillerait jamais."""
+    maintenant = _maintenant()
+    if not compte.get("pin"):
+        request.session[CLE_ACTIVITE] = int(maintenant)
+        return
+    dernier = request.session.get(CLE_ACTIVITE)
+    if request.session.get(CLE_VERROU) or (
+            dernier is not None and maintenant - dernier > VERROU_SECONDES):
+        request.session[CLE_VERROU] = True
+        raise Verrouille()
+    if not request.headers.get("x-rea-battement"):
+        request.session[CLE_ACTIVITE] = int(maintenant)
+
+
+def deverrouiller(request: Request) -> str:
+    """Lève le verrou ; rend la page où revenir."""
+    request.session.pop(CLE_VERROU, None)
+    request.session[CLE_ACTIVITE] = int(_maintenant())
+    suite = request.session.pop(CLE_SUITE, None) or "/"
+    return suite if suite.startswith("/") and not suite.startswith("//") else "/"
 
 
 def avec_essai(request: Request, compte: dict) -> dict:

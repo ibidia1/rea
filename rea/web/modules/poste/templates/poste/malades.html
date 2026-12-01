@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titre_page %}Mes malades{% endblock %}
+{% block contenu %}
+<div class="poste">
+<h1>Mes malades</h1>
+<p class="poste-titre"><strong>{{ poste.titre }}</strong></p>
+<p class="legende">À choisir en prenant le poste : c'est ce choix qui permet au surveillant de savoir qui appeler pour ce lit.</p>
+<ul class="liste-poste">
+{% for s in a_prendre %}<li class="malade-a-prendre"><span><strong>Lit {{ s.lit }}</strong> · {{ s.nom }}{% if s.affectation_id %} <span class="pastille ok">à moi</span>{% endif %}</span>
+  <form method="post" action="/poste/malades"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="sejour_id" value="{{ s.sejour_id }}"><input type="hidden" name="vacation" value="{{ poste.vacation }}"><input type="hidden" name="jour" value="{{ poste.jour }}">
+    <input type="hidden" name="retour" value="{{ retour }}">
+    {% if s.affectation_id %}<button class="bouton discret" type="submit" name="action" value="rendre">Rendre</button>
+    {% else %}<button class="bouton principal" type="submit" name="action" value="prendre">Prendre</button>{% endif %}</form></li>
+{% else %}<li class="legende">Aucun patient hospitalisé.</li>{% endfor %}
+</ul>
+<p><a class="bouton" href="/poste{% if poste.precedent %}?vacation={{ poste.vacation }}&jour={{ poste.jour }}{% endif %}">Retour à mon poste</a></p>
+</div>
+{% endblock %}
