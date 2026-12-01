@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titre_page %}Administration{% endblock %}
+{% block contenu %}
+<h1>Administration</h1>
+<p class="legende">Base : <code>{{ chemin_base }}</code> · sauvegardes : <code>{{ dossier_sauvegardes }}</code> · une sauvegarde automatique toutes les {{ intervalle }} min</p>
+<nav class="choix-voie" aria-label="Section">
+  {% for code, libelle in sections %}<a class="bouton {{ 'actif' if code == section else 'discret' }}" href="/administration/{{ code }}" {% if code == section %}aria-current="page"{% endif %}>{{ libelle }}</a>{% endfor %}
+</nav>
+{% block section %}{% endblock %}
+{% endblock %}

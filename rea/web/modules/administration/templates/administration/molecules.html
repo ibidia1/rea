@@ -1,0 +1,26 @@
+{% extends "administration/_cadre.html" %}
+{% block section %}
+<p class="legende">Les molécules livrées avec le logiciel sont dans <code>referentiels/medicaments.json</code>. Celles du service y entrent <strong>en les prescrivant</strong> : la première fois qu'un nom absent de la liste est écrit à la main. D'où les fautes de frappe à corriger ici — chacune deviendrait sinon une molécule distincte, qui ne se compterait jamais avec les autres.</p>
+<form method="get" action="/administration/molecules" class="grille-champs">
+  <div><label for="q">Chercher une molécule</label><input id="q" name="q" value="{{ q }}" placeholder="nom, marque ou famille — ex. « tie »"></div>
+  <div><button class="bouton" type="submit">Chercher</button></div>
+</form>
+{% if q %}
+{% if not trouvees %}<p class="message info">Aucune molécule ne correspond.</p>{% endif %}
+<ul class="liste-simple">{% for m in trouvees %}<li><strong>{{ m.libelle }}</strong>{% for s in m.synonymes %} · {{ s }}{% endfor %}
+  <span class="legende">— {{ m.unite or "sans unité" }} · {{ "ajoutée par le service" if m.locale else "livrée avec le logiciel" }}</span></li>{% endfor %}</ul>
+{% endif %}
+<h2>Molécules du service ({{ locales|length }})</h2>
+{% if not locales %}<p class="legende">Aucune pour l'instant : tout ce qui a été prescrit figurait déjà dans le catalogue livré.</p>
+{% else %}
+{% for m in locales %}
+<form method="post" action="/administration/molecules/{{ m.id }}" class="ligne-admin"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <div><label class="invisible" for="mol-{{ m.id }}">Nom</label><input id="mol-{{ m.id }}" name="libelle" value="{{ m.libelle }}"></div>
+  <div><label class="invisible" for="unite-{{ m.id }}">Unité</label><input id="unite-{{ m.id }}" name="unite" value="{{ m.unite or '' }}" placeholder="unité"></div>
+  <div class="en-ligne"><button class="bouton" type="submit" name="action" value="corriger">Corriger</button>
+    <button class="bouton discret" type="submit" name="action" value="retirer">Retirer</button></div>
+</form>
+{% endfor %}
+<p class="legende">« Retirer » ne retire que du catalogue, et « Corriger » ne réécrit que le catalogue : les prescriptions déjà écrites gardent le nom tel qu'il a été écrit ce jour-là.</p>
+{% endif %}
+{% endblock %}

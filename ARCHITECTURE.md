@@ -86,20 +86,22 @@ propre à SQLite.
 
 ## Phases
 
-**Phase 1 — le médecin et la pancarte imprimée** (en cours)
+**Phase 1 — le médecin et la pancarte imprimée** (faite)
 
 1. Fondations : connexion, tableau des lits, pancarte en lecture,
    préparation, validation et impression. *Fait.*
-2. Prescrire : ajouter, modifier, arrêter une ligne ; protocoles ;
-   ordonnances types.
+2. Prescrire : ajouter, modifier, arrêter une ligne ; protocoles proposés
+   à l'admission et dans l'évolution. *Fait.*
 3. Le dossier : admission, identité et antécédents, dispositifs et actes,
-   bilans et explorations, avis, transfusions, évolution, sortie.
-4. Visite, recherche, administration et comptes.
-5. Retrait de Streamlit.
+   bilans et explorations, avis, transfusions, évolution, sortie. *Fait.*
+4. Visite, recherche, administration et comptes ; tableau de bord du
+   service (synoptique, traitements à revoir, dispositifs anciens). *Fait.*
 
 **Phase 2 — la surveillance numérique** : poste infirmier sur téléphone,
 administrations, surveillance horaire, bilan hydrique, écran du surveillant ;
-PostgreSQL si besoin.
+PostgreSQL si besoin. Puis **retrait de Streamlit** : tant que la phase 2
+n'est pas faite, le poste infirmier et l'écran du surveillant n'existent que
+dans l'ancienne interface.
 
 Pendant la transition, les deux interfaces tournent sur la même base :
 l'ancienne sur le port 8501, la nouvelle sur le 8502

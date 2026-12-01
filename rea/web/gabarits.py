@@ -76,7 +76,10 @@ def rendre(request: Request, nom: str, contexte: dict | None = None, *,
            statut: int = 200, compte: dict | None = None):
     """Rend un gabarit avec ce que toutes les pages utilisent : le compte, ses
     droits, le jeton du formulaire, le mode démonstration."""
-    compte = compte if compte is not None else session.compte_de_la_session(request)
+    if compte is None:
+        compte = session.compte_de_la_session(request)
+        if compte:
+            compte = session.avec_essai(request, compte)
     valeurs = {
         "compte": compte,
         "peut": lambda droit: session.peut(compte, droit),

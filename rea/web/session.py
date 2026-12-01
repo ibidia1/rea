@@ -22,6 +22,7 @@ from ..services import utilisateurs as utilisateurs_service
 CLE_UTILISATEUR = "uid"
 CLE_JETON = "csrf"
 CLE_MESSAGES = "messages"
+CLE_ESSAI = "role_essai"
 
 
 class NonConnecte(Exception):
@@ -85,7 +86,30 @@ def connecte(request: Request) -> dict:
         raise NonConnecte()
     if compte.get("code_provisoire"):
         raise CodeProvisoire()
-    return compte
+    return avec_essai(request, compte)
+
+
+def avec_essai(request: Request, compte: dict) -> dict:
+    """Un administrateur peut voir l'application **comme** un autre rôle.
+
+    L'essai ne fait que **retirer** des droits — seul un administrateur
+    l'ouvre, et il les a tous — et ne change **jamais** l'identité qui signe :
+    une observation signée du nom d'un infirmier qui ne l'a pas écrite serait
+    un faux dans un dossier médical. `id` reste celui de l'administrateur."""
+    essai = request.session.get(CLE_ESSAI)
+    if not essai:
+        return compte
+    if not dom_droits.peut(compte.get("role"), "comptes") or essai not in dom_droits.roles():
+        request.session.pop(CLE_ESSAI, None)
+        return compte
+    return {**compte, "role": essai, "role_reel": compte["role"]}
+
+
+def commencer_essai(request: Request, role: str | None) -> None:
+    if role:
+        request.session[CLE_ESSAI] = role
+    else:
+        request.session.pop(CLE_ESSAI, None)
 
 
 Connecte = Annotated[dict, Depends(connecte)]

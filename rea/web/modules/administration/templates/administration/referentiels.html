@@ -1,0 +1,12 @@
+{% extends "administration/_cadre.html" %}
+{% block section %}
+<p class="legende">Les listes codées sont des fichiers, pas du code : les modifier ne demande pas de reprogrammer le logiciel. Dossier : <code>{{ dossier }}</code>. Après modification d'un fichier, redémarrer l'application.</p>
+{% if not inventaire %}<p class="message alerte">Aucun référentiel trouvé — l'installation est incomplète.</p>
+{% else %}
+{% if versions|length > 1 %}<p class="message attention">Plusieurs versions cohabitent : {{ versions | join(", ") }}. C'est permis, mais il faut le savoir avant de comparer deux extractions.</p>{% endif %}
+<table class="tableau large">
+  <thead><tr><th>Référentiel</th><th>Valeurs</th><th>Version</th></tr></thead>
+  <tbody>{% for l in inventaire %}<tr><th scope="row">{{ l.libelle }}<br><span class="legende">{{ l.nom }}.json</span></th><td>{{ l.nb_valeurs }}</td><td>{{ l.version }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+{% endblock %}

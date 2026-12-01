@@ -1,0 +1,12 @@
+{% extends "administration/_cadre.html" %}
+{% block section %}
+<p class="legende">Pour vérifier ce que chaque métier voit à son écran, sans créer de compte d'essai ni demander son code à personne. <strong>L'identité qui signe ne change pas</strong> : ce que vous écrivez pendant l'essai reste signé de votre nom. Un bandeau le rappelle en haut de chaque écran tant que l'essai dure.</p>
+<form method="post" action="/administration/essai" class="formulaire"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <fieldset><legend>Voir l'application comme</legend><div class="radios">
+    {% for r in essayables %}<label><input type="radio" name="role" value="{{ r.code }}" required> {{ r.libelle }}</label>{% endfor %}</div></fieldset>
+  <button class="bouton principal" type="submit">Commencer l'essai</button>
+</form>
+<h2>Ce que chaque rôle peut faire</h2>
+<table class="tableau large"><tbody>{% for r in roles %}<tr><th scope="row">{{ r.libelle }}</th><td class="note">{{ r.peut }}</td></tr>{% endfor %}</tbody></table>
+<p class="legende">Cette table est dans <code>referentiels/roles.json</code> : déplacer un droit d'un rôle à l'autre est une décision de service, pas une modification de programme.</p>
+{% endblock %}

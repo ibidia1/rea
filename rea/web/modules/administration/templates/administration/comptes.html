@@ -1,0 +1,77 @@
+{% extends "administration/_cadre.html" %}
+{% block section %}
+{% if nb_sans_code %}
+<p class="message attention"><strong>{{ nb_sans_code }} compte(s) sans code d'accès.</strong> Leur nom peut être choisi par n'importe qui à l'ouverture : leur rôle organise l'écran, il ne protège pas le dossier. Poser un code ci-dessous ferme cette porte, compte par compte.</p>
+{% endif %}
+
+{% if demandes %}
+<section class="bloc">
+  <h2 class="bloc-titre">{{ demandes|length }} demande(s) de code oublié</h2>
+  <p class="legende">Tant qu'elles ne sont pas traitées, ces personnes ne peuvent pas entrer. C'est vous qui savez si la personne devant vous est bien celle du compte.</p>
+  {% for d in demandes %}
+  <div class="ligne-admin">
+    <div><strong>{{ d.nom }}</strong> — {{ d.role_libelle }}<br><span class="legende">demandé le {{ d.le }}</span></div>
+    {% if a_confirmer == d.id %}
+    <div class="confirmation">
+      <p class="message alerte"><strong>Remettre à zéro le code de « {{ d.nom }} » ?</strong> Son code deviendra <code>{{ code_initial }}</code>, à lui dire de vive voix. Ce code est écrit dans le logiciel : il ne protège rien, et le compte réclamera un vrai code dès la première entrée. Le blocage des essais ratés sera levé.</p>
+      <form method="post" action="/administration/demandes/{{ d.id }}/remettre" class="en-ligne"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="bouton principal" type="submit">Oui, remettre le code à zéro</button>
+        <a class="bouton discret" href="/administration/comptes">Annuler</a></form>
+    </div>
+    {% else %}
+    <div class="ligne-admin-actions">
+      <a class="bouton principal" href="/administration/comptes?confirmer={{ d.id }}">Remettre à zéro</a>
+      <form method="post" action="/administration/demandes/{{ d.id }}/ignorer" class="en-ligne"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="bouton discret" type="submit">Ignorer</button></form>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<details class="bloc depliant-bloc" {% if erreur or not comptes %}open{% endif %}>
+  <summary>Créer un compte</summary>
+  {% if erreur %}<p class="message alerte" role="alert">{{ erreur }}</p>{% endif %}
+  <form method="post" action="/administration/comptes" class="grille-champs">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div><label for="nom">Nom</label><input id="nom" name="nom" value="{{ v.nom }}" placeholder="ex. Dr Ben Salah" required></div>
+    <div><label for="role">Rôle</label><select id="role" name="role">
+      {% for r in roles %}<option value="{{ r.code }}" {% if r.code == v.role %}selected{% endif %}>{{ r.libelle }}</option>{% endfor %}</select></div>
+    <div><label for="code">Code d'accès</label><input id="code" name="code" type="password" autocomplete="new-password" placeholder="6 caractères au moins"></div>
+    <div><label for="telephone">Téléphone</label><input id="telephone" name="telephone" value="{{ v.telephone }}" placeholder="ex. 55 123 456" inputmode="tel">
+      <p class="aide">Affiché au médecin dans le Prescrit, pour appeler directement la personne qui s'occupe du patient.</p></div>
+    <label class="pleine-largeur case"><input type="checkbox" name="provisoire" value="1" {% if v.provisoire %}checked{% endif %}> Code provisoire — la personne en choisira un à sa première entrée</label>
+    <p class="aide pleine-largeur">À laisser coché : le code tapé ici, vous le lui direz. Le sien, personne d'autre ne le connaîtra.</p>
+    <div><button class="bouton principal" type="submit">Créer le compte</button></div>
+  </form>
+  <details class="depliant"><summary>Ce que chaque rôle peut faire</summary>
+    <ul class="liste-simple">{% for r in roles %}<li><strong>{{ r.libelle }}</strong> : {{ r.peut }}.</li>{% endfor %}</ul></details>
+</details>
+
+<h2>Comptes du service</h2>
+{% for c in comptes %}
+<div class="ligne-admin {{ '' if c.actif else 'inactif' }}">
+  <div><strong>{{ c.nom }}</strong><br>
+    <span class="legende">{{ "actif" if c.actif else "désactivé" }} · <span class="{{ c.sens_code }}">{{ c.etat_code }}</span> · {{ c.telephone or "pas de numéro" }}</span></div>
+  <form method="post" action="/administration/comptes/{{ c.id }}/role" class="en-ligne"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="invisible" for="role-{{ c.id }}">Rôle de {{ c.nom }}</label>
+    <select id="role-{{ c.id }}" name="role">{% for r in roles %}<option value="{{ r.code }}" {% if r.code == c.role %}selected{% endif %}>{{ r.libelle }}</option>{% endfor %}</select>
+    <button class="bouton discret" type="submit">Changer</button></form>
+  <details class="depliant"><summary>Code et téléphone</summary>
+    <form method="post" action="/administration/comptes/{{ c.id }}/code" class="formulaire"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <label for="code-{{ c.id }}">Nouveau code</label><input id="code-{{ c.id }}" name="code" type="password" autocomplete="new-password">
+      <label class="case"><input type="checkbox" name="provisoire" value="1" checked> Provisoire — à changer à la prochaine entrée</label>
+      <div class="en-ligne"><button class="bouton" type="submit" name="action" value="poser">Enregistrer le code</button>
+        {% if c.pin %}<button class="bouton discret" type="submit" name="action" value="retirer">Retirer le code</button>{% endif %}</div>
+    </form>
+    <form method="post" action="/administration/comptes/{{ c.id }}/telephone" class="formulaire"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <label for="tel-{{ c.id }}">Téléphone</label><input id="tel-{{ c.id }}" name="telephone" value="{{ c.telephone or '' }}" inputmode="tel">
+      <button class="bouton" type="submit">Enregistrer le numéro</button></form>
+  </details>
+  <form method="post" action="/administration/comptes/{{ c.id }}/{{ 'desactiver' if c.actif else 'reactiver' }}" class="en-ligne"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="bouton discret" type="submit">{{ "Désactiver" if c.actif else "Réactiver" }}</button></form>
+</div>
+{% endfor %}
+<p class="legende"><strong>Pourquoi désactiver et non supprimer :</strong> un compte effacé rendrait anonymes toutes les prescriptions qu'il a signées, et le journal d'audit n'aurait plus de sens. Un compte désactivé ne peut plus entrer ; ce qu'il a écrit garde son nom.</p>
+{% endblock %}

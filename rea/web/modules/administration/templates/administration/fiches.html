@@ -1,0 +1,17 @@
+{% extends "administration/_cadre.html" %}
+{% block section %}
+<p class="legende">Chaque impression est conservée telle quelle : on revoit exactement ce qui est sorti sur papier ce jour-là, même si le dossier a changé depuis.</p>
+{% if not dates %}<p class="message info">Aucune fiche n'a encore été imprimée.</p>
+{% else %}
+<form method="get" action="/administration/fiches" class="grille-champs">
+  <div><label for="jour">Jour</label><select id="jour" name="jour">
+    {% for d in dates %}<option value="{{ d }}" {% if d == jour %}selected{% endif %}>{{ d | date_fr }}</option>{% endfor %}</select></div>
+  <div><button class="bouton" type="submit">Afficher</button></div>
+</form>
+{% if not fiches %}<p class="legende">Aucune fiche imprimée ce jour-là.</p>{% endif %}
+<ul class="liste-simple">
+{% for fiche in fiches %}<li><a href="/impression/{{ fiche.id }}">Lit {{ fiche.lit_admission }} — {{ fiche.nom_affichage }} (v{{ fiche.version }})</a>
+  <span class="legende">imprimée à {{ fiche.imprime_le[11:16] }}{% if fiche.get("imprime_par_nom") %} par {{ fiche.imprime_par_nom }}{% endif %}</span></li>{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

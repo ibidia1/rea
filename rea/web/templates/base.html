@@ -17,9 +17,15 @@
       {% if peut("dossier_lire") %}
       <a href="/lits" {% if chemin.startswith("/lits") or chemin.startswith("/sejour") %}aria-current="page"{% endif %}>Tableau des lits</a>
       {% endif %}
+      {% if peut("recherche") %}
+      <a href="/recherche" {% if chemin.startswith("/recherche") %}aria-current="page"{% endif %}>Recherche</a>
+      {% endif %}
+      {% if peut("comptes") or peut("protocoles") %}
+      <a href="/administration" {% if chemin.startswith("/administration") %}aria-current="page"{% endif %}>Administration</a>
+      {% endif %}
     </nav>
     <div class="entete-compte">
-      <span class="entete-nom">{{ compte.nom }}</span>
+      <a class="entete-nom" href="/mon-code" title="Mon code d'accès">{{ compte.nom }}</a>
       <span class="entete-role">{{ libelle_role(compte.role) }}</span>
       <form method="post" action="/deconnexion">
         <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -28,6 +34,13 @@
     </div>
     {% endif %}
   </header>
+  {% if compte and compte.get("role_reel") %}
+  <div class="bandeau-demo bandeau-essai" role="note">
+    <strong>Essai du rôle « {{ libelle_role(compte.role) }} »</strong> — ce que vous écrivez reste signé de votre nom.
+    <form method="post" action="/essai/terminer"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="bouton discret" type="submit">Revenir à mon rôle</button></form>
+  </div>
+  {% endif %}
   {% if demonstration %}
   <div class="bandeau-demo" role="note">
     <strong>Base de démonstration</strong> — patients fictifs, refaite chaque jour.
