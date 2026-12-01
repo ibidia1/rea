@@ -1,0 +1,20 @@
+{
+  "nom": "normes_surveillance",
+  "libelle": "Normes de la surveillance horaire (seuils d'alerte)",
+  "version": "2026-12-01.1",
+  "date": "2026-12-01",
+  "valide": false,
+  "signe_par": null,
+  "note": "PROPOSÉES, NON SIGNÉES : à valider par un senior avant usage sur de vrais patients. Chaque ligne : clé, borne basse, borne haute (null = pas de borne), unité, source. Une valeur hors de ces bornes ouvre une alerte qui ne se ferme que par un geste nommé (la conduite tenue). Ce sont des seuils d'alerte pour un adulte de réanimation, pas des objectifs thérapeutiques : un patient peut avoir sa propre cible, que le médecin note dans le prescrit. La PAM est calculée (PAS + 2 × PAD) / 3. Le Glasgow n'a pas de borne : c'est une baisse d'au moins 2 points par rapport au relevé précédent qui alerte.",
+  "valeurs": [
+    ["temperature", 36.0, 38.3, "°C", "Fièvre ≥ 38,3 °C en réanimation (SCCM/IDSA, O'Grady 2008 et 2023) ; hypothermie < 36 °C"],
+    ["fc", 50, 120, "/min", "Seuils d'alarme usuels — à valider"],
+    ["pas", 90, 180, "mmHg", "Hypotension < 90 mmHg ; > 180 mmHg"],
+    ["pad", null, 110, "mmHg", "> 110 mmHg"],
+    ["pam", 65, null, "mmHg", "PAM ≥ 65 mmHg (Surviving Sepsis Campaign 2021)"],
+    ["fr", 10, 25, "/min", "Seuils d'alarme usuels — à valider"],
+    ["spo2", 92, null, "%", "SpO₂ < 92 % (cible usuelle 92–96 % en réanimation)"],
+    ["dextro", 0.7, 1.8, "g/L", "Hypoglycémie < 0,70 g/L ; > 1,80 g/L (NICE-SUGAR 2009, cible 1,40–1,80)"],
+    ["diurese_kg_h", 0.5, null, "mL/kg/h", "Oligurie < 0,5 mL/kg/h (KDIGO 2012) — affichée, n'alerte pas sur une heure isolée"]
+  ]
+}

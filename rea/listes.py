@@ -109,6 +109,7 @@ MODES_VENTILATOIRES = _charger("modes_ventilatoires")
 SPECIALITES_AVIS = _charger("specialites_avis")
 MOTIFS_NON_ADMINISTRATION = _charger("motifs_non_administration")
 MOTIFS_NON_PRELEVEMENT = _charger("motifs_non_prelevement")
+CONDUITES_ALERTE = _charger("conduites_alerte")
 
 # Ce qu'un drain abdominal draine réellement : un transcystique qui donne
 # 400 mL de bile ne se surveille pas comme un drain de Douglas qui donne

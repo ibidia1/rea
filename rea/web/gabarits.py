@@ -73,6 +73,17 @@ def _environnement() -> Environment:
 gabarits = Jinja2Templates(env=_environnement())
 
 
+def _alertes_ouvertes(request: Request, compte: dict | None) -> int:
+    """Le nombre d'alertes de surveillance à traiter, pour le bandeau qui
+    reste sur toutes les pages tant qu'il y en a (règle D48)."""
+    if not compte or not (session.peut(compte, "dossier_ecrire")
+                          or session.peut(compte, "administrations")):
+        return 0
+    from ..services import alertes
+
+    return alertes.nombre_ouvertes(session.base(request))
+
+
 def rendre(request: Request, nom: str, contexte: dict | None = None, *,
            statut: int = 200, compte: dict | None = None):
     """Rend un gabarit avec ce que toutes les pages utilisent : le compte, ses
@@ -88,6 +99,7 @@ def rendre(request: Request, nom: str, contexte: dict | None = None, *,
         "demonstration": config.DEMONSTRATION,
         "chemin": request.url.path,
         "messages": session.messages(request),
+        "alertes_ouvertes": _alertes_ouvertes(request, compte),
     }
     valeurs.update(contexte or {})
     return gabarits.TemplateResponse(request, nom, valeurs, status_code=statut)

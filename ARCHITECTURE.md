@@ -106,14 +106,19 @@ propre à SQLite.
    appui ne défait rien), non-donné avec motif, rattrapage de la vacation
    précédente, page du lit (`/lit/N`), verrouillage après dix minutes sans
    geste. *Fait.*
-2. Surveillance horaire et bilan hydrique : norme et tendance à côté de
-   chaque valeur, alertes hors norme acquittées avec la conduite tenue.
+2. Surveillance horaire : relevé sur téléphone (constantes, recueils,
+   drains, pupilles) avec la norme et la dernière valeur à côté de chaque
+   case ; grille de lecture du médecin (onglet « Surveillance ») ; une
+   valeur hors norme (`referentiels/normes_surveillance.json`, à faire
+   signer) ouvre une alerte qui ne se ferme que par la conduite tenue,
+   notée pour le relevé entier ; bandeau sur toutes les pages tant qu'il en
+   reste. *Fait.*
 3. Écran du surveillant ; écrans rafraîchis toutes les 20 s quand ils sont
    visibles ; saisies gardées dans le téléphone quand le Wi-Fi coupe, sans
    double compte ; étiquettes QR des lits ; PostgreSQL si besoin.
 
-Puis **retrait de Streamlit** : d'ici là, la surveillance horaire et l'écran
-du surveillant n'existent que dans l'ancienne interface.
+Puis **retrait de Streamlit** : d'ici là, l'écran du surveillant n'existe
+que dans l'ancienne interface.
 
 Pendant la transition, les deux interfaces tournent sur la même base :
 l'ancienne sur le port 8501, la nouvelle sur le 8502

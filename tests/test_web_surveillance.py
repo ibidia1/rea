@@ -1,0 +1,145 @@
+"""La nouvelle interface : la surveillance horaire et ses alertes."""
+
+from __future__ import annotations
+
+from datetime import datetime, time, timedelta
+
+import pytest
+
+from test_web import AUJOURDHUI, _compte, _entrer, _jeton, client  # noqa: F401
+
+JOUR = AUJOURDHUI.isoformat()
+
+
+@pytest.fixture()
+def heure(monkeypatch):
+    from rea.web.modules.poste import routes
+
+    monkeypatch.setattr(routes, "_maintenant", lambda: datetime.combine(AUJOURDHUI, time(9, 30)))
+
+
+@pytest.fixture()
+def sid(base):
+    from rea.services import sejours
+
+    pid = sejours.creer_patient(base, matricule="S-5", nom_affichage="Patient Surveillé",
+                                date_naissance="1960-01-01", sexe="M")
+    return sejours.creer_sejour(base, patient_id=pid, lit_admission=5, poids_kg=60,
+                                date_admission=(AUJOURDHUI - timedelta(days=2)).isoformat())
+
+
+def _infirmier(client, base):
+    _compte(base, nom="Inf Amel", role="infirmier")
+    _entrer(client, nom="Inf Amel")
+
+
+def _relever(client, sid, heure, **valeurs):
+    donnees = {f"v:{k}": v for k, v in valeurs.items()}
+    return client.post(f"/poste/sejour/{sid}/releve", data={
+        **donnees, "heure": str(heure), "csrf": _jeton(client, f"/poste/sejour/{sid}")})
+
+
+def test_le_releve_montre_la_norme_et_la_valeur_precedente(client, base, heure, sid):
+    from rea.services import constantes
+
+    constantes.enregistrer(base, sid, JOUR, 8, {"fc": 118})
+    _infirmier(client, base)
+    page = client.get(f"/poste/sejour/{sid}?vue=surveiller").text
+    assert f"Relevé de 09:00 · {AUJOURDHUI:%d/%m}" in page
+    assert "Norme 50–120 /min" in page
+    assert f"précédent <span class=\"\">118 </span> à 08:00 · {AUJOURDHUI:%d/%m}" in page
+
+
+def test_un_releve_hors_norme_ouvre_une_alerte_dite_tout_de_suite(client, base, heure, sid):
+    from rea.services import alertes, constantes
+
+    _infirmier(client, base)
+    r = _relever(client, sid, 9, pas="85", pad="40", fc="80", temperature="37,2")
+    assert r.status_code == 303 and r.headers["location"].endswith("vue=surveiller&heure=9")
+    assert constantes.du_jour(base, sid, JOUR)[9]["temperature"] == 37.2
+    page = client.get(r.headers["location"]).text
+    assert "Alerte : PA syst. 85 mmHg — sous 90 mmHg" in page
+    assert "1 relevé hors norme à traiter" in page
+    assert "PAM (calculée)" in page and 'class="hors"' in page
+    assert len(alertes.ouvertes(base)) == 2
+
+
+def test_une_case_illisible_n_efface_rien(client, base, heure, sid):
+    from rea.services import constantes
+
+    constantes.enregistrer(base, sid, JOUR, 9, {"fc": 90})
+    _infirmier(client, base)
+    r = _relever(client, sid, 9, fc="9O", spo2="97")
+    assert r.status_code == 400
+    assert "FC : « 9O » n&#39;est pas un nombre." in r.text and 'value="9O"' in r.text
+    assert constantes.du_jour(base, sid, JOUR)[9] == {"fc": 90}
+    # Une heure hors du poste n'écrit rien non plus.
+    _relever(client, sid, 15, fc="80")
+    assert 15 not in constantes.du_jour(base, sid, JOUR)
+
+
+def test_recueil_niveau_puis_sortie_rapportee_au_kilo(client, base, heure, sid):
+    _infirmier(client, base)
+    _relever(client, sid, 8, diurese="100")
+    _relever(client, sid, 9, diurese="160")
+    page = client.get(f"/poste/sejour/{sid}?vue=surveiller").text
+    assert "Diurèse — sortie" in page and "total 60 mL" in page
+    assert "mL/kg/h" in page and ">1<" in page
+
+
+def test_l_infirmier_signale_le_medecin_ferme(client, base, heure, sid):
+    from rea.services import alertes, constantes
+
+    constantes.enregistrer(base, sid, JOUR, 9, {"spo2": 85})
+    [a] = alertes.ouvertes(base)
+    _infirmier(client, base)
+    jeton = _jeton(client, f"/poste/sejour/{sid}")
+    client.post(f"/alerte/{a['id']}/conduite", data={
+        "conduite": "traitement_adapte", "csrf": jeton, "retour": f"/poste/sejour/{sid}"})
+    assert alertes.ouvertes(base)[0]["statut"] == "ouverte"
+    client.post(f"/alerte/{a['id']}/conduite", data={
+        "conduite": "medecin_prevenu", "csrf": jeton, "retour": f"/poste/sejour/{sid}"})
+    assert alertes.ouvertes(base)[0]["statut"] == "signalee"
+    client.post("/deconnexion", data={"csrf": jeton})
+
+    _compte(base, nom="Dr Garde", role="senior")
+    _entrer(client, nom="Dr Garde")
+    page = client.get(f"/sejour/{sid}/surveillance").text
+    assert "Surveillance" in page and "Norme" in page and "≥ 92 %" in page
+    assert "Médecin prévenu — Inf Amel" in page
+    assert "1 relevé hors norme à traiter" in client.get("/lits").text
+    client.post(f"/alerte/{a['id']}/conduite", data={
+        "conduite": "traitement_adapte", "precision": "FiO2 augmentée",
+        "csrf": _jeton(client, "/alertes"), "retour": "//ailleurs.example"})
+    assert alertes.ouvertes(base) == []
+    assert "hors norme à traiter" not in client.get("/lits").text
+    assert "Traitement adapté (voir le prescrit) — FiO2 augmentée — Dr Garde" in \
+        client.get(f"/sejour/{sid}/surveillance").text
+
+
+def test_la_page_des_alertes(client, base, sid):
+    from rea.services import constantes
+
+    constantes.enregistrer(base, sid, JOUR, 10, {"dextro": 0.5})
+    _compte(base, nom="Dr Garde", role="senior")
+    _entrer(client, nom="Dr Garde")
+    page = client.get("/alertes").text
+    assert "Dextro 0,5 g/L — sous 0,7 g/L" in page and "Lit 5 · Patient Surveillé" in page
+    assert "pas encore signées par un senior" in page
+
+
+def test_une_conduite_pour_tout_le_releve(client, base, sid):
+    from rea.services import alertes, constantes
+
+    constantes.enregistrer(base, sid, JOUR, 20, {"temperature": 38.6, "fc": 126, "spo2": 91})
+    constantes.enregistrer(base, sid, JOUR, 21, {"fc": 130})
+    assert len(alertes.ouvertes(base)) == 4
+    _compte(base, nom="Dr Garde", role="senior")
+    _entrer(client, nom="Dr Garde")
+    page = client.get("/alertes").text
+    assert page.count('name="tout_le_releve"') == 2  # deux relevés, deux formulaires
+    premiere = next(a for a in alertes.ouvertes(base) if a["heure"] == 20)
+    client.post(f"/alerte/{premiere['id']}/conduite", data={
+        "conduite": "attendu", "tout_le_releve": "1", "csrf": _jeton(client, "/alertes")})
+    restantes = alertes.ouvertes(base)
+    assert [(a["heure"], a["cle"]) for a in restantes] == [(21, "fc")]

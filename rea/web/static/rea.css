@@ -449,3 +449,34 @@ ul.taches, ul.malades, ul.liste-poste { list-style: none; padding: 0; margin: 0;
   .entete-compte { gap: 6px; font-size: .86rem; }
   .entete-compte .bouton { padding: 4px 8px; min-height: 32px; font-size: .82rem; }
 }
+
+/* -- surveillance horaire et alertes ---------------------------------------- */
+.bandeau-alertes { display: block; padding: 8px 24px; background: var(--alerte); color: #fff; text-decoration: none; font-size: .92rem; }
+.bandeau-alertes:hover { text-decoration: underline; }
+table.grille-surveillance th, table.grille-surveillance td { padding: 3px 6px; }
+table.grille-surveillance td.hors { color: var(--alerte); font-weight: 600; }
+table.grille-surveillance .hors { color: var(--alerte); font-weight: 600; }
+.hors-texte { color: var(--alerte); font-size: .76rem; white-space: nowrap; }
+table.grille-surveillance td.norme, table.grille-surveillance th.norme { color: var(--texte-2); font-size: .8rem; text-align: left; white-space: nowrap; }
+table.grille-surveillance td.derniere { text-align: left; white-space: nowrap; }
+table.grille-surveillance .debut-vacation { border-left: 2px solid var(--bordure-forte); }
+table.grille-surveillance tr.discret td, table.grille-surveillance tr.discret th { color: var(--discret); font-size: .8rem; }
+ul.alertes { list-style: none; padding: 0; margin: 0; }
+.alerte-surveillance { display: grid; grid-template-columns: 1fr minmax(240px, 340px); gap: 8px 16px; padding: 10px 12px; margin-bottom: 6px; background: var(--carte); border: 1px solid var(--ligne); border-left: 4px solid var(--alerte); border-radius: 8px; }
+.alerte-surveillance.signalee { border-left-color: var(--attention); }
+.alerte-surveillance.traitee { border-left-color: var(--ok); }
+.alerte-surveillance .conduite { margin-top: 0; }
+@media (max-width: 700px) { .alerte-surveillance { grid-template-columns: 1fr; } }
+.jours { margin: 8px 0 12px; gap: 12px; }
+.releve-champ { display: grid; grid-template-columns: 1fr 110px; gap: 2px 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--ligne); }
+.releve-champ label { font-weight: 500; color: var(--texte); margin: 0; }
+.releve-champ input { width: 100%; min-height: 44px; font-size: 1.05rem; text-align: right; }
+.releve-aide { grid-column: 1 / -1; font-size: .8rem; color: var(--texte-2); }
+.releve-aide .hors { color: var(--alerte); font-weight: 600; }
+.releve-groupe { margin-top: 16px; }
+.heures-releve { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.heures-releve .bouton { min-height: 40px; min-width: 52px; font-family: "IBM Plex Mono", monospace; }
+.heures-releve .bouton.rempli:not(.actif) { border-color: var(--ok); }
+ul.valeurs-alerte { list-style: none; padding: 0; margin: 6px 0 0; }
+ul.valeurs-alerte li { padding: 2px 0; color: var(--alerte); }
+ul.valeurs-alerte li .pastille { margin-left: 6px; }

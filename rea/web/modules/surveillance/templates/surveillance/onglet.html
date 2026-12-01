@@ -1,0 +1,17 @@
+{% extends "dossier/page.html" %}
+{% block onglet %}
+<nav class="jours en-ligne" aria-label="Jour">
+  <a class="bouton discret" href="?jour={{ veille }}">← {{ veille | date_fr(court=True) }}</a>
+  <strong>Journée du {{ jour | date_fr }} (7 h → 7 h)</strong>
+  {% if jour < aujourdhui %}<a class="bouton discret" href="?jour={{ lendemain }}">{{ lendemain | date_fr(court=True) }} →</a>{% endif %}
+</nav>
+{% set ouverts = groupes | rejectattr("statut", "equalto", "traitee") | list %}
+{% if groupes %}
+<section class="bloc {{ 'alerte' if ouverts else 'ok' }}">
+  <h2 class="bloc-titre">Relevés hors norme de la journée · {{ ouverts | length }} à traiter</h2>
+  <ul class="alertes">{% for g in groupes %}{% set avec_patient = False %}{% include "surveillance/_releve_alerte.html" %}{% endfor %}</ul>
+</section>
+{% endif %}
+{% include "surveillance/_grille.html" %}
+<p class="legende">Le relevé se saisit sur le poste de l'infirmier ; cet écran ne fait que le lire.</p>
+{% endblock %}

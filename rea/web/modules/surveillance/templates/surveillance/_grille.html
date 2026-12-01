@@ -1,0 +1,21 @@
+{# La grille : norme et dernière valeur (avec sa tendance) en tête de rangée,
+   une colonne par heure ; le hors-norme en couleur d'alarme ET en texte. #}
+{% if g.vide %}<p class="message info">Aucun relevé pour ces heures.</p>
+{% else %}
+<div class="tableau-defilant"><table class="tableau grille-surveillance">
+  <thead><tr><th>Constante</th><th class="norme">Norme</th><th>Dernière</th><th>Extrêmes</th>
+    {% for h in g.heures %}<th class="heure{% if h in (7, 13, 19) %} debut-vacation{% endif %}">{{ "%02d" | format(h) }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for r in g.rangees %}<tr{% if r.get("discret") %} class="discret"{% endif %}>
+    <th scope="row">{{ r.libelle }}{% if r.unite %} <span class="legende">{{ r.unite }}</span>{% endif %}</th>
+    <td class="norme">{{ r.norme }}</td>
+    <td class="derniere">{% if r.derniere %}<span class="{{ 'hors' if r.derniere.hors }}">{{ r.derniere.texte }} {{ r.derniere.tendance }}</span>{% if r.derniere.hors %}<br><span class="hors-texte">{{ r.derniere.titre }}</span>{% endif %}<br><span class="legende">{{ r.derniere.quand }}</span>{% endif %}</td>
+    <td>{{ r.extremes }}</td>
+    {% for c in r.cellules %}<td class="{% if loop.index0 in (0, 6, 12) %}debut-vacation {% endif %}{% if c and c.hors %}hors{% endif %}"{% if c and c.titre %} title="{{ c.titre }}"{% endif %}>{% if c %}{{ c.texte }}{% if c.hors %}<span class="invisible"> ({{ c.titre }})</span>{% endif %}{% endif %}</td>{% endfor %}
+  </tr>{% endfor %}
+  </tbody>
+</table></div>
+{% if g.reserves %}<ul class="message attention">{% for r in g.reserves %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+{% if g.sans_poids %}<p class="legende">Poids non renseigné : la diurèse ne se rapporte pas au kilo.</p>{% endif %}
+<p class="legende">En rouge : hors de la norme affichée (le texte au survol, et dans la colonne « Dernière »). ↺ : sac vidé après ce relevé.{% if not normes_signees %} Normes proposées, <strong>pas encore signées par un senior</strong>.{% endif %}</p>
+{% endif %}

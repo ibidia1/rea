@@ -14,6 +14,9 @@ from fastapi.responses import RedirectResponse
 from starlette.datastructures import FormData
 
 from .... import listes
+from ....models import vacations as dom_vacations
+from ....services import alertes as alertes_service
+from ....services import constantes as constantes_service
 from ....services import administrations as adm_service
 from ....services import affectations as affectations_service
 from ....services import lits as lits_service
@@ -22,6 +25,7 @@ from ....services import sejours as sejours_service
 from ... import formulaires as f
 from ... import session
 from ...gabarits import rendre
+from ..surveillance import vue as surveillance_vue
 from . import vue
 
 routeur = APIRouter()
@@ -54,6 +58,10 @@ def mon_poste(request: Request, compte: dict = Infirmier):
         "a_faire": vue.a_faire(malades, _maintenant()) if not poste["precedent"] else [],
         "horizon": vue.HORIZON_HEURES,
         "a_prendre": vue.sejours_a_prendre(base, malades) if not malades else [],
+        "groupes_alertes": alertes_service.regrouper(
+            [a for a in alertes_service.ouvertes(base)
+             if a["sejour_id"] in {m["sejour_id"] for m in malades}]),
+        "conduites": alertes_service.conduites("infirmier"),
     })
 
 
@@ -111,14 +119,94 @@ def patient(request: Request, sejour_id: str, compte: dict = Infirmier):
     poste = _poste(request)
     t = vue.taches(base, sejour, poste, _maintenant())
     vue_choisie = request.query_params.get("vue")
-    vue_choisie = vue_choisie if vue_choisie in ("donner", "prelever") else "donner"
+    vue_choisie = vue_choisie if vue_choisie in ("donner", "prelever", "surveiller") else "donner"
+    return _page_patient(request, compte, sejour, poste, t, vue_choisie)
+
+
+def _heure_du_releve(poste: dict, demandee: str | None) -> int:
+    """L'heure demandée si elle est du poste ; sinon l'heure en cours (ou la
+    dernière heure d'un poste de rattrapage)."""
+    heures = dom_vacations.heures(poste["vacation"])
+    try:
+        heure = int(demandee) if demandee is not None else None
+    except ValueError:
+        heure = None
+    if heure in heures:
+        return heure
+    if poste["precedent"]:
+        return heures[-1]
+    maintenant = _maintenant().hour
+    return maintenant if maintenant in heures else heures[0]
+
+
+def _page_patient(request: Request, compte: dict, sejour: dict, poste: dict, t: dict,
+                  vue_choisie: str, *, heure: int | None = None, saisies: dict | None = None,
+                  erreurs: list | None = None, statut: int = 200):
+    base = session.base(request)
+    sejour_id = sejour["id"]
     mes = affectations_service.du_soignant(base, compte["id"], poste["jour"], poste["vacation"])
-    return _rendre(request, "patient.html", compte, {
+    contexte = {
         "poste": poste, "postes": vue.postes(_maintenant()), "patient": vue.identification(base, sejour),
         "vue": vue_choisie, "t": t, "resume": vue.resume(t),
         "groupes": vue.par_heure(t["prises"] if vue_choisie == "donner" else t["prelevements"]),
         "est_a_moi": any(a["sejour_id"] == sejour_id for a in mes),
-    })
+        "groupes_alertes": alertes_service.regrouper(alertes_service.ouvertes(base, sejour_id)),
+        "conduites": alertes_service.conduites("infirmier"),
+    }
+    if vue_choisie == "surveiller":
+        heures = dom_vacations.heures(poste["vacation"])
+        heure = heure if heure is not None else _heure_du_releve(poste, request.query_params.get("heure"))
+        remplies = set(constantes_service.du_jour(base, sejour_id, poste["jour"])) | set(
+            constantes_service.etats_du_jour(base, sejour_id, poste["jour"]))
+        contexte.update({
+            "releve": surveillance_vue.formulaire(base, sejour, poste["jour"], heure, saisies),
+            "heures": [(h, h in remplies) for h in heures], "erreurs": erreurs or [],
+            "g": surveillance_vue.grille(base, sejour, poste["jour"], heures),
+            "normes_signees": surveillance_vue.dom.normes_signees(),
+            "peut_relever": session.peut(compte, "constantes"),
+        })
+    return _rendre(request, "patient.html", compte, contexte, statut)
+
+
+@routeur.post("/poste/sejour/{sejour_id}/releve", dependencies=[session.Protege])
+def enregistrer_releve(request: Request, sejour_id: str,
+                       compte: dict = Depends(session.exiger("constantes")),
+                       form: FormData = Depends(f.lire)):
+    """Le relevé d'une heure. Une valeur hors norme ouvre une alerte (dans le
+    service, quel que soit l'écran) ; on le dit tout de suite à celui qui
+    vient de la saisir."""
+    sejour = _sejour(request, sejour_id)
+    if sejour is None:
+        return _introuvable(request, compte)
+    base = session.base(request)
+    poste = vue.poste_choisi(form.get("vacation"), form.get("jour"), _maintenant())
+    heures = dom_vacations.heures(poste["vacation"])
+    try:
+        heure = int(form.get("heure") or "")
+    except ValueError:
+        heure = -1
+    if heure not in heures:
+        session.annoncer(request, "Cette heure n'est pas sur ce poste : rien n'a été enregistré.",
+                         "alerte")
+        return RedirectResponse(f"/poste/sejour/{sejour_id}?vue=surveiller", status_code=303)
+    valeurs, textes, jetes, saisies, erreurs = surveillance_vue.lire_releve(form)
+    if erreurs:
+        t = vue.taches(base, sejour, poste, _maintenant())
+        return _page_patient(request, compte, sejour, poste, t, "surveiller", heure=heure,
+                             saisies=saisies, erreurs=erreurs, statut=400)
+    avant = {a["id"] for a in alertes_service.ouvertes(base, sejour_id)}
+    constantes_service.enregistrer(base, sejour_id, poste["jour"], heure, valeurs, textes=textes,
+                                   sacs_jetes=jetes, utilisateur_id=compte["id"])
+    instant = dom_vacations.instant_du_releve(poste["jour"], heure)
+    session.annoncer(request, f"Relevé de {instant:%H:%M} · {instant:%d/%m} enregistré.")
+    for a in alertes_service.ouvertes(base, sejour_id):
+        if a["id"] not in avant:
+            session.annoncer(request, f"Alerte : {a['message']}. Prévenir le médecin, puis "
+                                      "le noter sous l'alerte.", "alerte")
+    suite = f"/poste/sejour/{sejour_id}?vue=surveiller&heure={heure}"
+    if poste["precedent"]:
+        suite += f"&vacation={poste['vacation']}&jour={poste['jour']}"
+    return RedirectResponse(suite, status_code=303)
 
 
 def _element(request: Request, sejour: dict, poste: dict, genre: str, cle: str, heure: int):

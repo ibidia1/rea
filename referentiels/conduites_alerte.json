@@ -1,0 +1,15 @@
+{
+  "nom": "conduites_alerte",
+  "libelle": "Conduite tenue devant une alerte de surveillance",
+  "version": "2026-12-01.1",
+  "date": "2026-12-01",
+  "note": "Une alerte ne se ferme que par une conduite choisie dans cette liste, enregistrée au nom de celui qui la choisit, avec l'heure (règle d'interface D48 de NéoParcours). Troisième colonne : qui peut la choisir — « infirmier » (droit de cocher les traitements), « medecin » (droit d'écrire dans le dossier), « tous ». Quatrième : 1 si la conduite ferme l'alerte, 0 si elle la laisse ouverte pour le médecin (« médecin prévenu »).",
+  "valeurs": [
+    ["medecin_prevenu", "Médecin prévenu", "infirmier", 0],
+    ["erreur_mesure", "Contrôle refait : erreur de mesure ou de saisie", "tous", 1],
+    ["controle_confirme", "Contrôle refait : valeur confirmée, surveillance rapprochée", "medecin", 1],
+    ["traitement_adapte", "Traitement adapté (voir le prescrit)", "medecin", 1],
+    ["attendu", "Attendu dans ce contexte, déjà connu", "medecin", 1],
+    ["autre", "Autre (préciser)", "medecin", 1]
+  ]
+}

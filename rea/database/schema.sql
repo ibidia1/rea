@@ -1035,3 +1035,38 @@ CREATE INDEX IF NOT EXISTS idx_constante_jour
 CREATE UNIQUE INDEX IF NOT EXISTS idx_constante_mesure
     ON constante_horaire(sejour_id, date_jour, heure, cle)
     WHERE supprime = 0;
+
+-- Une valeur de surveillance hors norme (referentiels/normes_surveillance.json)
+-- ouvre une alerte. Elle ne se ferme jamais seule — ni quand la valeur
+-- suivante revient dans la norme, ni quand quelqu'un corrige la case : il
+-- faut un geste nommé, la conduite tenue (referentiels/conduites_alerte.json),
+-- enregistrée au nom de celui qui la choisit et à son heure (règle
+-- d'interface D48 de NéoParcours). « Médecin prévenu » la laisse ouverte
+-- pour le médecin.
+CREATE TABLE IF NOT EXISTS alerte_surveillance (
+    id               TEXT PRIMARY KEY,
+    sejour_id        TEXT NOT NULL REFERENCES sejour(id),
+    date_jour        TEXT NOT NULL,
+    heure            INTEGER NOT NULL,
+    cle              TEXT NOT NULL,     -- fc, pas, pam, spo2, glasgow…
+    valeur           REAL,
+    message          TEXT NOT NULL,     -- « PAM 58 mmHg — sous 65 mmHg »
+    statut           TEXT NOT NULL,     -- ouverte / signalee / traitee
+    signalee_le      TEXT,
+    signalee_par     TEXT REFERENCES utilisateur(id),
+    conduite_code    TEXT,
+    conduite_texte   TEXT,
+    traitee_le       TEXT,
+    traitee_par      TEXT REFERENCES utilisateur(id),
+    cree_le          TEXT NOT NULL,
+    cree_par         TEXT REFERENCES utilisateur(id),
+    modifie_le       TEXT,
+    modifie_par      TEXT REFERENCES utilisateur(id),
+    supprime         INTEGER NOT NULL DEFAULT 0,
+    version          INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS idx_alerte_ouverte
+    ON alerte_surveillance(statut, supprime);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_alerte_mesure
+    ON alerte_surveillance(sejour_id, date_jour, heure, cle)
+    WHERE supprime = 0;

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titre_page %}Alertes de surveillance{% endblock %}
+{% block contenu %}
+<div class="poste">
+<h1>Alertes de surveillance</h1>
+<p class="legende">Une valeur hors norme ne disparaît jamais seule : l'alerte reste ici jusqu'à ce que la conduite tenue soit notée, à votre nom et à votre heure. « Médecin prévenu » la laisse ouverte pour le médecin.{% if not normes_signees %} Normes proposées, pas encore signées par un senior.{% endif %}</p>
+{% if groupes %}
+<ul class="alertes">{% for g in groupes %}{% set avec_patient = True %}{% include "surveillance/_releve_alerte.html" %}{% endfor %}</ul>
+{% else %}<p class="message ok">Aucune alerte à traiter.</p>{% endif %}
+</div>
+{% endblock %}

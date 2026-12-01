@@ -1,0 +1,58 @@
+{# Le relevé d'une heure, sur téléphone : une case par constante, sa norme
+   et la dernière valeur (avec sa tendance) juste en dessous. #}
+<nav class="heures-releve" aria-label="Heure du relevé">
+  {% for h, rempli in heures %}<a class="bouton {{ 'actif' if h == releve.heure else 'discret' }}{% if rempli %} rempli{% endif %}" href="?vue=surveiller&heure={{ h }}{% if poste.precedent %}&vacation={{ poste.vacation }}&jour={{ poste.jour }}{% endif %}" {% if rempli %}title="déjà relevée"{% endif %}>{{ "%02d" | format(h) }}</a>{% endfor %}
+</nav>
+<h2 class="heure-poste">Relevé de {{ releve.quand }}</h2>
+{% for e in erreurs %}<p class="message alerte" role="alert">{{ e }}</p>{% endfor %}
+{% if peut_relever %}
+<form method="post" action="/poste/sejour/{{ patient.sejour_id }}/releve" class="releve">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="heure" value="{{ releve.heure }}">
+  <input type="hidden" name="vacation" value="{{ poste.vacation }}"><input type="hidden" name="jour" value="{{ poste.jour }}">
+  {% for c in releve.vitales %}
+  <div class="releve-champ">
+    <label for="v-{{ c.cle }}">{{ c.libelle }} <span class="legende">{{ c.unite }}</span></label>
+    <input id="v-{{ c.cle }}" name="v:{{ c.cle }}" value="{{ c.valeur }}" inputmode="decimal" autocomplete="off">
+    <span class="releve-aide">{% if c.norme %}Norme {{ c.norme }}{% endif %}{% if c.avant %} · précédent <span class="{{ 'hors' if c.avant.hors }}">{{ c.avant.texte }} {{ c.avant.tendance }}</span> à {{ c.avant.quand }}{% if c.avant.hors %} ({{ c.avant.titre }}){% endif %}{% endif %}</span>
+  </div>
+  {% endfor %}
+  <h3 class="releve-groupe">Recueils — niveau lu sur le sac ou le bocal</h3>
+  <p class="aide">Écrire le niveau, pas ce qui est sorti : le logiciel fait la soustraction. Cocher « vidé » si le sac a été vidé après ce relevé : le suivant repart de zéro.</p>
+  {% for r in releve.recueils %}
+  <div class="releve-champ">
+    <label for="v-{{ loop.index }}">{{ r.libelle }} <span class="legende">{{ r.unite }}</span></label>
+    <input id="v-{{ loop.index }}" name="v:{{ r.cle }}" value="{{ r.valeur }}" inputmode="decimal" autocomplete="off">
+    <label class="case releve-aide"><input type="checkbox" name="jete:{{ r.cle }}" value="1" {% if r.jete %}checked{% endif %}> Vidé après ce relevé</label>
+  </div>
+  {% endfor %}
+  {% if releve.thoraciques %}
+  <h3 class="releve-groupe">Drains thoraciques</h3>
+  {% for d in releve.thoraciques %}
+  <div class="releve-champ">
+    <label for="mode-{{ loop.index }}">{{ d.libelle }}</label>
+    <select id="mode-{{ loop.index }}" name="mode:{{ d.cle }}"><option value="">État non noté</option>
+      {% for c, l in releve.modes %}<option value="{{ c }}" {% if c == d.mode %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <label class="case releve-aide"><input type="checkbox" name="bulle:{{ d.cle }}" value="1" {% if d.bullage %}checked{% endif %}> Bullage</label>
+  </div>
+  {% endfor %}
+  {% endif %}
+  <h3 class="releve-groupe">Pupilles</h3>
+  {% for pu in releve.pupilles %}
+  <div class="releve-champ pupille">
+    <span>{{ pu.libelle }}</span>
+    <span></span>
+    <span class="releve-aide en-ligne">
+      <select name="taille:{{ pu.cle }}" aria-label="{{ pu.libelle }} — taille"><option value="">Taille non notée</option>
+        {% for c, l in releve.tailles %}<option value="{{ c }}" {% if c == pu.taille %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      <select name="react:{{ pu.cle }}" aria-label="{{ pu.libelle }} — réactivité"><option value="">Réactivité non notée</option>
+        {% for c, l in releve.reactivites %}<option value="{{ c }}" {% if c == pu.reactivite %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    </span>
+  </div>
+  {% endfor %}
+  <button class="bouton principal geste" type="submit">Enregistrer le relevé de {{ releve.quand }}</button>
+  <p class="aide">Une case vidée efface la mesure. {% if not releve.normes_signees %}Normes proposées, pas encore signées par un senior.{% endif %}</p>
+</form>
+{% else %}<p class="message info">Ce rôle ne saisit pas la surveillance horaire.</p>{% endif %}
+<h2>Relevé de la vacation</h2>
+{% include "surveillance/_grille.html" %}
