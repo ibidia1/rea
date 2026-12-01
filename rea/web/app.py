@@ -31,13 +31,14 @@ from .modules.poste import routes as poste
 from .modules.prescrit import routes as prescrit
 from .modules.recherche import routes as recherche
 from .modules.sortie import routes as sortie
+from .modules.surveillance import routes as surveillance
 from .modules.visite import routes as visite
 
 ICI = Path(__file__).resolve().parent
 
 #: Les modules montés, dans l'ordre. Ajouter un écran = ajouter son module ici.
 MODULES = (connexion, lits, admission, identite, visite, prescrit, actes, bilans, evolution,
-           sortie, recherche, administration, poste)
+           sortie, recherche, administration, poste, surveillance)
 
 #: Une session dure une garde : douze heures, puis il faut se reconnecter.
 DUREE_SESSION_S = 12 * 3600

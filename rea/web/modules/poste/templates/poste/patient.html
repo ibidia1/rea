@@ -14,7 +14,13 @@
 <nav class="choix-voie onglets-poste" aria-label="Vue">
   <a class="bouton {{ 'actif' if vue == 'donner' else 'discret' }}" href="?vue=donner{% if poste.precedent %}&vacation={{ poste.vacation }}&jour={{ poste.jour }}{% endif %}">À donner ({{ resume.a_donner }})</a>
   <a class="bouton {{ 'actif' if vue == 'prelever' else 'discret' }}" href="?vue=prelever{% if poste.precedent %}&vacation={{ poste.vacation }}&jour={{ poste.jour }}{% endif %}">À prélever ({{ resume.a_prelever }})</a>
+  <a class="bouton {{ 'actif' if vue == 'surveiller' else 'discret' }}" href="?vue=surveiller{% if poste.precedent %}&vacation={{ poste.vacation }}&jour={{ poste.jour }}{% endif %}">Surveillance</a>
 </nav>
+{% if groupes_alertes %}
+<section class="bloc alerte"><h2 class="bloc-titre">Alertes à traiter · {{ groupes_alertes | length }} relevé(s)</h2>
+  <ul class="alertes">{% for g in groupes_alertes %}{% set avec_patient = False %}{% include "surveillance/_releve_alerte.html" %}{% endfor %}</ul></section>
+{% endif %}
+{% if vue == "surveiller" %}{% include "poste/_releve.html" %}{% else %}
 {% if not groupes %}
 <p class="message info">{{ "Rien à donner sur cette vacation." if vue == "donner" else "Rien à prélever sur cette vacation. Les examens se demandent dans le Prescrit, avec leur heure." }}</p>
 {% endif %}
@@ -25,6 +31,7 @@
 {% if vue == "donner" and t.si_besoin %}
 <details class="depliant"><summary>Si besoin ({{ t.si_besoin | length }})</summary>
   <ul class="liste-simple">{% for s in t.si_besoin %}<li><strong>{{ s.texte }}</strong> — {{ s.condition }}</li>{% endfor %}</ul></details>
+{% endif %}
 {% endif %}
 </div>
 {% endblock %}

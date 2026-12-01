@@ -223,6 +223,11 @@ def enregistrer(
     with base.transaction():
         _ecrire_les_mesures(base, sejour_id, date_jour, heure, valeurs, jetes,
                             utilisateur_id, textes or {})
+    # Une valeur hors norme ouvre une alerte, quelle que soit l'interface qui
+    # l'a écrite : elle ne doit pas dépendre de l'écran (règle D48).
+    from . import alertes
+
+    alertes.examiner_releve(base, sejour_id, date_jour, heure, utilisateur_id=utilisateur_id)
 
 
 def _ecrire_les_mesures(base, sejour_id, date_jour, heure, valeurs, jetes,

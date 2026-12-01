@@ -4,6 +4,10 @@
 <div class="poste">
 <h1>Mon poste</h1>
 {% include "poste/_postes.html" %}
+{% if groupes_alertes %}
+<section class="bloc alerte"><h2 class="bloc-titre">Alertes de mes malades · {{ groupes_alertes | length }} relevé(s)</h2>
+  <ul class="alertes">{% for g in groupes_alertes %}{% set avec_patient = True %}{% include "surveillance/_releve_alerte.html" %}{% endfor %}</ul></section>
+{% endif %}
 
 {% if not malades %}
 <p class="message info">Choisir ses malades en prenant le poste : c'est ce choix qui dit au surveillant qui appeler pour ce lit.</p>
