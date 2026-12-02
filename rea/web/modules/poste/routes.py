@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import PlainTextResponse, RedirectResponse
 from starlette.datastructures import FormData
 
 from .... import listes
@@ -62,6 +62,7 @@ def mon_poste(request: Request, compte: dict = Infirmier):
             [a for a in alertes_service.ouvertes(base)
              if a["sejour_id"] in {m["sejour_id"] for m in malades}]),
         "conduites": alertes_service.conduites("infirmier"),
+        "rafraichir": True,
     })
 
 
@@ -152,6 +153,9 @@ def _page_patient(request: Request, compte: dict, sejour: dict, poste: dict, t: 
         "est_a_moi": any(a["sejour_id"] == sejour_id for a in mes),
         "groupes_alertes": alertes_service.regrouper(alertes_service.ouvertes(base, sejour_id)),
         "conduites": alertes_service.conduites("infirmier"),
+        # Pas sur le relevé : un formulaire de vingt cases ne se redessine
+        # pas sous les doigts de celui qui le remplit.
+        "rafraichir": vue_choisie != "surveiller",
     }
     if vue_choisie == "surveiller":
         heures = dom_vacations.heures(poste["vacation"])
@@ -234,6 +238,8 @@ def noter(request: Request, sejour_id: str, compte: dict = Infirmier,
     except ValueError:
         heure = -1
     element = _element(request, sejour, poste, genre, cle, heure) if genre in ("prise", "prelevement") else None
+    if request.headers.get("x-rea-differe"):
+        return _noter_differe(request, form, compte, sejour_id, poste, element, genre, cle, heure)
     if element is None:
         # Une prise qui n'est pas sur ce poste — ligne arrêtée entre-temps,
         # autre patient, heure inventée : rien n'est écrit.
@@ -286,6 +292,50 @@ def noter(request: Request, sejour_id: str, compte: dict = Infirmier,
             "e": mis_a_jour, "poste": poste, "avec_patient": form.get("avec_patient") == "1",
             "retour": form.get("retour") or ""})
     return _retour(request, form, sejour_id, poste)
+
+
+def _noter_differe(request: Request, form, compte: dict, sejour_id: str, poste: dict,
+                   element: dict | None, genre: str, cle: str, heure: int):
+    """Une saisie gardée par le téléphone pendant une coupure du Wi-Fi, qui
+    part au retour du réseau (Dossier NéoParcours §13.1, D33).
+
+    Seuls les ajouts attendent : « donné », « non donné ». Elle garde l'heure
+    du geste ; elle n'écrase jamais ce que quelqu'un a noté entre-temps
+    (409, et le téléphone le dit) ; renvoyée deux fois, elle ne compte
+    qu'une. Réponses en texte : c'est le script du téléphone qui les lit."""
+    action = form.get("action")
+    if element is None or action not in ("fait", "non_fait"):
+        return PlainTextResponse("Cette prise n'est plus sur ce poste : rien n'a été enregistré.",
+                                 status_code=422)
+    base = session.base(request)
+    quand = request.headers.get("x-rea-saisi-le")
+    motif_code = form.get("motif_code") or None
+    try:
+        if genre == "prise":
+            if action == "non_fait" and motif_code not in listes.codes(listes.MOTIFS_NON_ADMINISTRATION):
+                return PlainTextResponse("Motif manquant.", status_code=422)
+            adm_service.noter(base, sejour_id=sejour_id, ligne_id=cle, date_jour=poste["jour"],
+                              heure_prevue=heure,
+                              statut=adm_service.DONNE if action == "fait" else adm_service.NON_DONNE,
+                              motif_code=motif_code if action == "non_fait" else None,
+                              motif=form.get("motif") or "", utilisateur_id=compte["id"],
+                              quand=quand, sans_ecraser=True)
+        else:
+            if action == "non_fait" and motif_code not in listes.codes(listes.MOTIFS_NON_PRELEVEMENT):
+                return PlainTextResponse("Motif manquant.", status_code=422)
+            prelevements_service.noter(
+                base, sejour_id=sejour_id, date_jour=poste["jour"], examen_code=cle, heure_prevue=heure,
+                statut=prelevements_service.FAIT if action == "fait" else prelevements_service.NON_FAIT,
+                motif_code=motif_code if action == "non_fait" else None, motif=form.get("motif") or "",
+                utilisateur_id=compte["id"], quand=quand, sans_ecraser=True)
+    except adm_service.DejaNotee as exc:
+        deja = exc.existante
+        statuts = adm_service.STATUTS if genre == "prise" else prelevements_service.STATUTS
+        return PlainTextResponse(
+            f"{element['texte']} ({element['quand']}) : déjà noté « {statuts.get(deja['statut'], deja['statut'])} »"
+            + (f" par {deja['soignant']}" if deja.get("soignant") else "")
+            + " — votre saisie différée n'a rien écrasé.", status_code=409)
+    return PlainTextResponse("Enregistré.")
 
 
 def _annoncer_action(request: Request, action: str | None, actions: dict, destinataires: str):

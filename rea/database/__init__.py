@@ -433,6 +433,11 @@ class Base:
                 ),
             )
 
+    def revision(self) -> int:
+        """Change à chaque écriture : un écran qui se rafraîchit la compare à
+        celle qu'il affiche, et ne se redessine que si elle a bougé."""
+        return self._dernier_mouvement()
+
     # -- sauvegardes (SPEC §2.2) --------------------------------------------
     def _dernier_mouvement(self) -> int:
         """Le rang de la dernière trace au journal : toute écriture en laisse

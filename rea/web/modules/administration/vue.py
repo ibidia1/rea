@@ -25,6 +25,7 @@ SECTIONS = (
     ("journal", "Journal", None),
     ("fiches", "Fiches imprimées", None),
     ("referentiels", "Référentiels", None),
+    ("etiquettes", "Étiquettes des lits", None),
     ("molecules", "Molécules", None),
     ("essai", "Essayer un rôle", "comptes"),
     ("protocoles", "Protocoles", "protocoles"),
@@ -328,3 +329,35 @@ def tester(saisie: dict) -> bool | None:
         "code": "essai", "libelle": "essai", "message": "", "conditions": conditions,
         "combinaison": saisie["combinaison"]})
     return regles_dom.declenchee(regle, faits)
+
+
+# -- étiquettes des lits -----------------------------------------------------------------
+
+def adresse_valide(adresse: str | None) -> str | None:
+    """« http://192.168.1.10:8502 » : un schéma http(s) et un hôte, rien
+    d'autre (pas de chemin, pas d'identifiant) — c'est ce qui sera imprimé."""
+    from urllib.parse import urlsplit
+
+    if not adresse:
+        return None
+    morceaux = urlsplit(adresse.strip())
+    if morceaux.scheme not in ("http", "https") or not morceaux.hostname or morceaux.username \
+            or morceaux.path not in ("", "/") or morceaux.query or morceaux.fragment:
+        return None
+    return f"{morceaux.scheme}://{morceaux.netloc}"
+
+
+def etiquettes(adresse: str, nb_lits: int) -> list[dict]:
+    """Un QR par lit : il ne contient que l'adresse de la page du lit, aucune
+    donnée de patient (Dossier NéoParcours §13.6). Lu par l'appareil photo du
+    téléphone, ce qui marche en HTTP ; la page demande la connexion."""
+    import segno
+    from markupsafe import Markup
+
+    rendu = []
+    for lit in range(1, nb_lits + 1):
+        url = f"{adresse}/lit/{lit}"
+        qr = segno.make(url, error="m", micro=False)
+        rendu.append({"lit": lit, "url": url,
+                      "svg": Markup(qr.svg_inline(scale=5, border=2, dark="#111", omitsize=True))})
+    return rendu

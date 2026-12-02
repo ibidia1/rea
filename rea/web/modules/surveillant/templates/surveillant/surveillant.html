@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block titre_page %}Surveillance du service{% endblock %}
+{% block contenu %}
+<h1>Surveillance du service</h1>
+<nav class="choix-voie onglets-poste" aria-label="Vue">
+  {% for code, libelle in vues %}<a class="bouton {{ 'actif' if code == vue else 'discret' }}" href="/surveillant?vue={{ code }}">{{ libelle }}</a>{% endfor %}
+</nav>
+
+{% if vue == "urgent" %}
+<p class="poste-titre"><strong>{{ u.poste.titre }}</strong></p>
+<div class="cartes-3">
+  <section class="bloc {{ 'alerte' if u.sans_infirmier else 'ok' }}">
+    <h2 class="bloc-titre">Malades sans infirmier sur ce poste · {{ u.sans_infirmier | length }}</h2>
+    {% if u.sans_infirmier %}<ul>{% for s in u.sans_infirmier %}<li>Lit {{ s.lit_admission }} · {{ s.nom_affichage }}</li>{% endfor %}</ul>
+    <p><a class="bouton" href="/surveillant?vue=equipe">Affecter</a></p>
+    {% else %}<p>Chaque malade a un infirmier.</p>{% endif %}
+  </section>
+  <section class="bloc {{ 'alerte' if u.retards else 'ok' }}">
+    <h2 class="bloc-titre">Prises et prélèvements en retard · {{ u.retards | length }} malade(s)</h2>
+    {% if u.retards %}<ul>{% for r in u.retards %}<li><strong>Lit {{ r.lit }} · {{ r.nom }}</strong> —
+      {% for e in r.elements %}{{ e.texte }} ({{ e.quand }}){% if not loop.last %}, {% endif %}{% endfor %}</li>{% endfor %}</ul>
+    {% else %}<p>Rien en retard sur ce poste.</p>{% endif %}
+  </section>
+  <section class="bloc {{ 'alerte' if u.non_donnes else 'ok' }}">
+    <h2 class="bloc-titre">Non-donnés qui demandent une action</h2>
+    {% if u.non_donnes %}
+    {% for titre, action, lignes in u.non_donnes %}<h3>{{ titre }} ({{ lignes | length }})</h3>
+      <ul>{% for l in lignes %}<li><strong>{{ l.produit }}</strong> ({{ l.voie }}) à {{ "%02d" | format(l.heure_prevue) }} h — lit {{ l.lit_admission }}, {{ l.nom_affichage }}, matricule {{ l.matricule }}
+        <br><span class="legende">{{ l.libelle_motif }}{% if l.motif %} — {{ l.motif }}{% endif %}{% if l.soignant %} · noté par {{ l.soignant }}{% endif %}</span></li>{% endfor %}</ul>
+    {% endfor %}
+    {% else %}<p>Aucun non-donné qui demande une action. Les motifs sans action (bloc, à jeun, suspendu) n'y figurent pas.</p>{% endif %}
+  </section>
+</div>
+{% if u.alertes %}
+<section class="bloc alerte"><h2 class="bloc-titre">Relevés hors norme à traiter · {{ u.alertes | length }}</h2>
+  <ul class="alertes">{% for g in u.alertes %}{% set avec_patient = True %}{% include "surveillance/_releve_alerte.html" %}{% endfor %}</ul></section>
+{% endif %}
+
+{% elif vue == "equipe" %}
+<form method="get" action="/surveillant" class="grille-champs"><input type="hidden" name="vue" value="equipe">
+  <div><label for="jour">Jour de prise de poste</label><input id="jour" name="jour" value="{{ jour | date_fr }}" inputmode="numeric"></div>
+  <div><button class="bouton" type="submit">Afficher</button></div></form>
+<div class="cartes-3">
+{% for c in e.colonnes %}
+  <section class="bloc {{ '' if c.soignants else 'brouillon' }}"><h2 class="bloc-titre">{{ c.titre }}</h2>
+  {% for s in c.soignants %}<div class="soignant-poste"><strong>{{ s.nom }}</strong>{% if s.telephone %} · <a href="tel:{{ s.telephone | replace(' ', '') }}">{{ s.telephone }}</a>{% endif %}
+    <ul>{% for a in s.lits %}<li class="en-ligne">Lit {{ a.lit_admission }} · {{ a.nom_affichage }}
+      <form method="post" action="/surveillant/affectation/{{ a.id }}/retirer" class="en-ligne"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="jour" value="{{ jour }}"><button class="bouton discret mini" type="submit">Retirer</button></form></li>{% endfor %}</ul></div>
+  {% else %}<p class="legende">Personne n'a encore pris ce poste.</p>{% endfor %}
+  </section>
+{% endfor %}
+</div>
+<details class="bloc depliant-bloc"><summary>Affecter un soignant à un patient</summary>
+  <p class="legende">Normalement, l'infirmier choisit ses malades en prenant son poste. Ceci sert à rattraper un oubli, ou à réaffecter quelqu'un appelé ailleurs.</p>
+  {% if e.soignants %}
+  <form method="post" action="/surveillant/affecter" class="grille-champs"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="jour" value="{{ jour }}">
+    <div><label for="soignant">Soignant</label><select id="soignant" name="soignant" required><option value="" selected disabled>Choisir</option>{% for u in e.soignants %}<option value="{{ u.id }}">{{ u.nom }}</option>{% endfor %}</select></div>
+    <div><label for="sejour">Patient</label><select id="sejour" name="sejour" required><option value="" selected disabled>Choisir</option>{% for s in e.sejours %}<option value="{{ s.id }}">Lit {{ s.lit_admission }} — {{ s.nom_affichage }}</option>{% endfor %}</select></div>
+    <div><label for="vacation">Vacation</label><select id="vacation" name="vacation">{% for c, l in e.vacations %}<option value="{{ c }}">{{ l }}</option>{% endfor %}</select></div>
+    <div><button class="bouton principal" type="submit">Affecter</button></div></form>
+  {% else %}<p class="message attention">Aucun compte infirmier n'existe encore.</p>{% endif %}
+</details>
+
+{% elif vue == "nouveautes" %}
+<form method="get" action="/surveillant" class="grille-champs"><input type="hidden" name="vue" value="nouveautes">
+  <div><label for="jours">Depuis combien de jours</label><input id="jours" name="jours" value="{{ jours }}" inputmode="numeric"></div>
+  <div><button class="bouton" type="submit">Afficher</button></div></form>
+<p class="legende">Ajouts et arrêts, du plus récent au plus ancien. Le matricule est là parce que c'est lui qu'on donne à la pharmacie ; un arrêt est une commande à ne pas passer.</p>
+{% if evenements %}
+<ul class="nouveautes">{% for ev in evenements %}<li class="{{ ev.genre }}">{{ ev.texte }}<br><span class="legende">{{ ev.quand_lisible }}{% if ev.auteur %} · {{ ev.auteur }}{% endif %}</span></li>{% endfor %}</ul>
+{% else %}<p class="message info">Aucun changement de prescription depuis {{ jours }} jour(s).</p>{% endif %}
+
+{% else %}
+<form method="get" action="/surveillant" class="grille-champs"><input type="hidden" name="vue" value="medicaments">
+  <div><label for="jour-m">Pour la journée du</label><input id="jour-m" name="jour" value="{{ jour | date_fr }}" inputmode="numeric"></div>
+  <div><button class="bouton" type="submit">Afficher</button></div></form>
+<p class="legende">Les traitements en cours ce jour-là, patient par patient. Soins, kiné et surveillance n'y figurent pas : ils ne se commandent pas.</p>
+{% for p in patients %}
+<section class="bloc"><h2 class="bloc-titre">Lit {{ p.lit }} — {{ p.patient }} · matricule {{ p.matricule }}</h2>
+  <table class="tableau large"><tbody>{% for l in p.lignes %}<tr><th scope="row">{{ l.voie }}</th><td class="note">{{ l.detail }}</td><td>{{ l.jour }}</td></tr>{% endfor %}</tbody></table></section>
+{% else %}<p class="message info">Aucun traitement à commander pour cette journée.</p>{% endfor %}
+{% endif %}
+{% endblock %}

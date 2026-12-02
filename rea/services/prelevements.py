@@ -17,8 +17,6 @@ fait doit dire **pourquoi**, dans une liste et non en texte libre.
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from .. import listes
 from ..database import Base
 from ..models import vacations as dom_vacations
@@ -124,7 +122,13 @@ def noter(
     motif_code: str | None = None,
     motif: str = "",
     utilisateur_id: str | None = None,
+    quand: str | None = None,
+    sans_ecraser: bool = False,
 ) -> str:
+    """Note un prélèvement ; mêmes règles que `administrations.noter` pour
+    `quand` et `sans_ecraser`."""
+    from .administrations import DejaNotee, heure_de_saisie
+
     if statut not in STATUTS:
         raise ValueError(f"Statut inconnu : {statut}")
     if statut == NON_FAIT and not motif_code:
@@ -137,14 +141,19 @@ def noter(
     # mille écritures, tous de cette forme.
     with base.transaction():
         existante = base.une_ligne(
-            "SELECT id FROM prelevement WHERE sejour_id = ? AND date_jour = ? "
-            "AND examen_code = ? AND heure_prevue = ? AND supprime = 0",
+            "SELECT p.id, p.statut, u.nom AS soignant FROM prelevement p "
+            "LEFT JOIN utilisateur u ON u.id = p.cree_par WHERE p.sejour_id = ? "
+            "AND p.date_jour = ? AND p.examen_code = ? AND p.heure_prevue = ? AND p.supprime = 0",
             (sejour_id, date_jour, examen_code, heure_prevue),
         )
+        if existante and sans_ecraser:
+            if existante["statut"] == statut:
+                return existante["id"]
+            raise DejaNotee(existante)
         valeurs = {
             "statut": statut, "motif_code": motif_code or None,
             "motif": (motif or "").strip() or None,
-            "date_heure_reelle": datetime.now().isoformat(timespec="minutes"),
+            "date_heure_reelle": heure_de_saisie(quand),
         }
         if existante:
             base.mettre_a_jour("prelevement", existante["id"], valeurs,

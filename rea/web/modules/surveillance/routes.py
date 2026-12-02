@@ -60,7 +60,7 @@ def surveillance(request: Request, sejour_id: str, compte: dict = Lecteur):
         "groupes": alertes_service.regrouper(vue.alertes_du_jour(base, sejour_id, jour)),
         "conduites": alertes_service.conduites(qui) if qui else [],
         "normes_signees": dom.normes_signees(),
-        "retour": f"/sejour/{sejour_id}/surveillance?jour={jour}",
+        "retour": f"/sejour/{sejour_id}/surveillance?jour={jour}", "rafraichir": True,
     }, compte=compte)
 
 
@@ -72,7 +72,7 @@ def alertes(request: Request, compte: session.Connecte):
     return rendre(request, "surveillance/alertes.html", {
         "groupes": alertes_service.regrouper(alertes_service.ouvertes(session.base(request))),
         "conduites": alertes_service.conduites(qui), "retour": "/alertes",
-        "normes_signees": dom.normes_signees(),
+        "normes_signees": dom.normes_signees(), "rafraichir": True,
     }, compte=compte)
 
 

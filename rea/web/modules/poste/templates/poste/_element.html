@@ -25,7 +25,7 @@
     {% if not e.note %}
     <details class="pas-fait">
       <summary>{{ "Pas donné…" if e.genre == "prise" else "Pas prélevé…" }}</summary>
-      <form method="post" action="/poste/sejour/{{ e.sejour_id }}/noter" class="formulaire" {{ cible }}>{{ champs }}
+      <form method="post" action="/poste/sejour/{{ e.sejour_id }}/noter" class="formulaire" data-hors-ligne="{{ e.texte }} · {{ e.quand }}" {{ cible }}>{{ champs }}
         <label for="m-{{ e.id }}">Pourquoi ?</label>
         <select id="m-{{ e.id }}" name="motif_code" required>
           <option value="" selected disabled>Choisir un motif</option>
@@ -43,7 +43,7 @@
     <form method="post" action="/poste/sejour/{{ e.sejour_id }}/noter" {{ cible }}>{{ champs }}
       <button class="bouton discret" type="submit" name="action" value="annuler">Annuler</button></form>
   {% else %}
-    <form method="post" action="/poste/sejour/{{ e.sejour_id }}/noter" {{ cible }}>{{ champs }}
+    <form method="post" action="/poste/sejour/{{ e.sejour_id }}/noter" data-hors-ligne="{{ e.texte }} · {{ e.quand }}" {{ cible }}>{{ champs }}
       <button class="bouton principal geste" type="submit" name="action" value="fait">{{ "Vérifié" if e.continu else ("Donné" if e.genre == "prise" else "Prélevé") }}</button></form>
   {% endif %}
   </div>

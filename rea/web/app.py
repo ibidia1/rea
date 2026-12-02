@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Callable
 
 from fastapi import FastAPI, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -32,13 +32,14 @@ from .modules.prescrit import routes as prescrit
 from .modules.recherche import routes as recherche
 from .modules.sortie import routes as sortie
 from .modules.surveillance import routes as surveillance
+from .modules.surveillant import routes as surveillant
 from .modules.visite import routes as visite
 
 ICI = Path(__file__).resolve().parent
 
 #: Les modules montés, dans l'ordre. Ajouter un écran = ajouter son module ici.
 MODULES = (connexion, lits, admission, identite, visite, prescrit, actes, bilans, evolution,
-           sortie, recherche, administration, poste, surveillance)
+           sortie, recherche, administration, poste, surveillance, surveillant)
 
 #: Une session dure une garde : douze heures, puis il faut se reconnecter.
 DUREE_SESSION_S = 12 * 3600
@@ -115,6 +116,10 @@ def creer_app(fabrique_base: Callable[[], Base] = obtenir_base,
         # L'infirmier arrive sur son poste ; qui prescrit, sur les lits.
         if session.peut(compte, "administrations") and not session.peut(compte, "dossier_ecrire"):
             return RedirectResponse("/poste", status_code=303)
+        # Le surveillant arrive sur son écran ; qui signe les protocoles
+        # (senior, administrateur), sur les lits.
+        if session.peut(compte, "supervision") and not session.peut(compte, "protocoles"):
+            return RedirectResponse("/surveillant", status_code=303)
         if session.peut(compte, "dossier_lire"):
             return RedirectResponse("/lits", status_code=303)
         return rendre(request, "a_venir.html", {
@@ -154,6 +159,10 @@ def creer_app(fabrique_base: Callable[[], Base] = obtenir_base,
         if request.headers.get("hx-request"):
             reponse.headers["HX-Redirect"] = "/verrou"
         return reponse
+
+    @app.exception_handler(session.RienDeNeuf)
+    def _rien_de_neuf(_request: Request, _exc):
+        return Response(status_code=204)
 
     @app.exception_handler(session.CodeProvisoire)
     def _code_provisoire(_request: Request, _exc):

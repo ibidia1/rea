@@ -338,3 +338,15 @@ def test_editer_une_regle(client, base, dossiers_isoles):
     # Un fichier inconnu ne s'écrit pas.
     _poster(client, f"{page}/inconnu", {**regle, "action": "enregistrer"}, page=page)
     assert "inconnu" not in aides.noms_fichiers()
+
+
+def test_la_planche_d_etiquettes_des_lits(client, base):
+    _admin(client, base)
+    # Depuis le serveur lui-même : pas d'étiquettes, on demande l'adresse du réseau.
+    page = client.get("/administration/etiquettes", headers={"host": "localhost:8502"}).text
+    assert "ouverte depuis le serveur lui-même" in page and "<svg" not in page
+    page = client.get("/administration/etiquettes?adresse=http://192.168.1.10:8502").text
+    assert page.count("<svg") == 12 and "http://192.168.1.10:8502/lit/12" in page
+    # Une adresse avec un chemin ou un identifiant est refusée.
+    for mauvaise in ("javascript:alert(1)", "http://x/y", "http://moi@hote:8502"):
+        assert "Adresse refusée" in client.get(f"/administration/etiquettes?adresse={mauvaise}").text

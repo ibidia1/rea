@@ -7,6 +7,7 @@ autre. La page commune (`base.html`) vit dans `rea/web/templates/`.
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 from fastapi import Request
@@ -98,8 +99,16 @@ def rendre(request: Request, nom: str, contexte: dict | None = None, *,
         "csrf": session.jeton(request),
         "demonstration": config.DEMONSTRATION,
         "chemin": request.url.path,
-        "messages": session.messages(request),
+        # Un rafraîchissement automatique ne consomme pas les messages : ils
+        # attendent la prochaine page que quelqu'un ouvre vraiment.
+        "messages": [] if request.headers.get("x-rea-battement") else session.messages(request),
         "alertes_ouvertes": _alertes_ouvertes(request, compte),
+        "adresse": request.url.path + (f"?{request.url.query}" if request.url.query else ""),
+        # L'heure du serveur, en millisecondes : le téléphone compare la sienne
+        # et prévient s'il dérive (une mesure mal datée est une mesure fausse).
+        "heure_serveur": int(time.time() * 1000),
     }
     valeurs.update(contexte or {})
+    if valeurs.get("rafraichir"):
+        valeurs["revision"] = session.revision(request)
     return gabarits.TemplateResponse(request, nom, valeurs, status_code=statut)

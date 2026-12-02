@@ -15,7 +15,7 @@ gardé à côté.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from ..database import Base
 
@@ -35,6 +35,31 @@ ACTIONS = {
     "abord": "Voie ou sonde à poser",
     "medical": "Avis médical à prendre",
 }
+
+
+class DejaNotee(Exception):
+    """Une saisie différée trouve la prise déjà notée autrement : elle
+    n'écrase rien (Dossier NéoParcours, D33)."""
+
+    def __init__(self, existante: dict):
+        super().__init__(existante.get("statut"))
+        self.existante = existante
+
+
+def heure_de_saisie(quand: str | None) -> str:
+    """L'heure où le geste a été fait (une saisie gardée par le téléphone
+    pendant une coupure part plus tard) ; maintenant si elle est absente,
+    dans le futur, ou plus vieille qu'un jour — une horloge déréglée ne
+    date pas un soin."""
+    maintenant = datetime.now()
+    try:
+        instant = datetime.fromisoformat(quand) if quand else None
+    except ValueError:
+        instant = None
+    if instant is None or instant > maintenant + timedelta(minutes=2) \
+            or instant < maintenant - timedelta(days=1):
+        instant = maintenant
+    return instant.isoformat(timespec="minutes")
 
 
 def libelle_motif(code: str | None) -> str:
@@ -72,8 +97,14 @@ def noter(
     motif_code: str | None = None,
     motif: str | None = None,
     utilisateur_id: str | None = None,
+    quand: str | None = None,
+    sans_ecraser: bool = False,
 ) -> str:
     """Note une prise. Repasser sur la même prise corrige la précédente.
+
+    `quand` : l'heure du geste, si elle n'est pas maintenant. `sans_ecraser`
+    (saisie différée) : une prise déjà notée autrement lève `DejaNotee` ; déjà
+    notée pareil, rien ne change (un envoi répété ne compte pas deux fois).
 
     Une correction n'est pas une seconde administration : l'index unique
     l'interdit, et c'est voulu — deux lignes pour la même prise se
@@ -89,15 +120,20 @@ def noter(
     # mille écritures, tous de cette forme.
     with base.transaction():
         existante = base.une_ligne(
-            "SELECT id, version FROM administration WHERE ligne_id = ? "
-            "AND date_jour = ? AND heure_prevue = ? AND supprime = 0",
+            "SELECT a.id, a.version, a.statut, u.nom AS soignant FROM administration a "
+            "LEFT JOIN utilisateur u ON u.id = a.cree_par WHERE a.ligne_id = ? "
+            "AND a.date_jour = ? AND a.heure_prevue = ? AND a.supprime = 0",
             (ligne_id, date_jour, heure_prevue),
         )
+        if existante and sans_ecraser:
+            if existante["statut"] == statut:
+                return existante["id"]
+            raise DejaNotee(existante)
         valeurs = {
             "statut": statut,
             "motif_code": motif_code or None,
             "motif": (motif or "").strip() or None,
-            "date_heure_reelle": datetime.now().isoformat(timespec="minutes"),
+            "date_heure_reelle": heure_de_saisie(quand),
         }
         if existante:
             base.mettre_a_jour("administration", existante["id"], valeurs,
