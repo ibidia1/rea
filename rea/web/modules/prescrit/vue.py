@@ -22,6 +22,7 @@ from ....services import affectations as affectations_service
 from ....services import dispositifs as dispositifs_service
 from ....services import medicaments as medicaments_service
 from ....services import pancarte as pancarte_service
+from ....services import premieres_prises as premieres_service
 from ....services import prescriptions as prescriptions_service
 from ....services import vitesses as vitesses_service
 from ...gabarits import nombre
@@ -125,6 +126,7 @@ def pancarte(base: Base, sejour: dict, jour: str) -> dict:
         "soignants": soignants(base, sid),
         "non_donnes": non_donnes(base, sid, jour),
         "bilans_a_demander": bilans_a_demander(donnees["bilans_demandes"]),
+        "premieres_prises": premieres_prises(base, sejour, jour),
     }
 
 
@@ -281,3 +283,36 @@ def posologie(base: Base, ligne: dict) -> dict:
         "unites": list(listes.UNITES),
         "rythmes": [(c, listes.libelle(listes.RYTHMES, c)) for c in listes.codes(listes.RYTHMES)],
     }
+
+
+# -- prises tombées avant l'arrivée (option D) ------------------------------------------
+
+def premieres_prises(base: Base, sejour: dict, jour: str) -> dict | None:
+    """Le jour de l'admission : chaque ligne dont une prise tombe avant
+    l'arrivée, avec ce qui a été décidé — ou rien, et c'est à décider."""
+    concernees = premieres_service.lignes_concernees(base, sejour, jour)
+    if not concernees:
+        return None
+    arrivee = concernees[0]["arrivee"]
+    ordre = list(dom.heures_de_la_journee())
+    rang = ordre.index(arrivee[0])
+    lignes = []
+    for c in concernees:
+        horaires = {h % 24 for h in dom.horaires_pour_rythme(c["ligne"].get("rythme"),
+                                                             c["ligne"].get("horaires_override"))}
+        d = c["decision"]
+        lignes.append({
+            "ligne_id": c["ligne"]["id"],
+            "produit": virgule(" ".join(m for m in (dom.libelle_court(c["ligne"]),
+                                                    dom.dose_affichee(c["ligne"])) if m)),
+            "tombees": ", ".join(f"{h:02d} h" for h in sorted(c["tombees"], key=ordre.index)),
+            "prochaine": f"{c['prochaine']:02d} h" if c["prochaine"] is not None else "demain",
+            "decision": d, "texte": c["texte"],
+            "heures_donner": [h for h in ordre[rang:] if h not in horaires],
+            "heures_recue": ordre[:rang + 1],
+            "heure_donner": d["heure"] if d and d["choix"] == premieres_service.DONNER else arrivee[0],
+            "heure_recue": d["heure"] if d and d["choix"] == premieres_service.DEJA_RECUE else arrivee[0],
+        })
+    return {"arrivee": f"{arrivee[0]:02d}:{arrivee[1]:02d}", "lignes": lignes,
+            "a_decider": sum(1 for l in lignes if l["decision"] is None),
+            "choix": premieres_service.CHOIX}

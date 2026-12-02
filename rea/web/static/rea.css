@@ -507,3 +507,7 @@ ul.demandes-bilans { list-style: none; padding: 0; margin: 4px 0 12px; }
 ul.demandes-bilans li { display: flex; gap: 10px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--ligne); }
 ul.demandes-bilans li .num { min-width: 3.2rem; font-family: "IBM Plex Mono", monospace; }
 ul.demandes-bilans li form { margin-left: auto; }
+.premiere-prise { padding: 8px 0; border-bottom: 1px solid var(--ligne); }
+.choix-premiere { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-top: 6px; }
+.choix-premiere label.case select { min-height: 32px; padding: 2px 6px; }
+.choix-premiere input[name=precision] { min-width: 240px; }

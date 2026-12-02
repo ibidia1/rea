@@ -21,6 +21,7 @@ from ..database import Base
 from ..models import prescription as dom
 from ..models.dates import parse_date
 from . import avis as avis_service
+from . import premieres_prises as premieres_prises_service
 from . import bilans as bilans_service
 from . import dispositifs as dispositifs_service
 from . import evolution as evolution_service
@@ -69,6 +70,10 @@ class DossierFeuille:
     admission: tuple | None = None
     # Les cures menées à leur terme avant ce jour — « 10 J Imipénème ».
     cures_terminees: list = field(default_factory=list)
+    # Le jour de l'admission : pour chaque ligne dont une prise tombe avant
+    # l'arrivée, ce que le médecin a décidé (services/premieres_prises.py),
+    # ou None s'il n'a pas encore décidé — la feuille l'écrit sur la ligne.
+    premieres_prises: dict = field(default_factory=dict)
 
 
 def _vitesses(base: Base, sejour_id: str, date_jour: str, lignes: list, etats) -> dict:
@@ -107,6 +112,8 @@ def rassembler(base: Base, sejour_id: str, date_jour: str) -> DossierFeuille:
         date_jour, sejour.get("date_admission"), sejour.get("heure_admission")
     )
     demain = (parse_date(date_jour) + timedelta(days=1)).isoformat()
+    premieres = {c["ligne"]["id"]: c["decision"]
+                 for c in premieres_prises_service.lignes_concernees(base, sejour, date_jour)}
     etats = tuple(dispositifs_service.etats(base, sejour_id, date_jour))
 
     sofa = scores_service.sofa(base, sejour_id, date_jour)
@@ -154,4 +161,5 @@ def rassembler(base: Base, sejour_id: str, date_jour: str) -> DossierFeuille:
             ).items()
         },
         admission=admission,
+        premieres_prises=premieres,
     )

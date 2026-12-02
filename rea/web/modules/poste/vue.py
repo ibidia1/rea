@@ -30,6 +30,7 @@ from ....models.dates import age_ans, jour_hospitalisation
 from ....services import administrations as adm_service
 from ....services import affectations as affectations_service
 from ....services import prelevements as prelevements_service
+from ....services import premieres_prises as premieres_service
 from ....services import prescriptions as prescriptions_service
 from ....services import sejours as sejours_service
 from ....services import supervision as supervision_service
@@ -132,8 +133,22 @@ def taches(base: Base, sejour: dict, poste: dict, maintenant: datetime | None = 
         dom_prescription.admission_sur_la_journee(
             jour, sejour.get("date_admission"), sejour.get("heure_admission")))
     notees = adm_service.du_jour(base, sid, jour)
+    a_donner = list(dom_vacations.prises_de_la_vacation(lignes, poste["vacation"], avant))
+    # Le jour de l'admission (option D) : une première dose que le médecin a
+    # ajoutée à l'arrivée est une prise comme les autres, à son heure.
+    concernees = premieres_service.lignes_concernees(base, sejour, jour)
+    heures_poste = dom_vacations.heures(poste["vacation"])
+    premieres = set()
+    for c in concernees:
+        d = c["decision"]
+        if d and d["choix"] == premieres_service.DONNER and d["heure"] in heures_poste \
+                and (d["heure"], c["ligne"]) not in a_donner:
+            a_donner.append((d["heure"], c["ligne"]))
+            premieres.add((c["ligne"]["id"], d["heure"]))
+    rang = {h: i for i, h in enumerate(heures_poste)}
+    a_donner.sort(key=lambda p: (rang.get(p[0], 99), p[1].get("produit") or ""))
     prises = []
-    for heure, ligne in dom_vacations.prises_de_la_vacation(lignes, poste["vacation"], avant):
+    for heure, ligne in a_donner:
         note = notees.get((ligne["id"], heure))
         instant = dom_vacations.instant_du_releve(jour, heure)
         # Ce qui coule sans heure de prise (seringue, perfusion) : à vérifier
@@ -142,8 +157,9 @@ def taches(base: Base, sejour: dict, poste: dict, maintenant: datetime | None = 
         prises.append({
             "genre": "prise", "id": f"p-{ligne['id']}-{heure}", "sejour_id": sid,
             "ligne_id": ligne["id"], "heure": heure, "instant": instant, "quand": quand(instant),
-            "texte": _virgule(" ".join(m for m in (dom_prescription.libelle_court(ligne),
-                                                   dom_prescription.dose_affichee(ligne)) if m)),
+            "texte": ("1re dose — " if (ligne["id"], heure) in premieres else "")
+            + _virgule(" ".join(m for m in (dom_prescription.libelle_court(ligne),
+                                            dom_prescription.dose_affichee(ligne)) if m)),
             "voie": listes.VOIES.get(ligne.get("voie"), {}).get("titre", ligne.get("voie") or ""),
             "continu": continu,
             "note": note, "fait": bool(note and note["statut"] == adm_service.DONNE),
@@ -168,6 +184,11 @@ def taches(base: Base, sejour: dict, poste: dict, maintenant: datetime | None = 
             "etat": FAIT if note else _etat(instant, maintenant),
         })
     return {"prises": prises, "prelevements": prelevements,
+            # Ce que le médecin a décidé (ou pas encore) des prises tombées
+            # avant l'arrivée : l'infirmier le lit, il ne le décide pas.
+            "premieres": [{"texte": _virgule(dom_prescription.libelle_court(c["ligne"])),
+                           "note": premieres_service.texte(c["decision"]),
+                           "a_decider": c["decision"] is None} for c in concernees],
             "si_besoin": [{"texte": _virgule(dom_prescription.libelle_court(l)),
                            "condition": l.get("condition_texte") or "si besoin"}
                           for l in dom_vacations.prises_conditionnelles(lignes)]}

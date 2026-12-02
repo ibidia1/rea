@@ -494,6 +494,29 @@ CREATE TABLE IF NOT EXISTS bilan_demande (
     modifie_le        TEXT,
     modifie_par       TEXT REFERENCES utilisateur(id)
 );
+-- Le jour de l'admission, une ligne dont une prise tombe avant l'arrivée :
+-- ce que le médecin a décidé de la première prise (option D, 2 décembre).
+-- donner_a : première dose ajoutée à `heure` ; deja_recue : reçue avant
+-- l'arrivée, à `heure` ; prochain_horaire : on attend la prise suivante.
+-- Sans ligne ici, la feuille et le poste portent « 1re prise à décider ».
+CREATE TABLE IF NOT EXISTS premiere_prise (
+    id           TEXT PRIMARY KEY,
+    sejour_id    TEXT NOT NULL REFERENCES sejour(id),
+    ligne_id     TEXT NOT NULL REFERENCES prescription_ligne(id),
+    date_jour    TEXT NOT NULL,
+    choix        TEXT NOT NULL,
+    heure        INTEGER,
+    precision    TEXT,
+    cree_le      TEXT NOT NULL,
+    cree_par     TEXT REFERENCES utilisateur(id),
+    modifie_le   TEXT,
+    modifie_par  TEXT REFERENCES utilisateur(id),
+    supprime     INTEGER NOT NULL DEFAULT 0,
+    version      INTEGER NOT NULL DEFAULT 1
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_premiere_prise
+    ON premiere_prise(ligne_id, date_jour) WHERE supprime = 0;
+
 -- Un même examen peut être demandé à plusieurs heures (Hb toutes les 6 h,
 -- lactates à H0, H2, H6) : l'unicité porte sur l'examen ET l'heure. L'ancien
 -- index (un examen par jour) faisait écraser la première demande par la
