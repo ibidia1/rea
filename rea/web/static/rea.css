@@ -480,3 +480,26 @@ ul.alertes { list-style: none; padding: 0; margin: 0; }
 ul.valeurs-alerte { list-style: none; padding: 0; margin: 6px 0 0; }
 ul.valeurs-alerte li { padding: 2px 0; color: var(--alerte); }
 ul.valeurs-alerte li .pastille { margin-left: 6px; }
+.soignant-poste { padding: 4px 0 8px; border-bottom: 1px solid var(--ligne); }
+.soignant-poste ul { margin: 4px 0 0; padding-left: 18px; }
+ul.nouveautes { list-style: none; padding: 0; }
+ul.nouveautes li { border-left: 3px solid var(--ok); padding: 4px 10px; margin-bottom: 6px; background: var(--carte); }
+ul.nouveautes li.arret { border-left-color: var(--attention); }
+.file-attente { position: sticky; bottom: 0; z-index: 10; margin: 0; padding: 10px 16px; background: var(--attention); color: #fff; font-size: .9rem; }
+.file-attente .alerte-texte { color: #fff; text-decoration: underline; }
+.tache.en-attente { border-left-color: var(--attention); border-style: dashed; }
+.horloge { margin: 8px 24px; }
+
+/* -- étiquettes des lits ------------------------------------------------------ */
+.planche-etiquettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.etiquette { margin: 0; padding: 10px; border: 1px dashed var(--bordure-forte); border-radius: 6px; background: #fff; text-align: center; break-inside: avoid; }
+.etiquette svg { width: 140px; height: 140px; }
+.etiquette figcaption { display: flex; flex-direction: column; gap: 2px; color: #111; }
+.etiquette figcaption strong { font-family: "IBM Plex Mono", monospace; font-size: 1.6rem; }
+.etiquette figcaption span { font-size: .7rem; color: #444; word-break: break-all; }
+@media print {
+  .entete, .bandeau-demo, .bandeau-alertes, .bandeau-essai, .pied, .choix-voie, h1, .ne-pas-imprimer, .file-attente, .horloge, .message { display: none !important; }
+  body, .page { background: #fff; padding: 0; margin: 0; }
+  .planche-etiquettes { grid-template-columns: repeat(3, 1fr); gap: 6mm; }
+  .etiquette { border: 1px dashed #999; }
+}

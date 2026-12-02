@@ -113,12 +113,18 @@ propre à SQLite.
    signer) ouvre une alerte qui ne se ferme que par la conduite tenue,
    notée pour le relevé entier ; bandeau sur toutes les pages tant qu'il en
    reste. *Fait.*
-3. Écran du surveillant ; écrans rafraîchis toutes les 20 s quand ils sont
-   visibles ; saisies gardées dans le téléphone quand le Wi-Fi coupe, sans
-   double compte ; étiquettes QR des lits ; PostgreSQL si besoin.
+3. Écran du surveillant (ce qui ne peut pas attendre : malades sans
+   infirmier, retards du poste, non-donnés à traiter, relevés hors norme ;
+   qui s'occupe de qui, avec le téléphone ; nouveautés du prescrit ;
+   médicaments à demander). Écrans rafraîchis toutes les 20 s quand ils
+   sont visibles, jamais pendant une saisie, 204 si rien n'a bougé.
+   « Donné » et « Pas donné » gardés dans le téléphone quand le Wi-Fi coupe,
+   envoyés au retour avec l'heure du geste, sans double compte ni
+   écrasement ; écart d'horloge signalé. Planche d'étiquettes QR des lits
+   (`segno`). *Fait.*
 
-Puis **retrait de Streamlit** : d'ici là, l'écran du surveillant n'existe
-que dans l'ancienne interface.
+Reste : PostgreSQL si plusieurs postes écrivent beaucoup en même temps, et
+le **retrait de Streamlit**, qui n'a plus d'écran propre.
 
 Pendant la transition, les deux interfaces tournent sur la même base :
 l'ancienne sur le port 8501, la nouvelle sur le 8502

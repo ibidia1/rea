@@ -13,5 +13,5 @@ routeur = APIRouter()
 
 @routeur.get("/lits")
 def tableau_des_lits(request: Request, compte: dict = Depends(session.exiger("dossier_lire"))):
-    return rendre(request, "lits/tableau.html", vue.tableau(session.base(request)),
-                  compte=compte)
+    return rendre(request, "lits/tableau.html",
+                  {**vue.tableau(session.base(request)), "rafraichir": True}, compte=compte)

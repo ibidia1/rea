@@ -250,3 +250,53 @@ def test_verrouiller_tout_de_suite_et_compte_sans_code(client, base, horloge):
     horloge["t"] += 60 * 60
     assert client.get("/lits").status_code == 200
     assert 'data-verrou' not in client.get("/lits").text
+
+
+# -- les saisies différées (Wi-Fi coupé) --------------------------------------------------
+
+def _differe(client, sid, saisi_le, **champs):
+    return client.post(f"/poste/sejour/{sid}/noter", data={
+        **champs, "csrf": _jeton(client, f"/poste/sejour/{sid}")},
+        headers={"X-Rea-Differe": "1", "X-Rea-Saisi-Le": saisi_le})
+
+
+def test_une_saisie_differee_garde_l_heure_du_geste_et_ne_compte_qu_une_fois(client, base, heure, malade):
+    from rea.services import administrations
+
+    _infirmier(client, base)
+    sid, lid = malade["sejour_id"], malade["ligne_id"]
+    # L'heure réelle du geste (vingt minutes avant l'envoi), pas l'heure figée du poste.
+    geste = (datetime.now() - timedelta(minutes=20)).isoformat(timespec="minutes")
+    for _ in range(2):  # renvoyée deux fois : une seule administration
+        r = _differe(client, sid, geste, genre="prise", cle=lid, heure="8", action="fait")
+        assert r.status_code == 200 and r.text == "Enregistré."
+    note = administrations.du_jour(base, sid, AUJOURDHUI.isoformat())[(lid, 8)]
+    assert note["date_heure_reelle"] == geste
+
+
+def test_une_saisie_differee_n_ecrase_rien(client, base, heure, malade):
+    from rea.services import administrations
+
+    _infirmier(client, base)
+    sid, lid = malade["sejour_id"], malade["ligne_id"]
+    administrations.noter(base, sejour_id=sid, ligne_id=lid, date_jour=AUJOURDHUI.isoformat(),
+                          heure_prevue=8, statut="non_donne", motif_code="rupture_stock")
+    r = _differe(client, sid, MATIN.isoformat(timespec="minutes"),
+                 genre="prise", cle=lid, heure="8", action="fait")
+    assert r.status_code == 409 and "déjà noté « Non donné »" in r.text
+    assert administrations.du_jour(base, sid, AUJOURDHUI.isoformat())[(lid, 8)]["statut"] == "non_donne"
+    # « Annuler » ne s'envoie jamais en différé.
+    r = _differe(client, sid, MATIN.isoformat(timespec="minutes"),
+                 genre="prise", cle=lid, heure="8", action="annuler")
+    assert r.status_code == 422
+
+
+def test_une_heure_de_geste_absurde_est_remplacee_par_maintenant():
+    from datetime import datetime as dt
+
+    from rea.services import administrations
+
+    maintenant = dt.now().isoformat(timespec="minutes")[:13]
+    assert administrations.heure_de_saisie("2001-01-01T08:00").startswith(maintenant)
+    assert administrations.heure_de_saisie("pas une date").startswith(maintenant)
+    assert administrations.heure_de_saisie(None).startswith(maintenant)

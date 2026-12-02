@@ -336,6 +336,25 @@ def referentiels_(request: Request, compte: dict = Admin):
     })
 
 
+# -- étiquettes des lits ---------------------------------------------------------------
+
+@routeur.get("/administration/etiquettes")
+def etiquettes(request: Request, compte: dict = Admin):
+    """La planche à imprimer : une étiquette par lit, à coller au pied du lit.
+
+    L'adresse imprimée est celle par laquelle **les téléphones** joignent le
+    serveur. Ouverte depuis le serveur lui-même (« localhost »), la page
+    imprimerait des étiquettes qu'aucun téléphone ne saurait suivre : on le
+    dit, et on demande l'adresse du réseau."""
+    demandee = request.query_params.get("adresse")
+    adresse = vue.adresse_valide(demandee) or vue.adresse_valide(str(request.base_url))
+    locale = (request.url.hostname or "") in ("localhost", "127.0.0.1", "::1") and not demandee
+    return _page(request, compte, "etiquettes", "etiquettes.html", {
+        "adresse": adresse, "locale": locale, "refusee": bool(demandee) and not vue.adresse_valide(demandee),
+        "etiquettes": [] if locale else vue.etiquettes(adresse, config.NB_LITS),
+    })
+
+
 # -- molécules -------------------------------------------------------------------------
 
 @routeur.get("/administration/molecules")

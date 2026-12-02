@@ -12,6 +12,7 @@ from __future__ import annotations
 import hmac
 import secrets
 import time
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -54,6 +55,10 @@ class Interdit(Exception):
 
 class Verrouille(Exception):
     """Trop longtemps sans geste : le code est redemandé, la session reste."""
+
+
+class RienDeNeuf(Exception):
+    """Rafraîchissement automatique d'un écran qui n'a pas changé : 204."""
 
 
 class JetonInvalide(Exception):
@@ -102,7 +107,19 @@ def connecte(request: Request) -> dict:
     if compte.get("code_provisoire"):
         raise CodeProvisoire()
     surveiller_inactivite(request, compte)
+    if (request.headers.get("x-rea-battement")
+            and request.headers.get("x-rea-revision") == revision(request)):
+        # Après le verrou : un écran verrouillé reçoit la redirection, pas 204.
+        raise RienDeNeuf()
     return avec_essai(request, compte)
+
+
+def revision(request: Request) -> str:
+    """Ce qui fait changer un écran : toute écriture en base, et le passage
+    du temps (une prise devient « en retard » sans que rien ne soit écrit) —
+    d'où le quart d'heure dans la révision."""
+    maintenant = datetime.now()
+    return f"{base(request).revision()}-{maintenant:%Y%m%d%H}{maintenant.minute // 15}"
 
 
 def _maintenant() -> float:

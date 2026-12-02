@@ -9,7 +9,7 @@
   <script src="/static/htmx-2.0.4.min.js" defer></script>
   <script src="/static/rea.js" defer></script>
 </head>
-<body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'{% if compte and compte.get("pin") %} data-verrou="{{ verrou_secondes }}"{% endif %}>
+<body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'{% if compte and compte.get("pin") %} data-verrou="{{ verrou_secondes }}"{% endif %}{% if compte %} data-utilisateur="{{ compte.id }}" data-heure-serveur="{{ heure_serveur }}"{% endif %}>
   <header class="entete">
     <a class="entete-titre" href="/"><span class="titre-long">Réanimation polyvalente</span><span class="titre-court">Réa</span></a>
     {% if compte %}
@@ -19,6 +19,9 @@
       {% endif %}
       {% if peut("dossier_lire") %}
       <a href="/lits" {% if chemin.startswith("/lits") or chemin.startswith("/sejour") %}aria-current="page"{% endif %}>Tableau des lits</a>
+      {% endif %}
+      {% if peut("supervision") %}
+      <a href="/surveillant" {% if chemin.startswith("/surveillant") %}aria-current="page"{% endif %}>Surveillant</a>
       {% endif %}
       {% if peut("recherche") %}
       <a href="/recherche" {% if chemin.startswith("/recherche") %}aria-current="page"{% endif %}>Recherche</a>
@@ -45,6 +48,9 @@
       <button class="bouton discret" type="submit">Revenir à mon rôle</button></form>
   </div>
   {% endif %}
+  {# La zone qui se rafraîchit toute seule (toutes les 20 s, écran visible,
+     jamais pendant une saisie) : le serveur répond 204 si rien n'a bougé. #}
+  <div id="vivant"{% if rafraichir is defined and rafraichir %} data-rafraichi hx-get="{{ adresse }}" hx-trigger="battement from:body" hx-select="#vivant" hx-swap="outerHTML" hx-headers='{"X-Rea-Battement": "1", "X-Rea-Revision": "{{ revision }}"}'{% endif %}>
   {% if alertes_ouvertes and not chemin.startswith("/alertes") %}
   <a class="bandeau-alertes" href="/alertes" role="alert"><strong>{{ alertes_ouvertes }} relevé{{ "s" if alertes_ouvertes > 1 }} hors norme à traiter</strong><span class="titre-long"> — une valeur hors norme reste affichée tant que la conduite tenue n'est pas notée.</span></a>
   {% endif %}
@@ -60,6 +66,9 @@
     {% endfor %}
     {% block contenu %}{% endblock %}
   </main>
+  </div>
+  <div id="file-attente" class="file-attente" role="status" hidden></div>
+  <div id="horloge" class="message attention horloge" role="alert" hidden></div>
   <footer class="pied">Version {{ version }} · {{ nb_lits }} lits</footer>
 </body>
 </html>

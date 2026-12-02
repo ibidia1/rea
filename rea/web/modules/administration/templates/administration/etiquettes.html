@@ -1,0 +1,18 @@
+{% extends "administration/_cadre.html" %}
+{% block section %}
+<div class="ne-pas-imprimer">
+<p class="legende">Une étiquette par lit, à coller au pied du lit. Le code QR ne contient que l'adresse de la page du lit — <strong>aucune donnée de patient</strong> ; l'appareil photo du téléphone l'ouvre, et la page demande la connexion comme les autres. Une étiquette abîmée se réimprime d'ici.</p>
+{% if refusee %}<p class="message alerte">Adresse refusée : écrire seulement « http://adresse:port », par exemple http://192.168.1.10:8502.</p>{% endif %}
+{% if locale %}<p class="message attention">Cette page est ouverte depuis le serveur lui-même ({{ adresse }}) : des étiquettes imprimées ainsi ne mèneraient nulle part sur un téléphone. Indiquer l'adresse par laquelle les téléphones joignent le logiciel.</p>{% endif %}
+<form method="get" action="/administration/etiquettes" class="grille-champs">
+  <div><label for="adresse">Adresse du logiciel sur le réseau du service</label><input id="adresse" name="adresse" value="{{ adresse }}" placeholder="http://192.168.1.10:8502"></div>
+  <div><button class="bouton" type="submit">Préparer la planche</button></div>
+</form>
+{% if etiquettes %}<p><button class="bouton principal" type="button" data-imprimer>Imprimer la planche</button> <span class="legende">Vérifier une étiquette avec un téléphone avant d'imprimer toute la planche.</span></p>{% endif %}
+</div>
+{% if etiquettes %}
+<div class="planche-etiquettes">
+{% for e in etiquettes %}<figure class="etiquette">{{ e.svg }}<figcaption><strong>Lit {{ e.lit }}</strong><span>{{ e.url }}</span></figcaption></figure>{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

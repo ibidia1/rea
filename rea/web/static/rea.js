@@ -59,3 +59,181 @@ document.addEventListener("click", async (evenement) => {
     if (Date.now() - dernierGeste > delai) location.assign("/verrou");
   }, 15000);
 })();
+
+// Le battement : toutes les 20 s, tant que l'onglet est visible, et aussitôt
+// qu'il le redevient (Dossier NéoParcours §12). Les zones qui se rafraîchissent
+// l'écoutent (`hx-trigger="battement from:body"`) ; le serveur répond 204 si
+// rien n'a changé. Pas de `every 20s [condition]` : htmx l'évaluerait avec
+// `Function`, ce que la politique de sécurité interdit.
+(() => {
+  const battre = () => {
+    if (document.visibilityState === "visible") {
+      document.body.dispatchEvent(new CustomEvent("battement"));
+    }
+  };
+  setInterval(battre, 20000);
+  document.addEventListener("visibilitychange", battre);
+  // Jamais pendant une saisie : un rafraîchissement effacerait ce qu'on tape.
+  // Une zone où l'on a commencé à remplir un champ ne se rafraîchit plus
+  // jusqu'à ce qu'on l'envoie (la page qui suit la remplace de toute façon).
+  const marquer = (evenement) => {
+    const zone = evenement.target.closest && evenement.target.closest("[data-rafraichi]");
+    if (zone) zone.dataset.modifie = "1";
+  };
+  document.addEventListener("input", marquer);
+  document.addEventListener("change", marquer);
+  document.body.addEventListener("htmx:beforeRequest", (evenement) => {
+    const zone = evenement.detail.elt;
+    if (!zone.hasAttribute || !zone.hasAttribute("data-rafraichi")) return;
+    const actif = document.activeElement;
+    const saisie = actif && zone.contains(actif) && actif.matches("input, select, textarea");
+    if (saisie || zone.dataset.modifie || zone.querySelector("details[open]")) {
+      evenement.preventDefault();
+    }
+  });
+})();
+
+// La file d'attente hors connexion (Dossier NéoParcours §13.1, D33).
+// Si le Wi-Fi coupe au moment d'un « Donné » ou d'un « Pas donné », la saisie
+// attend dans le téléphone (localStorage : quelques saisies, quelques minutes)
+// et part au retour du réseau, avec l'heure du geste. Seuls ces ajouts
+// attendent ; le serveur n'écrase jamais ce que quelqu'un a noté entre-temps,
+// et ne compte jamais deux fois une saisie renvoyée. Une saisie ne part que
+// sous le compte qui l'a faite.
+(() => {
+  const CLE = "rea-file-attente";
+  const corps = document.body;
+  const utilisateur = corps.dataset.utilisateur;
+  if (!utilisateur) return;
+  const conflits = [];
+  const lire = () => {
+    try { return JSON.parse(localStorage.getItem(CLE) || "[]"); } catch (e) { return []; }
+  };
+  const ecrire = (file) => {
+    try { localStorage.setItem(CLE, JSON.stringify(file)); } catch (e) { /* plein ou interdit */ }
+  };
+  const deux = (n) => String(n).padStart(2, "0");
+  const horodatage = (d) =>
+    `${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}T${deux(d.getHours())}:${deux(d.getMinutes())}`;
+  // `crypto.randomUUID` n'existe pas en HTTP ; `getRandomValues`, si.
+  const identifiant = () => {
+    const octets = new Uint8Array(16);
+    crypto.getRandomValues(octets);
+    return Array.from(octets, (o) => o.toString(16).padStart(2, "0")).join("");
+  };
+  const echapper = (texte) => String(texte).replace(/[&<>"]/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  const afficher = () => {
+    const zone = document.getElementById("file-attente");
+    if (!zone) return;
+    const file = lire();
+    const miennes = file.filter((s) => s.utilisateur === utilisateur);
+    const lignes = [];
+    if (miennes.length) {
+      lignes.push(`<strong>${miennes.length} saisie(s) en attente d'envoi</strong> — elles partiront au retour du réseau : `
+        + miennes.map((s) => echapper(s.libelle)).join(" ; "));
+    }
+    if (file.length > miennes.length) {
+      lignes.push(`${file.length - miennes.length} saisie(s) d'un autre compte attendent qu'il se reconnecte sur cet appareil.`);
+    }
+    for (const c of conflits) lignes.push(`<span class="alerte-texte">${echapper(c)}</span>`);
+    zone.innerHTML = lignes.join("<br>");
+    zone.hidden = !lignes.length;
+  };
+
+  const mettreEnAttente = (formulaire, donnees) => {
+    const champs = Array.from(donnees.entries()).filter(([nom]) => nom !== "csrf");
+    const maintenant = new Date();
+    const file = lire();
+    file.push({ cle: identifiant(), url: formulaire.getAttribute("action"), champs, utilisateur,
+                saisi_le: horodatage(maintenant), libelle: formulaire.dataset.horsLigne });
+    ecrire(file);
+    const ligne = formulaire.closest("li");
+    if (ligne) {
+      ligne.classList.add("en-attente");
+      ligne.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+      const etat = ligne.querySelector(".tache-etat");
+      if (etat) etat.textContent = `En attente d'envoi — noté à ${horodatage(maintenant).slice(11)}`;
+    }
+    afficher();
+  };
+
+  const donneesDe = (evenement) => {
+    const config = evenement.detail.requestConfig || {};
+    if (config.formData) return config.formData;
+    const donnees = new FormData(evenement.detail.elt);
+    const bouton = config.triggeringEvent && config.triggeringEvent.submitter;
+    if (bouton && bouton.name) donnees.append(bouton.name, bouton.value);
+    return donnees;
+  };
+  // Hors ligne au moment du geste : on n'essaie même pas.
+  corps.addEventListener("htmx:beforeRequest", (evenement) => {
+    const formulaire = evenement.detail.elt;
+    if (navigator.onLine || !formulaire.matches || !formulaire.matches("form[data-hors-ligne]")) return;
+    evenement.preventDefault();
+    mettreEnAttente(formulaire, donneesDe(evenement));
+  });
+  // Le réseau tombe pendant l'envoi.
+  corps.addEventListener("htmx:sendError", (evenement) => {
+    const formulaire = evenement.detail.elt;
+    if (formulaire.matches && formulaire.matches("form[data-hors-ligne]")) {
+      mettreEnAttente(formulaire, donneesDe(evenement));
+    }
+  });
+
+  let enCours = false;
+  const envoyer = async () => {
+    if (enCours || !navigator.onLine) return;
+    enCours = true;
+    let envoyees = 0;
+    try {
+      const jeton = JSON.parse(corps.getAttribute("hx-headers") || "{}")["X-CSRF-Token"];
+      for (const saisie of lire()) {
+        if (saisie.utilisateur !== utilisateur) continue;
+        const donnees = new URLSearchParams(saisie.champs);
+        donnees.set("csrf", jeton);
+        let reponse;
+        try {
+          reponse = await fetch(saisie.url, {
+            method: "POST", body: donnees, credentials: "same-origin",
+            headers: { "X-CSRF-Token": jeton, "X-Rea-Differe": "1", "X-Rea-Saisi-Le": saisie.saisi_le },
+          });
+        } catch (erreur) {
+          break;  // toujours pas de réseau : on réessaiera
+        }
+        // Verrou ou session fermée : la saisie attend le déverrouillage.
+        if (reponse.redirected || reponse.status === 400 || reponse.status >= 500) break;
+        if (reponse.status === 409 || reponse.status === 422) conflits.push(await reponse.text());
+        ecrire(lire().filter((s) => s.cle !== saisie.cle));
+        envoyees += 1;
+      }
+    } finally {
+      enCours = false;
+      afficher();
+      if (envoyees) corps.dispatchEvent(new CustomEvent("battement"));
+    }
+  };
+  window.addEventListener("online", envoyer);
+  setInterval(envoyer, 30000);
+  afficher();
+  envoyer();
+
+  // L'heure de l'appareil contre celle du serveur : au-delà de dix minutes
+  // d'écart, on le dit — une mesure mal datée est une mesure fausse.
+  const serveur = Number(corps.dataset.heureServeur || 0);
+  const ecart = serveur ? Math.round((Date.now() - serveur) / 60000) : 0;
+  if (Math.abs(ecart) > 10) {
+    const zone = document.getElementById("horloge");
+    if (zone) {
+      zone.textContent = `L'heure de cet appareil diffère de ${Math.abs(ecart)} min de celle du serveur : `
+        + "la régler. Une mesure mal datée est une mesure fausse.";
+      zone.hidden = false;
+    }
+  }
+})();
+
+// « Imprimer » : un bouton plutôt qu'un raccourci clavier qu'on ne connaît pas.
+document.addEventListener("click", (evenement) => {
+  if (evenement.target.closest("[data-imprimer]")) window.print();
+});
