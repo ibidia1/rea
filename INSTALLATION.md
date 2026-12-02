@@ -123,12 +123,12 @@ dépôt, la décompresser où l'on veut, et double-cliquer `installer.bat`. Le
 dossier `donnees` n'est jamais écrasé : les dossiers patients, les comptes et
 les codes restent en place.
 
-**Quelle version tourne sur le poste ?** Elle est écrite à deux endroits :
-sous le titre de l'écran d'ouverture, avant même d'entrer, et en bas de la
-barre latérale une fois connecté. C'est la première chose à regarder quand
-quelque chose manque à l'écran — le 11 septembre, une barre latérale absente a
-coûté une demi-journée avant qu'on comprenne que le poste tournait une version
-d'avant la correction, et rien ne permettait de le dire.
+**Quelle version tourne sur le poste ?** Elle est écrite en bas de chaque
+écran (« Version 2026-12-02.1 · 12 lits »), écran de connexion compris. C'est
+la première chose à regarder quand quelque chose manque à l'écran — le 11
+septembre, un menu absent a coûté une demi-journée avant qu'on comprenne que
+le poste tournait une version d'avant la correction, et rien ne permettait de
+le dire.
 
 ### 1.5 Premier démarrage
 
@@ -145,7 +145,7 @@ qui créera ensuite tous les autres.
 
 ### 1.6 Créer les comptes du service
 
-Barre latérale → **Administration** → **Comptes**.
+Menu du haut → **Administration** → **Comptes**.
 
 Créer un compte par personne, avec son rôle et **son code d'accès**. Le
 téléphone est facultatif mais utile : il s'affiche au médecin dans le
@@ -154,7 +154,8 @@ Prescrit, pour appeler directement l'infirmier du patient.
 Le code que vous tapez pour quelqu'un d'autre est **provisoire** — la case
 est cochée d'avance. Vous le lui dites de vive voix ; à sa première entrée,
 la personne en choisit un que personne d'autre ne connaîtra, et elle pourra
-le changer quand elle veut par *Mon code d'accès*, dans la barre latérale.
+le changer quand elle veut en cliquant sur son nom, en haut à droite
+(*Mon code d'accès*).
 C'est aussi la seule façon d'ouvrir un compte une fois le logiciel sur le
 Wi-Fi (§2) : un compte sans code y est refusé à l'entrée, il ne pourrait donc
 jamais entrer pour poser le sien.

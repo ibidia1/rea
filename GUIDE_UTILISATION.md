@@ -189,7 +189,7 @@ au plus ancien, en phrases :
 > Ajout de Tienam 1 g x3/j pendant 7 jours — Ben Ali, matricule 123456, lit 3
 
 Plus besoin de relire chaque pancarte pour repérer ce que la garde a changé.
-Le curseur en haut règle la période. **Les arrêts comptent autant que les
+Le champ *Depuis combien de jours* règle la période. **Les arrêts comptent autant que les
 ajouts** : un antibiotique arrêté est une commande à ne pas passer.
 
 ### 3. Qui s'occupe de qui
@@ -410,16 +410,15 @@ de méthode. Voir la section du senior.
 
 Tout ce qui précède, plus deux responsabilités.
 
-### L'accès Admin, en haut à droite
+### L'accès à l'Administration, dans le menu du haut
 
-Le bouton **Admin** est en haut à droite de **chaque** écran. La barre
-latérale se replie sur un téléphone et se referme d'un clic par erreur ;
-l'administration, elle, doit rester à portée.
+Le lien **Administration** est dans le menu du haut de **chaque** écran.
 
-**Il n'apparaît que pour un compte administrateur.** C'est le seul rôle qui
-porte le droit « comptes » : un senior, même chef de service, ne le voit pas.
-Si le bouton manque, ce n'est pas une panne — c'est que le compte avec lequel
-vous êtes entré n'est pas administrateur.
+**Il n'apparaît que pour un compte qui y a droit.** Un senior y trouve les
+protocoles et les règles qu'il signe ; la gestion des comptes, elle, est
+réservée à l'administrateur — un senior, même chef de service, ne la voit
+pas. Si le lien ou l'écran *Comptes* manque, ce n'est pas une panne : c'est
+que le compte avec lequel vous êtes entré n'a pas ce droit.
 
 Pour le devenir, quatre cas :
 
@@ -481,13 +480,13 @@ que la personne revienne, et il redevient le sien dès qu'elle entre.
 
 ### Mon code d'accès
 
-Dans la barre latérale, sous son nom — pour tout le monde, pas seulement pour
-l'administrateur. Chacun y change le sien, l'ancien étant demandé, sans
+Un clic sur son nom, en haut à droite de chaque écran — pour tout le monde,
+pas seulement pour l'administrateur. Chacun y change le sien, l'ancien étant demandé, sans
 passer par personne : un infirmier qui prend son poste à 7 h n'a personne à
-chercher. Tant qu'un compte n'a pas de code, le bouton le dit :
-« ⚠️ Poser mon code d'accès ».
+chercher. Un code provisoire, lui, doit être remplacé dès la première entrée :
+le logiciel n'ouvre aucun écran avant.
 
-**Se déconnecter** est juste au-dessus, en haut de la barre latérale.
+**Verrouiller** et **Se déconnecter** sont juste à côté, en haut à droite.
 
 ### Un code oublié
 
