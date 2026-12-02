@@ -307,6 +307,19 @@ def _ligne_rendue(dossier, voie: str, ligne: dict, avant, *, emprunt: bool) -> d
         # (demande du service, 29 septembre).
         texte += (f' <b style="color:{COULEUR_VOIE_EMPRUNTEE};white-space:nowrap">'
                   f"({html.escape(VOIE_COURTE.get(voie, voie))})</b>")
+    # Le jour de l'admission, une prise tombée avant l'arrivée se décide
+    # ligne par ligne (option D) : la feuille écrit la décision — ou qu'il
+    # en manque une — et porte la première dose à son heure.
+    ajoutees: set[int] = set()
+    note = ""
+    if not arretee and ligne["id"] in dossier.premieres_prises:
+        decision = dossier.premieres_prises[ligne["id"]]
+        if decision and decision["choix"] == dom.PREMIERE_DONNER and decision["heure"] is not None:
+            ajoutees.add(decision["heure"])
+        couleur = "#a33b2a" if decision is None else "#14595c"
+        note = (f'<span style="font-size:8px;font-weight:700;color:{couleur};margin-left:5px;'
+                f'white-space:nowrap">{html.escape(dom.texte_premiere_prise(decision))}</span>')
+        texte += note
     # Ce qui coule porte sa vitesse dans les cases, ce qui se donne à heure
     # fixe porte un rond : deux consignes différentes, deux écritures.
     par_heure = {} if arretee else (dossier.vitesses.get(ligne["id"]) or {})
@@ -315,10 +328,10 @@ def _ligne_rendue(dossier, voie: str, ligne: dict, avant, *, emprunt: bool) -> d
         # Du texte simple quand il n'y a rien à mettre en forme : le gabarit
         # l'échappe lui-même. Sinon un seul <span> : la case est une boîte
         # flexible, qui mangerait l'espace entre le nom et la voie.
-        "produit": Brut(f"<span>{texte}</span>") if (arretee or emprunt) else produit,
+        "produit": Brut(f"<span>{texte}</span>") if (arretee or emprunt or note) else produit,
         "dose": _dose(ligne),
         "grille": _grille_vitesses(par_heure) if par_heure
-                  else _grille_heures({h for h in heures if h % 24 not in avant}),
+                  else _grille_heures({h for h in heures if h % 24 not in avant} | ajoutees),
     }
 
 

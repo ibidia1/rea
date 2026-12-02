@@ -354,6 +354,48 @@ def admission_sur_la_journee(
     return (heure, minute) if jour_adm == parse_date(date_jour) else None
 
 
+def _a_heure_fixe(ligne: dict) -> bool:
+    """Une prise à une heure donnée — ni ce qui coule, ni le « si besoin »."""
+    return (ligne.get("statut", "active") == "active"
+            and ligne.get("voie") not in ("PSE", "ENTREES")
+            and ligne.get("rythme") not in ("continu", "conditionnel"))
+
+
+#: Ce que le médecin décide d'une prise tombée avant l'arrivée (option D).
+PREMIERE_DONNER, PREMIERE_DEJA_RECUE, PREMIERE_PROCHAIN = "donner_a", "deja_recue", "prochain_horaire"
+
+
+def texte_premiere_prise(decision: dict | None) -> str:
+    """« 1re dose à 18 h », « reçue à 16 h avant l'arrivée », « 1re prise au
+    prochain horaire » — ou « 1re prise à décider » tant que rien n'est dit."""
+    if decision is None:
+        return "1re prise à décider"
+    if decision["choix"] == PREMIERE_DONNER:
+        return f"1re dose à {decision['heure']:02d} h"
+    if decision["choix"] == PREMIERE_DEJA_RECUE:
+        return (f"reçue à {decision['heure']:02d} h avant l'arrivée"
+                + (f" ({decision['precision']})" if decision.get("precision") else ""))
+    return "1re prise au prochain horaire"
+
+
+def prises_avant_arrivee(ligne: dict, avant: frozenset[int]) -> tuple[int, ...]:
+    """Les heures de prise de cette ligne qui tombent avant l'arrivée du
+    patient — celles que la feuille du premier jour ne porte pas."""
+    if not avant or not _a_heure_fixe(ligne):
+        return ()
+    return tuple(h % 24 for h in horaires_pour_rythme(ligne.get("rythme"),
+                                                      ligne.get("horaires_override"))
+                 if h % 24 in avant)
+
+
+def prochaine_prise(ligne: dict, avant: frozenset[int]) -> int | None:
+    """La première heure de prise après l'arrivée, dans la journée ; None
+    s'il n'y en a plus (une prise par jour à 8 h, patient arrivé à 18 h)."""
+    heures = {h % 24 for h in horaires_pour_rythme(ligne.get("rythme"),
+                                                   ligne.get("horaires_override"))}
+    return next((h for h in heures_de_la_journee() if h in heures and h not in avant), None)
+
+
 def heures_avant_admission(admission: tuple[int, int] | None) -> frozenset[int]:
     """Les heures de la grille qui précèdent l'arrivée du patient.
 

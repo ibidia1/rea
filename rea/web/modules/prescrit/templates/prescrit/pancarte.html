@@ -17,6 +17,32 @@
 </section>
 {% endif %}
 
+{% if p.premieres_prises %}{% set pp = p.premieres_prises %}
+<section class="bloc {{ 'alerte' if pp.a_decider else 'ok' }}" id="premieres-prises">
+  <h2 class="bloc-titre">Prises tombées avant l'arrivée ({{ pp.arrivee }}){% if pp.a_decider %} · {{ pp.a_decider }} à décider{% endif %}</h2>
+  <p class="legende">Ces prises ne sont pas sur la feuille du premier jour. Seul le médecin sait ce qui a été donné avant l'arrivée (urgences, bloc, service d'origine) : rien n'est choisi d'avance, et tant qu'une ligne n'a pas de réponse, la feuille et le poste infirmier portent « 1re prise à décider ».</p>
+  {% for l in pp.lignes %}
+  <div class="premiere-prise">
+    <div><strong>{{ l.produit }}</strong> — prise{{ "s" if "," in l.tombees }} de {{ l.tombees }} avant l'arrivée ; prochaine : {{ l.prochaine }}.
+      <span class="{{ 'alerte-texte' if not l.decision else 'legende' }}">{{ l.texte }}{% if l.decision and l.decision.get("auteur") %} — {{ l.decision.auteur }}{% endif %}</span></div>
+    {% if peut("dossier_ecrire") %}
+    <form method="post" action="/sejour/{{ dossier.sejour.id }}/premiere-prise" class="choix-premiere">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="jour" value="{{ p.jour }}">
+      <input type="hidden" name="ligne_id" value="{{ l.ligne_id }}">
+      <label class="case"><input type="radio" name="choix" value="donner_a" required {% if l.decision and l.decision.choix == "donner_a" %}checked{% endif %}> Donner une première dose à
+        <select name="heure_donner_a" aria-label="Heure de la première dose">{% for h in l.heures_donner %}<option value="{{ h }}" {% if h == l.heure_donner %}selected{% endif %}>{{ "%02d" | format(h) }} h</option>{% endfor %}</select></label>
+      <label class="case"><input type="radio" name="choix" value="deja_recue" {% if l.decision and l.decision.choix == "deja_recue" %}checked{% endif %}> Déjà reçue à
+        <select name="heure_deja_recue" aria-label="Heure où elle a été reçue">{% for h in l.heures_recue %}<option value="{{ h }}" {% if h == l.heure_recue %}selected{% endif %}>{{ "%02d" | format(h) }} h</option>{% endfor %}</select></label>
+      <label class="case"><input type="radio" name="choix" value="prochain_horaire" {% if l.decision and l.decision.choix == "prochain_horaire" %}checked{% endif %}> Attendre le prochain horaire ({{ l.prochaine }})</label>
+      <input name="precision" placeholder="Précision (ex. « faite aux urgences »)" value="{{ l.decision.precision or '' if l.decision else '' }}" aria-label="Précision">
+      <button class="bouton" type="submit">Enregistrer</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
 <div class="prescrit">
   <div class="prescrit-pancarte">
     <form class="jour" method="get" action="/sejour/{{ dossier.sejour.id }}/prescrit">

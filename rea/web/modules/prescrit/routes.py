@@ -25,6 +25,7 @@ from ....models.dates import lendemain
 from ....services import dispositifs as dispositifs_service
 from ....services import medicaments as medicaments_service
 from ....services import pancarte as pancarte_service
+from ....services import premieres_prises as premieres_service
 from ....services import prescriptions as prescriptions_service
 from ....services import vitesses as vitesses_service
 from ... import formulaires as f
@@ -393,6 +394,34 @@ def retirer_bilan(request: Request, sejour_id: str, demande_id: str,
     if prescriptions_service.retirer_bilan_demande(session.base(request), sejour_id, demande_id,
                                                    utilisateur_id=compte["id"]):
         session.annoncer(request, "Demande retirée.")
+    return _retour(sejour_id, jour)
+
+
+@routeur.post("/sejour/{sejour_id}/premiere-prise", dependencies=[session.Protege])
+def premiere_prise(request: Request, sejour_id: str, formulaire: FormData = Formulaire,
+                   compte: dict = Redacteur):
+    """Une prise tombée avant l'arrivée : le médecin dit ce qu'il en fait
+    (option D) — rien n'est choisi d'avance."""
+    base = session.base(request)
+    jour = _jour(f.texte(formulaire, "jour"))
+    entete = dossier_vue.entete(base, sejour_id)
+    if entete is None:
+        return _introuvable(request, compte)
+    choix = formulaire.get("choix") or ""
+    heure = formulaire.get(f"heure_{choix}")
+    try:
+        heure = int(heure) if heure not in (None, "") else None
+    except ValueError:
+        heure = None
+    try:
+        premieres_service.decider(base, entete["sejour"], formulaire.get("ligne_id") or "", jour,
+                                  choix, heure, formulaire.get("precision") or "",
+                                  utilisateur_id=compte["id"])
+    except ValueError as exc:
+        session.annoncer(request, str(exc), "alerte")
+    else:
+        session.annoncer(request, "Décision enregistrée : elle s'imprime sur la feuille et "
+                                  "s'affiche sur le poste infirmier.")
     return _retour(sejour_id, jour)
 
 

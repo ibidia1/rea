@@ -20,6 +20,12 @@
 <section class="bloc alerte"><h2 class="bloc-titre">Alertes à traiter · {{ groupes_alertes | length }} relevé(s)</h2>
   <ul class="alertes">{% for g in groupes_alertes %}{% set avec_patient = False %}{% include "surveillance/_releve_alerte.html" %}{% endfor %}</ul></section>
 {% endif %}
+{% if t.premieres and vue == "donner" %}
+<section class="bloc {{ 'alerte' if t.premieres | selectattr('a_decider') | list else 'info' }}">
+  <h2 class="bloc-titre">Prises tombées avant l'arrivée</h2>
+  <ul>{% for p in t.premieres %}<li><strong>{{ p.texte }}</strong> — <span class="{{ 'alerte-texte' if p.a_decider }}">{{ p.note }}{% if p.a_decider %} par le médecin{% endif %}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
 {% if vue == "surveiller" %}{% include "poste/_releve.html" %}{% else %}
 {% if not groupes %}
 <p class="message info">{{ "Rien à donner sur cette vacation." if vue == "donner" else "Rien à prélever sur cette vacation. Les examens se demandent dans le Prescrit, avec leur heure." }}</p>
