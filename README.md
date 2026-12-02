@@ -5,6 +5,8 @@
 | **[INSTALLATION.md](INSTALLATION.md)** | installer le poste serveur, le routeur du service, l'accès depuis les téléphones et les autres postes |
 | **[GUIDE_UTILISATION.md](GUIDE_UTILISATION.md)** | se servir du logiciel, un guide par métier |
 | **[SPEC.md](SPEC.md)** | la référence du projet et son journal des versions |
+| **[VERIFICATION.md](VERIFICATION.md)** | la dernière vérification (tests, revue de code, cycle de vie, conventions) et son plan d'action |
+| **[GLOSSAIRE.md](GLOSSAIRE.md)** | les termes et les sigles employés par le logiciel et sa documentation |
 
 ## État actuel
 

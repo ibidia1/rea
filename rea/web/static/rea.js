@@ -1,6 +1,9 @@
-// Le seul script de l'application en dehors de HTMX : copier un texte dans
-// le presse-papiers (le compte rendu du jour, à coller dans le DMI).
-// Deux chemins : l'API du presse-papiers quand le navigateur l'accorde,
+// Le seul script de l'application en dehors de HTMX. Quatre rôles, dans
+// cet ordre : copier un texte, verrouiller après inactivité, le battement
+// (rafraîchissement), la file d'attente hors connexion.
+//
+// Copier dans le presse-papiers (le compte rendu du jour, à coller dans le
+// DMI). Deux chemins : l'API du presse-papiers quand le navigateur l'accorde,
 // sinon execCommand. Et s'ils échouent tous les deux, le bouton le dit :
 // un bouton qui ne copie rien en silence est pire que pas de bouton.
 document.addEventListener("click", async (evenement) => {

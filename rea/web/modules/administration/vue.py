@@ -119,12 +119,18 @@ def journal(lignes: list[dict]) -> list[dict]:
 
 # -- protocoles -------------------------------------------------------------------
 
+#: Longueur maximale d'un identifiant de fichier : un nom plus long que ce que
+#: le système de fichiers accepte (255 octets) faisait une erreur 500.
+LONGUEUR_SLUG = 60
+
+
 def slug(texte: str) -> str:
     """Un identifiant de fichier sûr : minuscules, chiffres, soulignés — c'est
     aussi ce qui interdit d'écrire hors du dossier (« ../ » n'y survit pas)."""
     sans_accents = "".join(c for c in unicodedata.normalize("NFD", texte or "")
                            if unicodedata.category(c) != "Mn")
-    return re.sub(r"[^a-z0-9_]+", "_", sans_accents.lower()).strip("_")
+    propre = re.sub(r"[^a-z0-9_]+", "_", sans_accents.lower()).strip("_")
+    return propre[:LONGUEUR_SLUG].rstrip("_")
 
 
 def protocoles_installes() -> list[dict]:
