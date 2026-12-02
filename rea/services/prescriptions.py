@@ -416,10 +416,11 @@ def definir_bilans_demandes(
         base.executer(
             "UPDATE bilan_demande SET supprime = 1 WHERE journee_id = ?", (journee["id"],)
         )
-        for code, heure in examens:
+        for code, heure in dict.fromkeys(examens):
             deja = base.une_ligne(
-                "SELECT id FROM bilan_demande WHERE journee_id = ? AND examen_code = ?",
-                (journee["id"], code),
+                "SELECT id FROM bilan_demande WHERE journee_id = ? AND examen_code = ? "
+                "AND heure_prelevement = ? AND supprime = 1",
+                (journee["id"], code, heure),
             )
             if deja:
                 base.mettre_a_jour(
@@ -434,6 +435,63 @@ def definir_bilans_demandes(
                     {"journee_id": journee["id"], "examen_code": code, "heure_prelevement": heure},
                     utilisateur_id=utilisateur_id,
                 )
+
+
+def ajouter_bilans_demandes(
+    base: Base,
+    sejour_id: str,
+    date_jour: str,
+    examens: list[str],
+    heures: list[str],
+    *,
+    utilisateur_id: str | None = None,
+) -> int:
+    """Ajoute des demandes — chaque examen à chaque heure — **sans toucher
+    aux autres**. Rend le nombre de demandes nouvelles.
+
+    `definir_bilans_demandes` remplace toute la journée : demander une NFS à
+    4 h y effaçait celle de 23 h. Ici, une demande qui existe déjà n'est pas
+    dupliquée ; une demande retirée puis redemandée reprend sa ligne."""
+    ajoutees = 0
+    with base.transaction():
+        journee = obtenir_ou_creer_journee(base, sejour_id, date_jour, utilisateur_id=utilisateur_id)
+        for code in dict.fromkeys(examens):
+            for heure in dict.fromkeys(heures):
+                lignes = base.requete(
+                    "SELECT id, supprime FROM bilan_demande WHERE journee_id = ? "
+                    "AND examen_code = ? AND heure_prelevement = ?",
+                    (journee["id"], code, heure),
+                )
+                if any(not l["supprime"] for l in lignes):
+                    continue
+                if lignes:
+                    base.mettre_a_jour("bilan_demande", lignes[0]["id"], {"supprime": 0},
+                                       utilisateur_id=utilisateur_id)
+                else:
+                    base.inserer("bilan_demande", {"journee_id": journee["id"], "examen_code": code,
+                                                   "heure_prelevement": heure},
+                                 utilisateur_id=utilisateur_id)
+                ajoutees += 1
+    return ajoutees
+
+
+def retirer_bilan_demande(
+    base: Base, sejour_id: str, demande_id: str, *, utilisateur_id: str | None = None
+) -> bool:
+    """Retire une demande de ce séjour (et d'aucun autre). Rend False si elle
+    n'existe pas, est déjà retirée, ou appartient à un autre patient."""
+    # Lire puis effacer dans la même transaction : deux clics sur « Retirer »
+    # ne journalisent pas deux suppressions.
+    with base.transaction():
+        demande = base.une_ligne(
+            "SELECT d.id FROM bilan_demande d JOIN journee j ON j.id = d.journee_id "
+            "WHERE d.id = ? AND j.sejour_id = ? AND d.supprime = 0",
+            (demande_id, sejour_id),
+        )
+        if demande is None:
+            return False
+        base.supprimer_logiquement("bilan_demande", demande_id, utilisateur_id=utilisateur_id)
+    return True
 
 
 # --------------------------------------------------------------------------

@@ -494,7 +494,13 @@ CREATE TABLE IF NOT EXISTS bilan_demande (
     modifie_le        TEXT,
     modifie_par       TEXT REFERENCES utilisateur(id)
 );
-CREATE UNIQUE INDEX IF NOT EXISTS idx_bilan_demande_unique ON bilan_demande(journee_id, examen_code);
+-- Un même examen peut être demandé à plusieurs heures (Hb toutes les 6 h,
+-- lactates à H0, H2, H6) : l'unicité porte sur l'examen ET l'heure. L'ancien
+-- index (un examen par jour) faisait écraser la première demande par la
+-- seconde, sans rien dire ; il est retiré des bases existantes.
+DROP INDEX IF EXISTS idx_bilan_demande_unique;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_bilan_demande_heure
+    ON bilan_demande(journee_id, examen_code, heure_prelevement) WHERE supprime = 0;
 
 -- Snapshot immuable d'une pancarte imprimée (exception à la règle 5).
 -- Aucune mise à jour n'est permise sur cette table : on n'y ajoute que des

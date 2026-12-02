@@ -397,6 +397,38 @@ def test_bilans_a_prelever(client, base):
     assert "06:00" in page.text and "NFS" in page.text and "CRP" in page.text
 
 
+def test_le_meme_examen_a_plusieurs_heures(client, base):
+    """Hb toutes les 6 h : demander la NFS de 4 h n'efface plus celle de 23 h."""
+    from rea.services import prelevements
+
+    _compte(base)
+    sid = _patient(base)
+    _entrer(client)
+    jour = AUJOURDHUI.isoformat()
+    for heure in ("23:00", "04:00"):
+        client.post(f"/sejour/{sid}/bilans", data={
+            "jour": jour, "examen": "nfs", "heure": heure, "csrf": _jeton(client, _url_prescrit(sid))})
+    # Gaz du sang (lactates) à 10 h puis toutes les 4 h jusqu'à la fin de la journée.
+    client.post(f"/sejour/{sid}/bilans", data={
+        "jour": jour, "examen": "gds", "heure": "10h", "toutes_les": "4",
+        "csrf": _jeton(client, _url_prescrit(sid))})
+    demandes = [(d["examen_code"], d["heure"]) for d in prelevements.demandes_du_jour(base, sid, jour)]
+    assert ("nfs", 23) in demandes and ("nfs", 4) in demandes
+    assert sorted(h for c, h in demandes if c == "gds") == [2, 6, 10, 14, 18, 22]
+    # Redemander ne duplique pas ; retirer n'enlève que celle-là.
+    client.post(f"/sejour/{sid}/bilans", data={
+        "jour": jour, "examen": "nfs", "heure": "23:00", "csrf": _jeton(client, _url_prescrit(sid))})
+    assert sum(1 for d in prelevements.demandes_du_jour(base, sid, jour) if d["examen_code"] == "nfs") == 2
+    page = client.get(_url_prescrit(sid)).text
+    import re as _re
+    nfs_23 = _re.search(r'<span class="num">23:00</span> NFS\s*<form method="post" action="(/sejour/[^"]+/retirer)"', page)
+    assert nfs_23, page[page.find("demandes-bilans"):][:800]
+    client.post(nfs_23.group(1), data={"jour": jour, "csrf": _jeton(client, _url_prescrit(sid))})
+    restantes = [d["heure"] for d in prelevements.demandes_du_jour(base, sid, jour)
+                 if d["examen_code"] == "nfs"]
+    assert restantes == [4]
+
+
 def test_les_aides_htmx(client, base):
     _compte(base)
     sid = _patient(base)
