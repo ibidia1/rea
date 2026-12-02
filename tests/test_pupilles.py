@@ -68,12 +68,13 @@ def test_les_deux_pupilles_sont_relevees(base):
 # --------------------------------------------------------------------------
 
 def test_le_poste_infirmier_releve_les_pupilles():
-    src = (RACINE / "rea" / "ui" / "infirmier.py").read_text(encoding="utf-8")
-    assert "def _pupilles(" in src
-    assert "_pupilles(patient, heure, etats_saisis)" in src
+    poste = RACINE / "rea" / "web" / "modules"
+    releve = (poste / "poste" / "templates" / "poste" / "_releve.html").read_text(encoding="utf-8")
+    assert "Pupilles" in releve and "taille:" in releve and "react:" in releve
+    assert "PUPILLES" in (poste / "surveillance" / "vue.py").read_text(encoding="utf-8")
 
 
 def test_la_surveillance_affiche_les_pupilles():
-    src = (RACINE / "rea" / "ui" / "surveillance.py").read_text(encoding="utf-8")
+    src = (RACINE / "rea" / "web" / "modules" / "surveillance" / "vue.py").read_text(encoding="utf-8")
     assert "PUPILLES" in src
-    assert "_abrege_pupille" in src
+    assert "ABREGE_TAILLE" in src and "ABREGE_REACTIVITE" in src

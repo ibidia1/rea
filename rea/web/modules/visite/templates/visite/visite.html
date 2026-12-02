@@ -18,4 +18,14 @@
   </div>
   {% endfor %}
 </div>
+{# Sous les deux colonnes, sur toute la largeur : vingt-quatre heures serrées
+   dans une demi-page obligeaient à faire défiler pour lire la nuit. #}
+<section class="rea-v-bloc surveillance-visite">
+  <h2 class="rea-v-titre">Surveillance horaire — journée du {{ jour_constantes | date_fr }} (7 h → 7 h)</h2>
+  <nav class="jours en-ligne" aria-label="Jour des constantes">
+    <a class="bouton discret" href="?jour={{ jour }}&constantes={{ constantes_veille }}">← {{ constantes_veille | date_fr(court=True) }}</a>
+    <a class="bouton discret" href="?jour={{ jour }}&constantes={{ constantes_lendemain }}">{{ constantes_lendemain | date_fr(court=True) }} →</a>
+  </nav>
+  {% include "surveillance/_grille.html" %}
+</section>
 {% endblock %}

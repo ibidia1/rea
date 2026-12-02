@@ -13,14 +13,13 @@ est en train de lire.
 import importlib
 import pathlib
 
+from test_web import client  # noqa: F401  (fixture)
+
 
 def _services(nom):
     return importlib.import_module(f"rea.services.{nom}")
 
 
-def _source(module: str) -> str:
-    chemin = pathlib.Path(__file__).resolve().parent.parent / "rea" / "ui" / f"{module}.py"
-    return chemin.read_text(encoding="utf-8")
 
 
 def _sejour(base):
@@ -117,28 +116,33 @@ def test_au_plus_trois_colonnes(base):
 
 # -- le tableau des constantes, daté à part --------------------------------
 
-def test_les_constantes_ont_leur_propre_date_a_la_visite():
-    """Les deux questions ne tombent pas le même jour : on regarde le prescrit
-    d'aujourd'hui en se demandant comment s'est passée la nuit d'avant-hier.
-    Une seule date en haut de l'écran obligerait à perdre l'un pour lire
-    l'autre.
-    """
-    source = _source("visite")
-    assert "visite_jour_constantes_" in source
-    # Distincte de la clé du sélecteur principal, sinon les deux bougeraient
-    # ensemble et l'écart n'existerait pas.
-    assert 'key="visite_jour"' in source
 
 
 def test_le_tableau_des_constantes_est_en_bas_et_pleine_largeur():
     """Vingt-quatre colonnes serrées dans la demi-largeur de droite
     obligeaient à faire défiler le tableau pour lire la nuit."""
-    source = _source("visite")
-    position_colonnes = source.index("gauche, droite = st.columns")
-    position_tableau = source.index("surveillance.bloc_du_jour(")
-    assert position_tableau > position_colonnes
-    # Rendu hors du `with droite:` — donc sur toute la largeur de la page.
-    assert "st.divider()\n    _surveillance(sejour, date_jour_str)" in source
+    gabarit = (pathlib.Path(__file__).resolve().parent.parent / "rea" / "web" / "modules"
+               / "visite" / "templates" / "visite" / "visite.html").read_text(encoding="utf-8")
+    fin_colonnes = gabarit.index('<div class="visite">')
+    fin_colonnes = gabarit.index("</div>\n{#", fin_colonnes)
+    assert gabarit.index('{% include "surveillance/_grille.html" %}') > fin_colonnes
+
+
+def test_les_constantes_ont_leur_propre_date_a_la_visite(client, base):
+    """On lit le traitement d'aujourd'hui en se demandant comment s'est
+    passée la nuit d'avant-hier : deux dates, indépendantes."""
+    from datetime import date, timedelta
+
+    from rea.services import constantes
+    from test_web import _compte, _entrer, _patient
+
+    _compte(base)
+    _entrer(client)
+    sid = _patient(base)
+    avant_hier = (date.today() - timedelta(days=2)).isoformat()
+    constantes.enregistrer(base, sid, avant_hier, 3, {"fc": 131})
+    page = client.get(f"/sejour/{sid}/visite?constantes={avant_hier}").text
+    assert f"journée du {date.fromisoformat(avant_hier):%d/%m/%Y}" in page and ">131<" in page
 
 
 def test_l_alerte_se_lit_sur_un_champ_qui_existe_vraiment():
@@ -154,6 +158,7 @@ def test_l_alerte_se_lit_sur_un_champ_qui_existe_vraiment():
     bilans = _services("bilans")
     noms = {f.name for f in fields(bilans.Variation)}
     assert {"analyte", "alerte"} <= noms
-    source = _source("visite")
+    source = (pathlib.Path(__file__).resolve().parent.parent / "rea" / "web" / "modules"
+              / "visite" / "vue.py").read_text(encoding="utf-8")
     assert "v.analyte: v.alerte" in source
     assert "v.id" not in source

@@ -12,123 +12,100 @@ nom d'un infirmier qui ne l'a pas écrite serait un faux dans un dossier
 médical.
 """
 
-import importlib
 import pathlib
 
-import pytest
+
+class _Requete:
+    """Le strict nécessaire de `request` : la session."""
+
+    def __init__(self, essai=None):
+        self.session = {"role_essai": essai} if essai else {}
 
 
-def _ui():
-    return importlib.import_module("rea.ui.utilisateur")
+def _compte(role="admin"):
+    return {"id": "u1", "nom": "Dr Karaa", "role": role}
 
 
-def _session(module, role):
-    """Un compte connecté, sans passer par Streamlit."""
-    module.st.session_state.clear()
-    module.st.session_state["utilisateur_id"] = "u1"
-    module.st.session_state["utilisateur_nom"] = "Dr Karaa"
-    module.st.session_state["utilisateur_role"] = role
+def _essai(compte, essai):
+    from rea.web import session
+
+    requete = _Requete(essai)
+    return session.avec_essai(requete, compte), requete
 
 
-def _source(module: str) -> str:
-    return (pathlib.Path(__file__).resolve().parent.parent / "rea" / "ui"
-            / f"{module}.py").read_text(encoding="utf-8")
+def _peut(compte, droit):
+    from rea.web import session
+
+    return session.peut(compte, droit)
 
 
 # -- ce que l'essai change --------------------------------------------------
 
 def test_l_essai_change_les_droits_vus_par_les_ecrans(base):
-    ui = _ui()
-    _session(ui, "admin")
-    assert ui.peut("comptes") is True
-    ui.essayer_role("infirmier")
-    assert ui.role_courant() == "infirmier"
-    assert ui.peut("comptes") is False        # un infirmier ne gère pas les comptes
-    assert ui.peut("dossier_ecrire") is False  # ni ne modifie le prescrit
-    assert ui.peut("constantes") is True       # mais note la surveillance
+    vu, _ = _essai(_compte(), "infirmier")
+    assert vu["role"] == "infirmier"
+    assert _peut(vu, "comptes") is False        # un infirmier ne gère pas les comptes
+    assert _peut(vu, "dossier_ecrire") is False  # ni ne modifie le prescrit
+    assert _peut(vu, "constantes") is True       # mais note la surveillance
 
 
 def test_quitter_l_essai_rend_ses_droits(base):
-    ui = _ui()
-    _session(ui, "admin")
-    ui.essayer_role("surveillant")
-    assert ui.peut("comptes") is False
-    ui.essayer_role(None)
-    assert ui.role_courant() == "admin"
-    assert ui.peut("comptes") is True
+    from rea.web import session
 
+    vu, requete = _essai(_compte(), "surveillant")
+    assert _peut(vu, "comptes") is False
+    session.commencer_essai(requete, None)
+    assert session.avec_essai(requete, _compte())["role"] == "admin"
 
-# -- ce que l'essai ne change jamais ---------------------------------------
 
 def test_l_identite_qui_signe_ne_change_pas(base):
-    """La propriété qui compte. Tout ce qui s'écrit pendant l'essai reste
-    signé par l'administrateur."""
-    ui = _ui()
-    _session(ui, "admin")
-    ui.essayer_role("infirmier")
-    assert ui.st.session_state["utilisateur_id"] == "u1"
-    assert ui.nom_utilisateur_courant() == "Dr Karaa"
-    assert ui.role_reel() == "admin"
+    """Ce que l'administrateur écrit pendant l'essai reste signé de son nom."""
+    vu, _ = _essai(_compte(), "infirmier")
+    assert vu["id"] == "u1" and vu["nom"] == "Dr Karaa"
+    assert vu["role_reel"] == "admin"
 
 
 def test_seul_un_administrateur_peut_essayer(base):
-    """L'essai ne doit jamais devenir un moyen de gagner des droits."""
-    ui = _ui()
-    _session(ui, "senior")
-    with pytest.raises(PermissionError):
-        ui.essayer_role("admin")
-    assert ui.role_courant() == "senior"
+    vu, requete = _essai(_compte("senior"), "infirmier")
+    assert vu["role"] == "senior" and "role_essai" not in requete.session
 
 
 def test_un_role_inconnu_est_refuse(base):
-    ui = _ui()
-    _session(ui, "admin")
-    with pytest.raises(ValueError):
-        ui.essayer_role("chirurgien")
+    vu, requete = _essai(_compte(), "pirate")
+    assert vu["role"] == "admin" and "role_essai" not in requete.session
 
 
 def test_l_essai_ne_donne_jamais_plus_que_le_compte(base):
-    """Un administrateur les a tous : quel que soit le rôle essayé, l'essai ne
-    peut que retirer des droits."""
-    ui = _ui()
-    droits = importlib.import_module("rea.models.droits")
-    _session(ui, "admin")
-    tous = droits.droits_du_role("admin")
+    """L'administrateur a déjà tous les droits : l'essai ne peut qu'en retirer."""
+    from rea.models import droits
+
     for role in droits.roles():
-        ui.essayer_role(role)
-        assert droits.droits_du_role(ui.role_courant()) <= tous, role
+        vu, _ = _essai(_compte(), role)
+        assert droits.droits_du_role(vu["role"]) <= droits.droits_du_role("admin")
 
 
-def test_changer_d_utilisateur_efface_l_essai(base):
-    """Sinon le compte suivant hériterait d'un essai qu'il n'a pas demandé."""
-    ui = _ui()
-    _session(ui, "admin")
-    ui.essayer_role("infirmier")
-    assert "role_essai" in _source("utilisateur")
-    # `changer_utilisateur` appelle st.rerun() : on vérifie la liste des clés.
-    debut = _source("utilisateur").index("def changer_utilisateur")
-    assert '"role_essai"' in _source("utilisateur")[debut:debut + 400]
+def test_se_deconnecter_efface_l_essai(base):
+    from rea.web import session
+
+    _, requete = _essai(_compte(), "infirmier")
+    session.fermer_session(requete)
+    assert "role_essai" not in requete.session
 
 
-# -- le rappel permanent ----------------------------------------------------
+# -- ce qui se voit ------------------------------------------------------------
+
+GABARIT = (pathlib.Path(__file__).resolve().parent.parent / "rea" / "web" / "templates"
+           / "base.html").read_text(encoding="utf-8")
+
 
 def test_le_bandeau_d_essai_est_permanent_et_dit_qui_signe():
-    """Un message qui passe se serait oublié : on prescrit, et l'écriture
-    porte le nom de l'administrateur sur une ligne qu'un infirmier semblait
-    avoir faite."""
-    source = _source("bandeau")
-    assert "Essai en cours" in source
-    assert "jamais qui signe" in source
-    assert "Quitter l'essai" in source
+    """Sur toutes les pages (le gabarit commun), tant que l'essai dure."""
+    assert "Essai du rôle" in GABARIT
+    assert "reste signé de votre nom" in GABARIT
+    assert "Revenir à mon rôle" in GABARIT
 
 
 def test_l_acces_admin_est_dans_la_bande_du_haut():
-    """La barre latérale se replie sur un téléphone ; l'administration doit
-    rester à portée depuis n'importe quel écran."""
-    source = _source("bandeau")
-    assert 'st.button("Admin"' in source
-    assert 'aller_a("administration")' in source
-    # Rendue avant tout le reste, donc en haut de la page.
-    entree = (pathlib.Path(__file__).resolve().parent.parent
-              / "rea_app.py").read_text(encoding="utf-8")
-    assert entree.index("bandeau_ui.haut_de_page()") < entree.index("with st.sidebar")
+    """À portée depuis n'importe quel écran : dans le menu de l'en-tête."""
+    menu = GABARIT[GABARIT.index('<nav class="entete-menu"'):GABARIT.index("</nav>")]
+    assert 'href="/administration"' in menu

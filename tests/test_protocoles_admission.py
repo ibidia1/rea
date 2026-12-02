@@ -7,12 +7,29 @@ l'écran : seul un protocole validé et signé est proposé, et il ne pose que
 des lignes de prescription ordinaires — sans dose, modifiables, supprimables.
 """
 
-from rea import protocoles
+import importlib
+
 from rea.services import prescriptions, sejours
-from rea.ui import admission
+
+
+def _proposes(*, traumatique, regions_choisies, motif_principal, motifs_associes):
+    from rea.web.modules.admission import vue
+
+    return vue.protocoles_proposes(traumatique=traumatique, regions=regions_choisies,
+                                   motif_principal=motif_principal, motifs_associes=motifs_associes)
+
+
+def _appliquer(base, sid, protocoles_choisis, *, date_debut, utilisateur_id):
+    from rea.services import protocoles as protocoles_service
+
+    return protocoles_service.appliquer(base, sid, protocoles_choisis, date_debut=date_debut,
+                                        utilisateur_id=utilisateur_id)
 
 
 def _protocole_motif(tmp_path_factory, monkeypatch, code="choc_sept_proto", valide=True):
+    # Le module tel qu'il est chargé maintenant : la fixture `base` recharge
+    # tout le paquet `rea`, et la vue d'admission lit ce module-là.
+    protocoles = importlib.import_module("rea.protocoles")
     dossier = tmp_path_factory.mktemp("protocoles")
     monkeypatch.setattr(protocoles.config, "DOSSIER_PROTOCOLES", dossier)
     protocoles._tous.cache_clear()
@@ -31,7 +48,7 @@ def _protocole_motif(tmp_path_factory, monkeypatch, code="choc_sept_proto", vali
 
 def test_un_protocole_signe_est_propose_pour_son_motif(tmp_path_factory, monkeypatch):
     _protocole_motif(tmp_path_factory, monkeypatch)
-    proposes = admission._protocoles_proposes(
+    proposes = _proposes(
         traumatique=False, regions_choisies=[], motif_principal="choc_septique", motifs_associes=[],
     )
     assert [p.code for p in proposes] == ["choc_sept_proto"]
@@ -39,7 +56,7 @@ def test_un_protocole_signe_est_propose_pour_son_motif(tmp_path_factory, monkeyp
 
 def test_un_brouillon_non_signe_n_est_jamais_propose(tmp_path_factory, monkeypatch):
     _protocole_motif(tmp_path_factory, monkeypatch, valide=False)
-    proposes = admission._protocoles_proposes(
+    proposes = _proposes(
         traumatique=False, regions_choisies=[], motif_principal="choc_septique", motifs_associes=[],
     )
     assert proposes == []
@@ -49,7 +66,7 @@ def test_un_protocole_associe_est_aussi_propose_sur_un_sejour_traumatique(tmp_pa
     """Traumatisme thoracique associé à un choc septique : le protocole du
     motif associé doit être proposé même si le séjour est traumatique."""
     _protocole_motif(tmp_path_factory, monkeypatch)
-    proposes = admission._protocoles_proposes(
+    proposes = _proposes(
         traumatique=True, regions_choisies=["thorax"],
         motif_principal=None, motifs_associes=["choc_septique"],
     )
@@ -61,8 +78,8 @@ def test_appliquer_protocole_pose_des_lignes_de_prescription_sans_dose(base, tmp
     pid = sejours.creer_patient(base, matricule="M", nom_affichage="M", date_naissance=None)
     sid = sejours.creer_sejour(base, patient_id=pid, date_admission="2026-09-01", lit_admission=1)
 
-    proto = protocoles.protocoles_pour_motif("choc_septique")[0]
-    admission.appliquer_protocoles(
+    proto = importlib.import_module("rea.protocoles").protocoles_pour_motif("choc_septique")[0]
+    _appliquer(
         base, sid, [proto], date_debut="2026-09-01", utilisateur_id=None,
     )
     lignes = prescriptions.lignes_actives(base, sid, "2026-09-01") if hasattr(prescriptions, "lignes_actives") \
@@ -79,8 +96,8 @@ def test_les_lignes_posees_par_un_protocole_restent_modifiables(base, tmp_path_f
     _protocole_motif(tmp_path_factory, monkeypatch)
     pid = sejours.creer_patient(base, matricule="M2", nom_affichage="M2", date_naissance=None)
     sid = sejours.creer_sejour(base, patient_id=pid, date_admission="2026-09-01", lit_admission=1)
-    proto = protocoles.protocoles_pour_motif("choc_septique")[0]
-    admission.appliquer_protocoles(base, sid, [proto], date_debut="2026-09-01", utilisateur_id=None)
+    proto = importlib.import_module("rea.protocoles").protocoles_pour_motif("choc_septique")[0]
+    _appliquer(base, sid, [proto], date_debut="2026-09-01", utilisateur_id=None)
 
     ligne = base.une_ligne("SELECT id FROM prescription_ligne WHERE sejour_id = ?", (sid,))
     prescriptions.arreter_ligne(base, ligne["id"], date_arret="2026-09-02")

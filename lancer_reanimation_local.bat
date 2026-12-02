@@ -22,6 +22,6 @@ echo.
 
 start "" /min powershell -NoProfile -ExecutionPolicy Bypass -Command "for ($i=0; $i -lt 120; $i++) { try { $c = New-Object Net.Sockets.TcpClient; $c.Connect('127.0.0.1', 8501); $c.Close(); Start-Process 'http://127.0.0.1:8501'; break } catch { Start-Sleep -Milliseconds 500 } }"
 
-"%VENV%" -m streamlit run rea_app.py --server.address 127.0.0.1 --server.port 8501
+"%VENV%" -m rea.web
 
 endlocal

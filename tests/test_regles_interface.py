@@ -12,19 +12,19 @@ from __future__ import annotations
 
 import ast
 import re
-import tomllib
 from pathlib import Path
 
-from rea.ui import champs, theme
-
 RACINE = Path(__file__).resolve().parent.parent
-ECRANS = sorted((RACINE / "rea" / "ui").glob("*.py"))
+WEB = RACINE / "rea" / "web"
+ECRANS = sorted(WEB.rglob("*.py"))
+GABARITS = sorted(WEB.rglob("*.html"))
+CSS = (WEB / "static" / "rea.css").read_text(encoding="utf-8")
 EMOJI = re.compile("[\U0001F000-\U0001FFFF✅❌️]")
 
 
 def _chaines(chemin: Path):
-    """Les chaînes du code, docstrings et commentaires exclus : c'est ce qui
-    s'affiche, pas ce qui s'explique."""
+    """Les chaînes du code, docstrings exclues : c'est ce qui s'affiche, pas
+    ce qui s'explique."""
     arbre = ast.parse(chemin.read_text(encoding="utf-8"))
     docstrings = set()
     for n in ast.walk(arbre):
@@ -38,82 +38,69 @@ def _chaines(chemin: Path):
 
 
 def test_aucun_emoji_a_l_ecran():
-    """Une icône d'interface est une icône Material (« :material/warning: »),
-    dessinée dans la même police partout ; un emoji change d'un poste à
-    l'autre et se lit comme une décoration."""
-    trouves = [
-        f"{chemin.name}:{ligne}"
-        for chemin in ECRANS
-        for ligne, texte in _chaines(chemin)
-        if EMOJI.search(texte)
-    ]
+    """Un emoji change d'un poste à l'autre et se lit comme une décoration
+    (règle D48 : ni emoji ni dégradé)."""
+    trouves = [f"{c.name}:{l}" for c in ECRANS for l, t in _chaines(c) if EMOJI.search(t)]
+    trouves += [c.name for c in GABARITS if EMOJI.search(c.read_text(encoding="utf-8"))]
     assert not trouves, trouves
 
 
 def test_toute_date_saisie_s_affiche_jour_mois_annee():
-    """Streamlit affiche par défaut « 2026/11/30 » ; l'écran Visite écrivait
-    « 30/11/2026 » juste à côté. Un seul format, celui qu'on lit en France."""
-    sans_format = []
-    for chemin in ECRANS:
-        for n in ast.walk(ast.parse(chemin.read_text(encoding="utf-8"))):
-            if (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
-                    and n.func.attr == "date_input"):
-                formats = [k.value for k in n.keywords if k.arg == "format"]
-                if not formats or not (isinstance(formats[0], ast.Constant)
-                                       and formats[0].value == "DD/MM/YYYY"):
-                    sans_format.append(f"{chemin.name}:{n.lineno}")
-    assert not sans_format, sans_format
+    """Le champ date du navigateur affiche « 11/30/2026 » sur un poste réglé
+    en anglais : les dates se tapent en texte, jj/mm/aaaa, partout."""
+    fautifs = [c.name for c in GABARITS if 'type="date"' in c.read_text(encoding="utf-8")]
+    assert not fautifs, fautifs
 
 
 def test_une_seule_couleur_d_alerte():
-    """Le rouge est l'alerte, et l'alerte n'a qu'une couleur : les anciens
-    noms en sont des alias, aucune autre teinte rouge ne circule."""
-    assert theme.ROUGE == theme.ALERTE
-    assert theme.VIOLET == theme.NEUTRE, "le violet ne portait aucun sens"
-    assert theme.COULEUR_DISPOSITIF == {}, "un dispositif est un état, pas une alerte"
-    assert theme.ALERTE not in theme.COULEUR_VOIE.values()
+    """Le rouge est l'alerte, et l'alerte n'a qu'une couleur ; une voie de
+    prescription n'est jamais colorée comme une alerte."""
+    from rea.web import couleurs
+
+    assert couleurs.ALERTE not in couleurs.COULEUR_VOIE.values()
+    rouges = set(re.findall(r"--alerte:\s*(#[0-9a-fA-F]{6})", CSS))
+    assert rouges == {couleurs.ALERTE}
 
 
 def test_la_couleur_ne_porte_jamais_seule_le_hors_norme():
-    assert "haut" in theme.hors_norme("haut")
-    assert "bas" in theme.hors_norme("bas")
-    assert ">H<" in theme.hors_norme("haut", court=True)
-    assert ">B<" in theme.hors_norme("bas", court=True)
-    assert theme.hors_norme(None) == ""
+    from rea.web import couleurs
+
+    assert "haut" in couleurs.hors_norme("haut")
+    assert "bas" in couleurs.hors_norme("bas")
+    assert ">H<" in couleurs.hors_norme("haut", court=True)
+    assert ">B<" in couleurs.hors_norme("bas", court=True)
+    assert couleurs.hors_norme(None) == ""
 
 
 def test_seuls_les_etats_marquent_la_bordure_d_un_bloc():
-    for couleur in (theme.ALERTE, theme.ATTENTION, theme.OK):
-        assert couleur in theme.style_bordure(couleur)
-    for couleur in (theme.NEUTRE, theme.DISCRET, theme.ACCENT):
-        assert theme.style_bordure(couleur) == ""
+    from rea.web import couleurs
+
+    for couleur in (couleurs.ALERTE, couleurs.ATTENTION, couleurs.OK):
+        assert couleur in couleurs.style_bordure(couleur)
+    for couleur in (couleurs.NEUTRE, couleurs.DISCRET, couleurs.ACCENT):
+        assert couleurs.style_bordure(couleur) == ""
 
 
 def test_virgule_decimale():
-    assert champs.format_valeur(2.5) == "2,5"
-    assert theme._virgule(0.25) == "0,25"
+    from rea.web.gabarits import nombre
+
+    assert nombre(2.5) == "2,5"
+    assert nombre(0.25) == "0,25"
 
 
 def test_les_polices_sont_livrees_avec_le_logiciel():
     """Le poste du service n'a pas toujours Internet : chaque police déclarée
-    dans le thème doit exister dans static/, et le serveur doit servir ce
-    dossier. Sans quoi Streamlit retombe en silence sur une autre police."""
-    reglages = tomllib.loads((RACINE / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
-    assert reglages["server"]["enableStaticServing"] is True
-    polices = reglages["theme"]["fontFaces"]
-    assert {p["family"] for p in polices} == {"IBM Plex Sans", "IBM Plex Mono"}
-    for p in polices:
-        assert p["url"].startswith("app/static/"), p["url"]
-        fichier = RACINE / "static" / p["url"].removeprefix("app/static/")
-        assert fichier.is_file(), fichier
+    dans la feuille de style existe dans static/fonts, que le serveur sert."""
+    urls = re.findall(r'url\("/static/polices/([^"]+)"\)', CSS)
+    assert {"IBM Plex Sans", "IBM Plex Mono"} <= set(re.findall(r'font-family: "([^"]+)"', CSS))
+    assert urls
+    for nom in urls:
+        assert (RACINE / "static" / "fonts" / nom).is_file(), nom
     assert (RACINE / "static" / "fonts" / "OFL.txt").is_file(), "licence de la police"
-    assert reglages["theme"]["primaryColor"].lower() == theme.ACCENT
 
 
 def test_un_bouton_principal_garde_son_fond():
-    """Le fond blanc des boutons ordinaires ne doit pas atteindre le bouton
-    principal : son texte est blanc, il devenait invisible (« Prendre », sur
-    le poste infirmier)."""
-    for regle in theme.CSS.split("}"):
-        if f"background: {theme.FOND_CARTE}" in regle and 'stButton"] > button' in regle:
-            assert ':not([kind="primary"])' in regle, regle
+    """Son texte est blanc : sans fond coloré, il deviendrait invisible
+    (« Prendre », sur le poste infirmier)."""
+    regle = re.search(r"\.bouton\.principal \{([^}]*)\}", CSS).group(1)
+    assert "background: var(--accent)" in regle and "color: #fff" in regle

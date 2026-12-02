@@ -305,7 +305,7 @@ laisser détecter, on lui donne **l'adresse privée du serveur** — et non
 cd /d C:\ReaService\programme
 call .venv\Scripts\activate
 set REA_HOTE=192.168.50.2
-python -m streamlit run rea_app.py
+python -m rea.web
 ```
 
 Double-cliquer dessus pour démarrer le service.

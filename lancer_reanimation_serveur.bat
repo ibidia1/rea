@@ -10,7 +10,7 @@ rem  reseau local.
 rem
 rem  AUCUNE adresse IP n'est ecrite dans ce fichier. Au lancement, ce launcher
 rem  DETECTE l'adresse reseau de ce poste (outils\adresse_reseau.ps1), la
-rem  donne a l'application par REA_HOTE, et Streamlit ecoute dessus. Comme
+rem  donne a l'application par REA_HOTE, et le serveur ecoute dessus. Comme
 rem  l'adresse n'est plus la boucle locale, le code d'acces devient
 rem  automatiquement obligatoire sur tous les comptes (regle de rea\config.py,
 rem  AUTH_EXIGEE) : c'est voulu, pas un reglage a part.
@@ -54,7 +54,7 @@ if defined ADRESSE (
     set "REA_HOTE=!ADRESSE!"
     set "URL_NAVIGATEUR=http://!ADRESSE!:%REA_PORT%"
     set "ADRESSE_AFFICHEE=!ADRESSE!:%REA_PORT%"
-    rem Streamlit n'ecoute que sur cette adresse : on sonde son ouverture
+    rem Le serveur n'ecoute que sur cette adresse : on sonde son ouverture
     rem dessus, pas sur la boucle locale ou rien ne repondrait.
     set "HOTE_SONDE=!ADRESSE!"
 ) else (
@@ -86,12 +86,13 @@ echo   la fermer arrete le serveur pour tout le monde.
 echo ================================================
 echo.
 
-rem Le navigateur de CE poste s'ouvre depuis ici (headless = true dans
-rem .streamlit\config.toml). L'attente guette le port plutot que de compter
+rem Le navigateur de CE poste s'ouvre depuis ici (le serveur n'ouvre rien
+rem lui-meme). L'attente guette le port plutot que de compter
 rem les secondes : sur un poste lent, un delai fixe ouvre sur une page d'erreur.
 start "" /min powershell -NoProfile -ExecutionPolicy Bypass -Command "for ($i=0; $i -lt 120; $i++) { try { $c = New-Object Net.Sockets.TcpClient; $c.Connect('!HOTE_SONDE!', %REA_PORT%); $c.Close(); Start-Process '!URL_NAVIGATEUR!'; break } catch { Start-Sleep -Milliseconds 500 } }"
 
-"%VENV%" -m streamlit run rea_app.py --server.address !REA_HOTE! --server.port %REA_PORT%
+rem REA_HOTE et REA_PORT sont lus par rea\config.py : le serveur ecoute la.
+"%VENV%" -m rea.web
 
 echo.
 echo Le serveur est arrete.

@@ -43,7 +43,8 @@ rea/
 ├── services/      règles et écritures, une transaction par geste (inchangé)
 ├── printing/      la feuille imprimée (inchangé)
 ├── database/      la base et son journal (SQLite ; PostgreSQL plus tard)
-├── ui/            l'ancienne interface Streamlit — retirée écran par écran
+├── (ui/)          l'ancienne interface Streamlit — retirée le 2 décembre 2026,
+│                  conservée sur la branche « streamlit » du dépôt
 └── web/           la nouvelle interface
     ├── app.py         montage : sessions, sécurité, modules
     ├── session.py     qui est connecté, ses droits, le jeton anti-falsification
@@ -123,9 +124,17 @@ propre à SQLite.
    écrasement ; écart d'horloge signalé. Planche d'étiquettes QR des lits
    (`segno`). *Fait.*
 
-Reste : PostgreSQL si plusieurs postes écrivent beaucoup en même temps, et
-le **retrait de Streamlit**, qui n'a plus d'écran propre.
+**Retrait de Streamlit** (2 décembre 2026) : `rea/ui/`, `rea_app.py` et
+`.streamlit/` ne sont plus dans `main`. L'état d'avant le retrait — les deux
+interfaces côte à côte — est conservé sur la branche `streamlit` du dépôt ;
+les docstrings qui disent « repris de `rea/ui/…` » renvoient à cette
+branche. Les lanceurs du Bureau démarrent `python -m rea.web` sur le port
+8501, celui de l'ancienne interface : raccourcis et marque-pages restent
+valables.
 
-Pendant la transition, les deux interfaces tournent sur la même base :
-l'ancienne sur le port 8501, la nouvelle sur le 8502
-(`python -m rea.web`).
+Reste : PostgreSQL si plusieurs postes écrivent beaucoup en même temps.
+
+Pendant la transition (octobre – décembre 2026), les deux interfaces
+tournaient sur la même base : l'ancienne sur le port 8501, la nouvelle sur
+le 8502. Depuis le retrait, `python -m rea.web` écoute sur le port de
+`REA_PORT` (8501 par défaut), ou de `REA_PORT_WEB` s'il est posé.
