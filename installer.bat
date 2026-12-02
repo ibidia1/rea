@@ -108,9 +108,9 @@ if /i "%SOURCE%"=="%PROGRAMME%" (
     call :copier_programme
     if errorlevel 1 goto :fin_erreur
 )
-if not exist "%PROGRAMME%\rea_app.py" (
+if not exist "%PROGRAMME%\rea\web\app.py" (
     echo.
-    echo  [ECHEC] rea_app.py est introuvable dans "%PROGRAMME%"
+    echo  [ECHEC] rea\web\app.py est introuvable dans "%PROGRAMME%"
     echo  Ce fichier a-t-il bien ete lance depuis le dossier du logiciel ?
     echo.
     goto :fin_erreur

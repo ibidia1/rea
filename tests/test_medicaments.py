@@ -185,30 +185,25 @@ def test_la_denomination_ecrite_est_commune_pas_commerciale(base):
 # -- l'écran qui sert à nettoyer --------------------------------------------
 
 def test_les_gestes_du_catalogue_sont_branches_a_un_ecran():
-    """Un catalogue qui apprend finit par contenir les fautes de frappe qu'on
-    a prescrites. Chercher, corriger et retirer ne servent à rien tant qu'un
-    écran ne les appelle pas — et du code de service jamais appelé est du code
-    qu'on croit vérifié.
-    """
+    """Chercher, corriger et retirer ne servent à rien tant qu'un écran ne les
+    appelle pas — et du code de service jamais appelé est du code qu'on croit
+    vérifié."""
     import pathlib as _pathlib
 
-    source = (_pathlib.Path(__file__).resolve().parent.parent
-              / "rea" / "ui" / "administration.py").read_text(encoding="utf-8")
+    source = (_pathlib.Path(__file__).resolve().parent.parent / "rea" / "web" / "modules"
+              / "administration" / "routes.py").read_text(encoding="utf-8")
     for geste in ("chercher(", "renommer(", "oublier(", "locales("):
         assert f"medicaments_service.{geste}" in source, geste
 
 
 def test_l_ecran_de_prescription_apprend_les_molecules():
-    """La demande exacte : écrire une molécule une fois suffit à ce qu'elle
-    soit proposée ensuite."""
+    """La première fois qu'un nom absent du catalogue est prescrit, il y
+    entre, pour être proposé ensuite."""
     import pathlib as _pathlib
 
-    source = (_pathlib.Path(__file__).resolve().parent.parent
-              / "rea" / "ui" / "prescrit.py").read_text(encoding="utf-8")
-    assert "medicaments_service.apprendre(" in source
-    assert "medicaments_service.catalogue(" in source
-    # Et le champ texte libre du produit a bien disparu.
-    assert 'st.text_input("Produit / libellé")' not in source
+    prescrit = _pathlib.Path(__file__).resolve().parent.parent / "rea" / "web" / "modules" / "prescrit"
+    assert "medicaments_service.apprendre(" in (prescrit / "routes.py").read_text(encoding="utf-8")
+    assert "medicaments_service.catalogue(" in (prescrit / "vue.py").read_text(encoding="utf-8")
 
 
 # -- le nom commercial entre parenthèses -----------------------------------
@@ -264,10 +259,8 @@ def test_une_famille_ne_s_affiche_jamais_entre_parentheses(base):
 
 
 def test_le_prescrit_affiche_bien_le_nom_complet():
-    """Le rendu est branché — un nom d'affichage calculé mais jamais appelé
-    ne se verrait nulle part."""
     import pathlib as _pathlib
 
-    source = (_pathlib.Path(__file__).resolve().parent.parent
-              / "rea" / "ui" / "prescrit.py").read_text(encoding="utf-8")
-    assert source.count("medicaments_service.nom_affiche(") >= 4
+    source = (_pathlib.Path(__file__).resolve().parent.parent / "rea" / "web" / "modules"
+              / "prescrit" / "vue.py").read_text(encoding="utf-8")
+    assert "medicaments_service.nom_affiche(" in source

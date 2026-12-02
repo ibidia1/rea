@@ -42,25 +42,27 @@ def test_une_voie_inconnue_ne_perd_pas_sa_ligne():
 
 def test_aucun_selecteur_n_est_colore_par_son_rang():
     """Le sélecteur de voie était coloré bouton par bouton, par leur rang
-    (`nth-of-type`). La règle ne savait pas distinguer ce sélecteur des
-    autres : les onglets de la Recherche portaient les couleurs des voies.
-    Les voies n'ont plus de couleur (règles d'interface communes avec
-    NéoParcours) ; plus aucune règle ne vise un bouton par son rang."""
-    from rea.ui import theme
+    (`nth-of-type`) : les onglets de la Recherche portaient les couleurs des
+    voies. Les voies n'ont plus de couleur (règles d'interface communes avec
+    NéoParcours) ; aucune règle ne vise un bouton par son rang."""
+    from pathlib import Path
 
-    assert ":nth-of-type(" not in theme.CSS
-    assert set(theme.COULEUR_VOIE) == set(listes.ORDRE_VOIES)
-    assert len(set(theme.COULEUR_VOIE.values())) == 1, "une voie ne se reconnaît pas à sa couleur"
-    assert theme.ALERTE not in theme.COULEUR_VOIE.values()
+    from rea.web import couleurs
+
+    css = (Path(__file__).resolve().parent.parent / "rea" / "web" / "static"
+           / "rea.css").read_text(encoding="utf-8")
+    assert ":nth-of-type(" not in css
+    assert set(couleurs.COULEUR_VOIE) == set(listes.ORDRE_VOIES)
+    assert len(set(couleurs.COULEUR_VOIE.values())) == 1, "une voie ne se reconnaît pas à sa couleur"
+    assert couleurs.ALERTE not in couleurs.COULEUR_VOIE.values()
 
 
 def test_les_ecrans_ne_reordonnent_pas_les_voies_dans_leur_code():
     """Règle R2 : l'ordre se change dans le référentiel, pas dans le code."""
     from pathlib import Path
 
-    racine = Path(__file__).resolve().parent.parent
-    for chemin in [racine / "rea" / "ui" / "prescrit.py",
-                   racine / "rea" / "ui" / "visite.py"]:
+    modules = Path(__file__).resolve().parent.parent / "rea" / "web" / "modules"
+    for chemin in [modules / "prescrit" / "vue.py", modules / "visite" / "vue.py"]:
         source = chemin.read_text(encoding="utf-8")
         assert "ORDRE_VOIES" in source, chemin.name
         assert "sorted(listes.ORDRE_VOIES" not in source, chemin.name

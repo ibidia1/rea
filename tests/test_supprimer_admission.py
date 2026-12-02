@@ -56,16 +56,16 @@ def test_une_admission_inconnue_est_refusee(base):
 
 
 def test_seul_l_administrateur_voit_le_bouton():
-    """Lu en source : le tiroir de suppression est derrière le droit
-    « comptes », celui de l'administrateur."""
+    """Le bouton ne s'affiche qu'à qui porte le droit « comptes », et la
+    route le vérifie elle-même : cacher un bouton n'est pas une serrure."""
     from pathlib import Path
-    src = (Path(__file__).resolve().parent.parent / "rea" / "ui"
-           / "identite.py").read_text(encoding="utf-8")
-    debut = src.index("def _supprimer_admission")
-    fin = src.index("def _transferer_lit")
-    bloc = src[debut:fin]
-    assert 'peut("comptes")' in bloc
-    assert "Oui, supprimer" in bloc  # confirmation en deux temps
+    identite = Path(__file__).resolve().parent.parent / "rea" / "web" / "modules" / "identite"
+    routes = (identite / "routes.py").read_text(encoding="utf-8")
+    assert 'Administrateur = Depends(session.exiger("comptes"))' in routes
+    debut = routes.index("def supprimer_admission")
+    assert "compte: dict = Administrateur" in routes[debut:debut + 300]
+    gabarit = (identite / "templates" / "identite" / "identite.html").read_text(encoding="utf-8")
+    assert '{% if peut("comptes") %}' in gabarit
 
 
 def test_l_admission_supprimee_sort_de_toutes_les_statistiques(base):

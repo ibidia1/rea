@@ -1,6 +1,6 @@
 """Montage de l'application : sessions, sécurité, modules.
 
-Aucune logique ici, comme dans `rea_app.py` : chaque écran vit dans son
+Aucune logique ici : chaque écran vit dans son
 module (`rea/web/modules/<domaine>/`), qui s'inscrit dans `MODULES`.
 """
 
@@ -99,7 +99,7 @@ def creer_app(fabrique_base: Callable[[], Base] = obtenir_base,
             reponse.headers.setdefault("Cache-Control", "no-store")
         return reponse
 
-    # Les polices IBM Plex sont celles que sert déjà l'interface Streamlit.
+    # Les polices IBM Plex, servies sans Internet depuis static/fonts.
     app.mount("/static/polices", StaticFiles(directory=ICI.parent.parent / "static" / "fonts"),
               name="polices")
     app.mount("/static", StaticFiles(directory=ICI / "static"), name="static")

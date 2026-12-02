@@ -32,7 +32,6 @@ def test_il_y_a_bien_les_fichiers_attendus():
         "lancer_reanimation_demonstration.bat",
         "lancer_reanimation_local.bat",
         "lancer_reanimation_serveur.bat",
-        "lancer_reanimation_web.bat",   # nouvelle interface, en essai (ARCHITECTURE.md)
     }
 
 
@@ -76,7 +75,7 @@ def test_chaque_etiquette_definie_sert(chemin):
 def test_l_installateur_appelle_des_fichiers_qui_existent():
     texte = lire(RACINE / "installer.bat")
     for attendu in ("outils\\raccourcis.ps1", "requirements.txt",
-                    "rea_app.py", "lancer_reanimation_local.bat"):
+                    "rea\\web\\app.py", "lancer_reanimation_local.bat"):
         assert attendu in texte, f"installer.bat ne parle pas de {attendu}"
         assert (RACINE / attendu.replace("\\", "/")).exists(), f"{attendu} n'existe pas"
 
@@ -200,11 +199,8 @@ def test_l_installateur_ne_touche_ni_au_reseau_ni_au_pare_feu():
 
 
 def test_le_lanceur_ouvre_le_navigateur_lui_meme():
-    """`headless = true` dans .streamlit/config.toml evite que Streamlit
-    reclame une adresse e-mail au premier lancement — mais il n'ouvre alors
-    plus le navigateur, et l'icone du Bureau n'ouvrait qu'une fenetre noire."""
-    config = lire(RACINE / ".streamlit" / "config.toml")
-    assert "headless = true" in config
+    """Le serveur n'ouvre pas de navigateur : sans cela, l'icone du Bureau
+    n'ouvrirait qu'une fenetre noire."""
     lanceur = lire(RACINE / "lancer_reanimation.bat")
     assert "Start-Process 'http://" in lanceur
     assert "TcpClient" in lanceur, "l'attente doit guetter le port, pas compter les secondes"
@@ -263,7 +259,7 @@ def test_git_livrera_ces_fichiers_en_fins_de_ligne_windows(fichier):
 
 def test_le_reste_du_depot_reste_en_fins_de_ligne_unix():
     sortie = subprocess.run(
-        ["git", "check-attr", "eol", "--", "rea_app.py"],
+        ["git", "check-attr", "eol", "--", "rea/web/app.py"],
         cwd=RACINE, capture_output=True, text=True, check=True,
     ).stdout
     assert sortie.strip().endswith("eol: lf"), sortie.strip()
@@ -301,7 +297,7 @@ def test_le_lanceur_local_force_la_boucle_locale():
     demander l'adresse a config.py — c'est le mode d'un poste isole."""
     lanceur = lire(RACINE / "lancer_reanimation_local.bat")
     assert 'set "REA_HOTE=127.0.0.1"' in lanceur
-    assert "--server.address 127.0.0.1" in lanceur
+    assert 'set "REA_HOTE=127.0.0.1"' in lanceur and "-m rea.web" in lanceur
     # Un mode local qui ecoute sur le reseau serait un contresens.
     assert "0.0.0.0" not in lanceur
 
@@ -314,7 +310,8 @@ def test_le_lanceur_serveur_detecte_l_adresse_sans_en_coder_aucune():
     assert "adresse_reseau.ps1" in lanceur
     assert 'set "REA_HOTE=!ADRESSE!"' in lanceur
     # Le launcher passe l'adresse detectee a Streamlit.
-    assert "--server.address !REA_HOTE!" in lanceur
+    # L'adresse detectee passe au serveur par REA_HOTE (lue par rea/config.py).
+    assert 'set "REA_HOTE=!ADRESSE!"' in lanceur and "-m rea.web" in lanceur
     # Aucune adresse privee codee en dur (hors la boucle locale et le repli
     # 0.0.0.0 quand la detection echoue).
     ips = re.findall(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", lanceur)
@@ -371,12 +368,22 @@ def test_la_demonstration_ecrit_dans_son_propre_dossier():
     lanceur = lire(RACINE / "lancer_reanimation_demonstration.bat")
     assert 'set "REA_DIR=%~dp0..\\demonstration"' in lanceur
     assert 'set "REA_DEMONSTRATION=1"' in lanceur
-    assert 'set "REA_PORT=8502"' in lanceur and "--server.port 8502" in lanceur
+    assert 'set "REA_PORT=8502"' in lanceur and "-m rea.web" in lanceur
     # La base est préparée AVANT que l'application ne l'ouvre.
-    assert lanceur.index("base_demonstration.py") < lanceur.index("streamlit run")
+    assert lanceur.index("base_demonstration.py") < lanceur.index("-m rea.web")
 
 
 def test_la_demonstration_a_son_icone():
     script = lire(RACINE / "outils" / "raccourcis.ps1")
     assert "'Reanimation - Demonstration'" in script
     assert "'lancer_reanimation_demonstration.bat'" in script
+
+
+@pytest.mark.parametrize("chemin", BATCHS, ids=lambda c: c.name)
+def test_plus_aucun_lanceur_ne_demarre_streamlit(chemin):
+    """L'ancienne interface est sur la branche « streamlit » du depot : tout
+    lanceur demarre le logiciel web, `python -m rea.web`."""
+    texte = lire(chemin)
+    assert "streamlit" not in texte.lower() and "rea_app" not in texte
+    if chemin.name.startswith("lancer_"):
+        assert '-m rea.web' in texte

@@ -11,7 +11,6 @@ import pytest
 
 from rea.models import coherence
 from rea.services import sejours
-from rea.ui import contexte
 
 
 def _avertissements_impossibles():
@@ -58,33 +57,8 @@ def test_le_forcage_apparait_dans_le_journal_consultable(base):
     assert "forcage_coherence" in actions
 
 
-# -- le garde-fou de l'écran ----------------------------------------------
-
-class _FauxStreamlit:
-    """Le strict nécessaire pour faire tourner `contexte.controle` hors
-    Streamlit : l'état de session et les quatre façons d'afficher."""
-
-    def __init__(self):
-        self.session_state = {}
-        self.messages = []
-
-    def error(self, message, icon=None):
-        self.messages.append(("error", message))
-
-    def warning(self, message, icon=None):
-        self.messages.append(("warning", message))
-
-    def info(self, message, icon=None):
-        self.messages.append(("info", message))
-
-
-@pytest.fixture
-def ecran(base, monkeypatch):
-    faux = _FauxStreamlit()
-    monkeypatch.setattr(contexte, "st", faux)
-    monkeypatch.setattr(contexte, "base", lambda: base)
-    monkeypatch.setattr(contexte, "utilisateur_id", lambda: None)
-    return faux
+# Le garde-fou de l'écran (« Enregistrer malgré tout ») est vérifié par les
+# tests de la nouvelle interface : tests/test_web_*.py.
 
 
 def _forcages(base) -> int:
@@ -93,47 +67,12 @@ def _forcages(base) -> int:
     )["n"]
 
 
-def test_sans_avertissement_on_enregistre_sans_rien_tracer(base, ecran):
-    assert contexte.controle("cle", [], cible="sejour") is True
-    assert _forcages(base) == 0
 
 
-def test_un_avertissement_improbable_passe_sans_second_clic(base, ecran):
-    improbables = coherence.verifier_sejour(
-        date_admission="2026-09-01", date_naissance="1890-01-01"
-    )
-    assert improbables and not any(a.gravite == "impossible" for a in improbables)
-    assert contexte.controle("cle", improbables, cible="sejour") is True
-    assert _forcages(base) == 0, "un improbable n'est pas un forçage"
 
 
-def test_un_impossible_demande_un_second_clic_puis_se_trace(base, ecran):
-    avertissements = _avertissements_impossibles()
-
-    # premier clic : refusé, rien d'écrit
-    assert contexte.controle("sortie", avertissements, cible="sejour") is False
-    assert _forcages(base) == 0
-    assert ("info", "Cliquer à nouveau sur le bouton pour enregistrer malgré tout.") in [
-        (n, m) for n, m in ecran.messages
-    ]
-
-    # second clic : accepté, et tracé
-    assert contexte.controle("sortie", avertissements, cible="sejour") is True
-    assert _forcages(base) == 1
 
 
-def test_deux_ecrans_qui_forcent_laissent_deux_traces_distinctes(base, ecran):
-    avertissements = _avertissements_impossibles()
-    for cle, cible in (("sortie", "sejour"), ("retrait_x", "dispositif")):
-        contexte.controle(cle, avertissements, cible=cible)
-        contexte.controle(cle, avertissements, cible=cible)
-    cibles = [
-        l["table_cible"]
-        for l in base.requete(
-            "SELECT table_cible FROM journal WHERE action = 'forcage_coherence'"
-        )
-    ]
-    assert sorted(cibles) == ["dispositif", "sejour"]
 
 
 def test_le_bilan_garde_en_plus_sa_colonne_saisie_forcee(base):

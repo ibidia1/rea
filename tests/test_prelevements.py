@@ -161,11 +161,12 @@ def test_chaque_motif_dit_a_qui_il_remonte():
 
 
 def test_l_ecran_infirmier_affiche_les_prelevements():
-    """Un service calculé mais jamais branché ne se voit nulle part."""
     import pathlib
 
-    source = (pathlib.Path(__file__).resolve().parent.parent
-              / "rea" / "ui" / "infirmier.py").read_text(encoding="utf-8")
-    assert '"À prélever"' in source
-    assert "prelevements_service.de_la_vacation(" in source
-    assert "prelevements_service.noter(" in source
+    poste = pathlib.Path(__file__).resolve().parent.parent / "rea" / "web" / "modules" / "poste"
+    vue = (poste / "vue.py").read_text(encoding="utf-8")
+    routes = (poste / "routes.py").read_text(encoding="utf-8")
+    patient = (poste / "templates" / "poste" / "patient.html").read_text(encoding="utf-8")
+    assert "À prélever" in patient
+    assert "prelevements_service.de_la_vacation(" in vue
+    assert "prelevements_service.noter(" in routes

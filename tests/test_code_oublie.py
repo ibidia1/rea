@@ -163,86 +163,54 @@ def test_apres_la_remise_a_zero_la_personne_entre_et_choisit_son_code(base):
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
-ACCUEIL = (RACINE / "rea" / "ui" / "utilisateur.py").read_text(encoding="utf-8")
-COMPTES = (RACINE / "rea" / "ui" / "comptes.py").read_text(encoding="utf-8")
-APPLI = (RACINE / "rea_app.py").read_text(encoding="utf-8")
+WEB = RACINE / "rea" / "web"
+ACCUEIL = (WEB / "modules" / "connexion" / "templates" / "connexion" / "connexion.html").read_text(
+    encoding="utf-8")
+CONNEXION = (WEB / "modules" / "connexion" / "routes.py").read_text(encoding="utf-8")
+COMPTES = (WEB / "modules" / "administration" / "templates" / "administration" / "comptes.html"
+           ).read_text(encoding="utf-8")
+GABARIT = (WEB / "templates" / "base.html").read_text(encoding="utf-8")
 
 
 def test_l_accueil_propose_le_code_oublie():
     assert "J'ai oublié mon code d'accès" in ACCUEIL
-    assert "demander_un_code" in ACCUEIL
+    assert "demander_un_code" in CONNEXION
 
 
 def test_l_accueil_porte_l_acces_admin_avant_d_entrer():
-    """En haut à droite de l'écran d'ouverture, pas une fois connecté :
-    l'administrateur qui vient débloquer un collègue n'a pas de raison de
-    traverser l'application d'abord."""
-    assert "Accès admin" in ACCUEIL
-    assert "_entete_accueil" in ACCUEIL
-
-
-def test_l_acces_admin_ne_dispense_pas_du_code():
-    """Il ne fait que filtrer la liste des noms. Une porte qui s'ouvrirait
-    d'un clic ne serait pas une porte."""
-    debut = ACCUEIL.index("def _entete_accueil")
-    fin = ACCUEIL.index("def selecteur")
-    entete = ACCUEIL[debut:fin]
-    assert "_entrer(" not in entete
-    assert "utilisateur_id" not in entete
+    """Sur l'écran d'ouverture, pas une fois connecté : l'administrateur qui
+    vient débloquer un collègue n'a pas de raison de traverser l'application
+    d'abord. Il ne fait que filtrer la liste : le code reste demandé."""
+    assert "Accès administrateur" in ACCUEIL
+    assert "Le code reste demandé" in ACCUEIL
 
 
 def test_l_administrateur_confirme_avant_de_remettre_un_code():
     """Le geste donne un code connu de tous à un compte qui peut valoir un
     accès au dossier : deux clics, et le second dit ce qui va se passer."""
-    assert "Confirmer la remise à zéro" in COMPTES
+    assert "Remettre à zéro le code de" in COMPTES
     assert "Oui, remettre le code à zéro" in COMPTES
     assert "Annuler" in COMPTES
-    # Le bouton de confirmation est le seul à appeler le service.
-    avant = COMPTES.split("Confirmer la remise à zéro")[0]
-    assert "reinitialiser_le_code" not in avant
+    # Le seul formulaire qui remet le code est celui de la confirmation.
+    avant = COMPTES.split("Remettre à zéro le code de")[0]
+    assert "/remettre" not in avant
 
 
 def test_la_confirmation_annonce_le_code_et_le_deblocage():
-    assert "CODE_INITIAL" in COMPTES
-    assert "blocage des essais ratés sera également levé" in COMPTES
+    assert "code_initial" in COMPTES
+    assert "blocage des essais ratés sera levé" in COMPTES
 
 
-def test_la_barre_laterale_porte_se_deconnecter():
-    assert 'st.button("Se déconnecter"' in APPLI
-
-
-def test_la_barre_laterale_est_depliee_par_defaut():
-    """Repliée, elle se réduit à une flèche que personne ne cherche."""
-    assert 'initial_sidebar_state="expanded"' in APPLI
-
-
-def test_la_poignee_pour_plier_la_barre_est_bien_visible():
-    """Le service croyait la barre disparue : la poignée qui la plie et la
-    rouvre existe, mais Streamlit la dessine minuscule et pâle. Le thème la
-    rend visible — entourée, agrandie — sans jamais la masquer, pour qu'on
-    puisse toujours replier la barre et la rouvrir (11 septembre)."""
-    theme = (RACINE / "rea" / "ui" / "theme.py").read_text(encoding="utf-8")
-    assert "stSidebarCollapseButton" in theme
-    assert "stExpandSidebarButton" in theme
-    # Jamais masquée : on doit pouvoir replier ET rouvrir.
-    assert "stSidebarCollapseButton" not in theme.split("display: none")[0][-200:]
-
-
-def test_la_deconnexion_oublie_le_mode_admin():
-    """Sinon l'écran d'ouverture resterait filtré aux administrateurs pour la
-    personne suivante, qui ne trouverait plus son nom."""
-    debut = ACCUEIL.index("def changer_utilisateur")
-    assert "accueil_admin" in ACCUEIL[debut:debut + 500]
+def test_chaque_page_porte_se_deconnecter():
+    assert "Se déconnecter" in GABARIT
 
 
 def test_la_version_se_lit_sur_l_ecran_d_ouverture():
-    """Le seul écran sans barre latérale, et celui qu'on regarde quand on
-    appelle pour dire que quelque chose manque. « Je ne vois pas la barre
-    latérale » n'a pas de réponse tant qu'on ignore quelle version tourne :
-    le service a signalé le 11 septembre une barre absente, corrigée le matin
-    même sur une version que le poste n'avait pas."""
-    assert "config.VERSION" in ACCUEIL
-    assert "config.VERSION" in APPLI
+    """Celui qu'on regarde quand on appelle pour dire que quelque chose
+    manque : la question n'a pas de réponse tant qu'on ignore quelle version
+    tourne (11 septembre)."""
+    assert "Version {{ version }}" in ACCUEIL
+    assert "Version {{ version }}" in GABARIT
 
 
 def test_la_version_livree_existe_et_se_lit():
@@ -253,11 +221,3 @@ def test_la_version_livree_existe_et_se_lit():
     assert config.VERSION != "inconnue"
 
 
-def test_la_barre_reste_depliee_sur_un_ecran_etroit():
-    """Mesuré : sans `initial_sidebar_state`, à 430 px la barre sortait de
-    l'écran (x = −300, largeur 0) et aucune flèche ne permettait de la
-    rouvrir. C'est l'écran que le service avait sous les yeux."""
-    assert 'initial_sidebar_state="expanded"' in APPLI
-    # Et l'appel doit être le premier geste Streamlit du fichier : après un
-    # autre, Streamlit refuse la configuration de page.
-    assert APPLI.index("st.set_page_config") < APPLI.index("theme.appliquer()")

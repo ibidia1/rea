@@ -43,8 +43,8 @@ rem lit elle-meme sa configuration, et ces deux valeurs ne servent ici qu'a
 rem ouvrir le navigateur. On retombe sur les valeurs par defaut du depot
 rem (127.0.0.1:8501) plutot que d'afficher "installation incomplete" alors
 rem que le logiciel demarre parfaitement (signale par le service le
-rem 11 septembre : l'icone renvoyait cette erreur, il fallait lancer streamlit
-rem a la main).
+rem 11 septembre : l'icone renvoyait cette erreur, il fallait lancer le
+rem logiciel a la main).
 if not defined REA_HOTE set "REA_HOTE=127.0.0.1"
 if not defined REA_PORT set "REA_PORT=8501"
 
@@ -61,17 +61,15 @@ echo   la fermer arrete le logiciel.
 echo ================================================
 echo.
 
-rem Le navigateur s'ouvre depuis ici, et non par Streamlit : la configuration
-rem du depot fixe "headless = true" (.streamlit/config.toml), sans quoi
-rem Streamlit reclame une adresse e-mail a la premiere ouverture et reste
-rem bloque la. Headless, il ne demande rien - mais il n'ouvre plus rien non
-rem plus, et l'icone du Bureau n'ouvrait donc qu'une fenetre noire.
+rem Le navigateur s'ouvre depuis ici : le serveur, lui, n'ouvre rien, et
+rem l'icone du Bureau n'ouvrirait sinon qu'une fenetre noire.
 rem
 rem L'attente guette le port plutot que de compter les secondes : sur un
 rem poste lent, un delai fixe ouvre le navigateur sur une page d'erreur.
 start "" /min powershell -NoProfile -ExecutionPolicy Bypass -Command "for ($i=0; $i -lt 120; $i++) { try { $c = New-Object Net.Sockets.TcpClient; $c.Connect('%REA_HOTE%', %REA_PORT%); $c.Close(); Start-Process 'http://%REA_HOTE%:%REA_PORT%'; break } catch { Start-Sleep -Milliseconds 500 } }"
 
-"%VENV%" -m streamlit run rea_app.py --server.address %REA_HOTE% --server.port %REA_PORT%
+rem REA_HOTE et REA_PORT sont lus par rea\config.py : le serveur ecoute la.
+"%VENV%" -m rea.web
 
 echo.
 echo Le logiciel est arrete.

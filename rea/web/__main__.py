@@ -1,8 +1,9 @@
-"""Lance la nouvelle interface : `python -m rea.web`.
+"""Lance le logiciel : `python -m rea.web`.
 
-Même adresse d'écoute que l'interface actuelle (`REA_HOTE`, la boucle locale
-par défaut), port 8502 pendant la transition — l'interface Streamlit garde le
-8501. `REA_PORT_WEB` le change.
+Adresse et port viennent de `rea/config.py` (`REA_HOTE`, `REA_PORT` : la
+boucle locale et le 8501 par défaut — ceux de l'ancienne interface, pour que
+les raccourcis et les marque-pages du service continuent de marcher).
+`REA_PORT_WEB`, s'il est posé, l'emporte sur `REA_PORT`.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from .. import config
 
 
 def main() -> None:
-    port = int(os.environ.get("REA_PORT_WEB", "8502"))
+    port = int(os.environ.get("REA_PORT_WEB") or config.PORT)
     uvicorn.run("rea.web.app:creer_app", factory=True, host=config.HOTE, port=port,
                 log_level="warning", proxy_headers=False)
 

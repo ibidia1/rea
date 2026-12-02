@@ -15,7 +15,9 @@ import pytest
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 MODELS = RACINE / "rea" / "models"
 RENDU = RACINE / "rea" / "printing"
-UI = RACINE / "rea" / "ui"
+# Les écrans : la nouvelle interface (l'ancienne, sous Streamlit, est sur la
+# branche « streamlit » du dépôt).
+ECRANS = sorted(p for p in (RACINE / "rea" / "web").rglob("*.py") if p.name != "__init__.py")
 
 
 def _imports(chemin: pathlib.Path) -> set[str]:
@@ -65,7 +67,7 @@ def test_le_dossier_de_feuille_ne_contient_aucune_mise_en_forme():
 
 # -- R1 : une seule couche écrit -------------------------------------------
 
-@pytest.mark.parametrize("chemin", _fichiers(UI), ids=lambda p: p.name)
+@pytest.mark.parametrize("chemin", ECRANS, ids=lambda p: str(p.relative_to(RACINE)))
 def test_aucun_ecran_n_ecrit_directement_en_base(chemin):
     """Règle R1. Un écran passe par un service ; sinon l'écriture échappe au
     journal d'audit et à la transaction qui l'entoure."""
@@ -243,7 +245,7 @@ def test_aucune_suppression_physique_dans_le_code():
     assert not fautifs, f"DELETE FROM trouvé dans : {fautifs}"
 
 
-@pytest.mark.parametrize("chemin", _fichiers(UI), ids=lambda p: p.name)
+@pytest.mark.parametrize("chemin", ECRANS, ids=lambda p: str(p.relative_to(RACINE)))
 def test_aucun_ecran_ne_contient_de_sql(chemin):
     """§2.4, invariant 3 — les vues appellent des fonctions métier, jamais une
     requête. Une requête écrite dans un écran échappe aux tests et se recopie
@@ -255,21 +257,15 @@ def test_aucun_ecran_ne_contient_de_sql(chemin):
 
 
 def test_le_reglage_reseau_du_depot_reste_la_boucle_locale():
-    """Ce que le dépôt livre : un poste isolé.
-
-    Ouvrir l'écoute est une décision d'installation — la variable
-    `REA_HOTE` sur le poste du service — et non un réglage qui part dans
-    le dépôt. Livrer « 0.0.0.0 » exposerait le dossier de tout service qui
-    installe le logiciel sans y penser.
-    """
+    """Ouvrir l'écoute est une décision d'installation — la variable
+    `REA_HOTE` sur le poste du service — et non un réglage qui part dans le
+    dépôt. Livrer « 0.0.0.0 » exposerait le dossier de tout service qui
+    installe le logiciel sans y penser."""
     from rea import config
 
-    reglages = tomllib.loads((RACINE / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
-    assert reglages["server"]["address"] == "127.0.0.1"
-    assert config.HOTE == "127.0.0.1", (
-        "REA_HOTE ne doit pas être positionné pendant les tests"
-    )
-    assert reglages["server"]["port"] == config.PORT
+    assert config.HOTE == "127.0.0.1", "REA_HOTE ne doit pas être positionné pendant les tests"
+    lanceur = (RACINE / "rea" / "web" / "__main__.py").read_text(encoding="utf-8")
+    assert "host=config.HOTE" in lanceur and "0.0.0.0" not in lanceur
 
 
 def test_ouvrir_le_reseau_exige_l_authentification():

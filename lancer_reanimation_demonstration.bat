@@ -46,6 +46,6 @@ if errorlevel 1 (
 
 start "" /min powershell -NoProfile -ExecutionPolicy Bypass -Command "for ($i=0; $i -lt 120; $i++) { try { $c = New-Object Net.Sockets.TcpClient; $c.Connect('127.0.0.1', 8502); $c.Close(); Start-Process 'http://127.0.0.1:8502'; break } catch { Start-Sleep -Milliseconds 500 } }"
 
-"%VENV%" -m streamlit run rea_app.py --server.address 127.0.0.1 --server.port 8502
+"%VENV%" -m rea.web
 
 endlocal

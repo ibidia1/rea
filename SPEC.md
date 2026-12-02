@@ -77,7 +77,9 @@ sens qu'avec deux machines. Avec un poste unique :
 
 - Application **installée localement** sur le poste fixe
 - Python 3.11+ installé normalement (droits admin disponibles)
-- Interface **Streamlit**, ouverte dans le navigateur du poste
+- Interface **web** (FastAPI + HTMX, ARCHITECTURE.md), ouverte dans le
+  navigateur du poste et des téléphones du service — l'interface Streamlit
+  d'origine est conservée sur la branche `streamlit` du dépôt
 - Base **SQLite**, fichier unique dans `C:\ReaService\data\rea.db`
 - **Sauvegarde automatique** : à l'ouverture, à la fermeture, et toutes les
   15 minutes. Destination `C:\ReaService\backups\` avec horodatage dans le nom
@@ -994,6 +996,27 @@ En fin de session :
 ---
 
 # JOURNAL DES VERSIONS
+
+**v3.34 — 2 décembre 2026 — l'interface web remplace Streamlit**
+
+* L'interface est désormais **web** (FastAPI + HTMX, ARCHITECTURE.md) :
+  même base, mêmes règles métier, mêmes droits par rôle. S'y ajoutent le
+  poste infirmier sur téléphone, la surveillance horaire avec ses normes et
+  ses alertes (fermées par une conduite nommée), l'écran du surveillant, le
+  rafraîchissement automatique, la saisie hors connexion des prises et des
+  prélèvements, le verrouillage après 10 min d'inactivité, les prises
+  tombées avant l'arrivée décidées ligne par ligne et le même examen à
+  plusieurs heures. Le détail, demande par demande, est dans l'historique
+  Git (PR #92 à #101).
+* **Streamlit retiré** de `main` : `rea/ui/`, `rea_app.py` et `.streamlit/`
+  sont conservés sur la branche `streamlit`. Les icônes du Bureau lancent
+  `python -m rea.web` sur le même port (8501) : raccourcis et marque-pages
+  restent valables.
+* La Visite garde la grille de surveillance horaire, avec sa propre date
+  (journée infirmière 7 h → 7 h), comme dans l'ancienne interface.
+* `tests/test_pages_web.py` reprend l'ancien `test_ecrans.py` : chaque page
+  s'ouvre pour chaque rôle sur la base de démonstration, et chaque `import
+  rea.…` désigne un module existant.
 
 **v3.33 — 27 septembre 2026 — audit final : l'application entière testée, le devenir à J28 recueilli**
 

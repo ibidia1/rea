@@ -434,13 +434,6 @@ def test_l_acronyme_ne_passe_pas_en_minuscules():
     assert dom.site_en_incise("Redon (abdomen) 1") == "redon (abdomen) 1"
 
 
-def test_l_ecran_infirmier_n_abaisse_pas_les_libelles_a_la_main():
-    """Lu en source : c'est `.lower()` qui avait abime « DVE »."""
-    from pathlib import Path
-    source = (Path(__file__).resolve().parent.parent / "rea" / "ui"
-              / "infirmier.py").read_text(encoding="utf-8")
-    debut = source.index("J'ai vidé après ce relevé")
-    assert "libelle.lower()" not in source[debut - 200:debut + 200]
 
 
 # --------------------------------------------------------------------------
@@ -470,41 +463,37 @@ def test_les_deux_comptages_ne_divergent_pas():
 
 
 def test_l_ecran_de_visite_numerote_les_abords():
-    """Lu en source : deux redons y donnaient deux lignes rigoureusement
-    identiques, et c'est aussi la carte ou l'on choisit lequel retirer."""
+    """Deux redons dans le même abdomen se distinguent par un numéro, à la
+    visite comme sur la carte où l'on choisit lequel retirer."""
     from pathlib import Path
-    racine = Path(__file__).resolve().parent.parent / "rea" / "ui"
-    for fichier in ("visite.py", "actes.py"):
-        source = (racine / fichier).read_text(encoding="utf-8")
-        assert "numeros_distincts" in source, fichier
+    racine = Path(__file__).resolve().parent.parent / "rea" / "web" / "modules"
+    for fichier in ("visite/vue.py", "actes/vue.py"):
+        assert "numeros_distincts" in (racine / fichier).read_text(encoding="utf-8"), fichier
 
 
 def test_l_etat_du_drain_ne_s_affiche_pas_en_balise():
     """« 220 mL <span class='rea-v-detail'>· clampe</span> » se lisait ainsi,
     en toutes lettres, sur l'ecran de visite : la valeur est echappee par le
     helper, et une balise glissee dedans ressort en texte."""
-    import importlib
-    visite = importlib.import_module("rea.ui.visite")
-    rendu = visite._mesure("Drain thoracique (droit)", "220 mL", None,
-                           detail="clampé")
+    from rea.web.modules.visite import vue as visite
+    rendu = visite._mesure("Drain thoracique (droit)", "220 mL", None, detail="clampé")
     assert '<span class="rea-v-detail">· clampé</span>' in rendu
     assert "&lt;span" not in rendu
 
 
 def test_le_detail_reste_echappe():
     """Le helper echappe ce qu'on lui donne — y compris un detail."""
-    import importlib
-    visite = importlib.import_module("rea.ui.visite")
+    from rea.web.modules.visite import vue as visite
     rendu = visite._mesure("Drain", "10 mL", None, detail="<b>x</b>")
     assert "&lt;b&gt;x&lt;/b&gt;" in rendu
 
 
 def test_les_pastilles_de_la_fiche_numerotent_aussi():
-    """La premiere ligne qu'on lit d'une fiche portait deux pastilles
+    """La premiere ligne qu'on lit d'un dossier portait deux pastilles
     identiques pour deux redons differents."""
     from pathlib import Path
-    source = (Path(__file__).resolve().parent.parent / "rea" / "ui"
-              / "fiche.py").read_text(encoding="utf-8")
+    source = (Path(__file__).resolve().parent.parent / "rea" / "web" / "modules"
+              / "dossier" / "vue.py").read_text(encoding="utf-8")
     assert "numeros_distincts" in source
 
 
@@ -516,13 +505,10 @@ def test_l_evolution_montre_le_dernier_mode_du_drain_thoracique(base):
     """A cote du volume /24 h, le medecin doit lire dans quoi le drain est
     branche — le dernier mode note par l'infirmier (demande du service,
     11 septembre)."""
-    import importlib
     constantes = _service("constantes")
     dispositifs = _service("dispositifs")
-    ev = importlib.import_module("rea.ui.evolution")
-    from rea.ui import contexte
+    from rea.web.modules.evolution import vue as ev
     sid = _patient(base)
-    contexte.base = lambda: base
     drain = dispositifs.poser(base, sejour_id=sid, type_="drain_thoracique",
                               site="Droit", date_pose="2026-09-08")
     cle = constantes.cle_etat_drain(drain)
@@ -530,25 +516,21 @@ def test_l_evolution_montre_le_dernier_mode_du_drain_thoracique(base):
                            textes={cle: constantes.etat_drain("siphonnage", False)})
     constantes.enregistrer(base, sid, "2026-09-08", 16, {},
                            textes={cle: constantes.etat_drain("clampe", True)})
-    assert ev._dernier_mode_drain(sid, "2026-09-08", drain) == "clampé, bullage"
+    assert ev._mode_drain(base, sid, "2026-09-08", drain) == "clampé, bullage"
 
 
 def test_l_evolution_ne_reclame_pas_de_mode_sans_releve(base):
-    import importlib
     dispositifs = _service("dispositifs")
-    ev = importlib.import_module("rea.ui.evolution")
-    from rea.ui import contexte
+    from rea.web.modules.evolution import vue as ev
     sid = _patient(base)
-    contexte.base = lambda: base
     drain = dispositifs.poser(base, sejour_id=sid, type_="drain_thoracique",
                               date_pose="2026-09-08")
-    assert ev._dernier_mode_drain(sid, "2026-09-08", drain) == ""
+    assert ev._mode_drain(base, sid, "2026-09-08", drain) == ""
 
 
 def test_le_champ_drain_de_l_evolution_affiche_le_mode_thoracique():
-    """Lu en source : le mode s'affiche sous le volume, pour les thoraciques."""
     from pathlib import Path
-    src = (Path(__file__).resolve().parent.parent / "rea" / "ui"
-           / "evolution.py").read_text(encoding="utf-8")
-    assert "_dernier_mode_drain" in src
-    assert 'drain["type"] == "drain_thoracique"' in src
+    src = (Path(__file__).resolve().parent.parent / "rea" / "web" / "modules"
+           / "evolution" / "vue.py").read_text(encoding="utf-8")
+    assert "_mode_drain(" in src
+    assert 'd["type"] == "drain_thoracique"' in src

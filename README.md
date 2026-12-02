@@ -25,7 +25,9 @@ Le code est rangé **par couches**, chacune dans son paquet sous `rea/` :
   schéma (`schema.sql`).
 - `rea/printing/` — remplit la maquette imprimée avec un dossier qu'on lui
   donne ; ne lit rien par lui-même.
-- `rea/ui/` — un module par écran ; `rea_app.py` ne fait plus que le montage.
+- `rea/web/` — l'interface web (FastAPI + HTMX, voir ARCHITECTURE.md) : un
+  module par domaine dans `rea/web/modules/`. L'ancienne interface, sous
+  Streamlit, est conservée sur la branche `streamlit` du dépôt.
 
 Ces séparations sont vérifiées par `tests/test_architecture.py`, pas seulement
 écrites ici.
@@ -113,11 +115,13 @@ pip install -r requirements.txt
 ## Lancer l'application
 
 ```bash
-streamlit run rea_app.py
+python -m rea.web
 ```
 
-Ouvre `http://localhost:8501`. Choisir ou créer un utilisateur, puis
-cliquer sur un lit libre pour admettre un patient.
+Ouvre `http://localhost:8501` (adresse et port : `REA_HOTE`, `REA_PORT`).
+Choisir ou créer un utilisateur, puis cliquer sur « Admettre » sous un lit
+libre. Sur le poste du service, ce sont les icônes du Bureau qui lancent le
+logiciel (INSTALLATION.md).
 
 ## Lancer les tests
 

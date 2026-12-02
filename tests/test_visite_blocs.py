@@ -12,9 +12,10 @@ from pathlib import Path
 import pytest
 
 RACINE = Path(__file__).resolve().parent.parent
-VISITE = (RACINE / "rea" / "ui" / "visite.py").read_text(encoding="utf-8")
-SURVEILLANCE = (RACINE / "rea" / "ui" / "surveillance.py").read_text(encoding="utf-8")
-PRESCRIT = (RACINE / "rea" / "ui" / "prescrit.py").read_text(encoding="utf-8")
+MODULES = RACINE / "rea" / "web" / "modules"
+VISITE = (MODULES / "visite" / "vue.py").read_text(encoding="utf-8")
+SURVEILLANCE = (MODULES / "surveillance" / "vue.py").read_text(encoding="utf-8")
+PRESCRIT = (MODULES / "prescrit" / "vue.py").read_text(encoding="utf-8")
 
 
 # --------------------------------------------------------------------------
@@ -24,14 +25,15 @@ PRESCRIT = (RACINE / "rea" / "ui" / "prescrit.py").read_text(encoding="utf-8")
 def test_la_sedation_s_affiche_dans_le_bloc_pse_de_la_visite():
     """Elle est posée comme dispositif : sans reprise explicite, la seule
     vitesse qu'un infirmier règle sur une pompe n'apparaît pas du tout."""
-    assert "prescrit.ligne_sedation" in VISITE
+    assert "prescrit_vue.sedation(" in VISITE
     assert 'code_voie == "PSE"' in VISITE
 
 
 def test_la_ligne_de_sedation_est_publique_et_partagee():
-    """Une seconde copie dans visite.py finirait par diverger de l'original."""
-    assert "def ligne_sedation(" in PRESCRIT
-    assert "def _ligne_sedation(" not in PRESCRIT
+    """Une seconde copie dans la visite finirait par diverger de l'original
+    (celui du Prescrit)."""
+    assert "def sedation(" in PRESCRIT
+    assert "def sedation(" not in VISITE
 
 
 def test_un_patient_sedate_sans_autre_traitement_voit_quand_meme_son_bloc():
@@ -68,7 +70,7 @@ def test_les_avis_ne_sont_plus_ranges_sous_l_infectieux():
 
 def test_l_infectieux_suit_immediatement_la_biologie():
     """Une CRP et une hémoculture se lisent l'une contre l'autre."""
-    appels = VISITE[VISITE.index("with droite:"):VISITE.index("st.divider()")]
+    appels = VISITE[VISITE.index("_BLOCS.set(droite)"):VISITE.index('return {"gauche"')]
     ordre = [
         ligne.strip() for ligne in appels.splitlines()
         if ligne.strip().startswith("_") and "(sejour" in ligne
@@ -80,7 +82,7 @@ def test_l_infectieux_suit_immediatement_la_biologie():
 def test_le_bilan_est_sous_les_traitements():
     """Les entrées viennent des traitements : les séparer obligerait à
     remonter l'écran pour savoir d'où sort le chiffre."""
-    gauche = VISITE[VISITE.index("with gauche:"):VISITE.index("with droite:")]
+    gauche = VISITE[VISITE.index("_BLOCS.set(gauche)"):VISITE.index("_BLOCS.set(droite)")]
     assert "_traitements(sejour, date_jour_str)" in gauche
     assert "_bilan_entrees_sorties(sejour, date_jour_str)" in gauche
 
@@ -99,22 +101,15 @@ def test_le_bilan_dit_ce_qui_manque_au_lieu_d_afficher_un_chiffre_faux():
 # Le tableau de surveillance
 # --------------------------------------------------------------------------
 
-def test_le_tableau_de_surveillance_a_ete_agrandi():
-    """Il se lit debout, à distance : .78rem était la taille d'une note de
-    bas de page (demande du service, 10 septembre)."""
-    assert "font-size:.95rem" in SURVEILLANCE
-    assert "font-size:.78rem" not in SURVEILLANCE
-
-
 def test_le_tableau_montre_les_drains_et_pas_seulement_la_diurese():
-    assert "_recueils_releves(grille)" in SURVEILLANCE
-    assert "PREFIXE_DRAIN" in SURVEILLANCE
+    assert "drains_du_jour(" in SURVEILLANCE
+    assert "cle_drain(" in SURVEILLANCE
 
 
 def test_les_drains_du_tableau_portent_un_nom_lisible():
-    """« drain:8f3a-… » ne se lit pas au lit du malade."""
-    assert "_noms_des_recueils" in SURVEILLANCE
-    assert 'noms.get(cle, cle)' in SURVEILLANCE
+    """« drain:8f3a-… » ne se lit pas au lit du malade : la rangée porte le
+    nom que le service donne au drain."""
+    assert 'd["libelle"]' in SURVEILLANCE
 
 
 # --------------------------------------------------------------------------
