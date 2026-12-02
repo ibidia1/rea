@@ -1,31 +1,49 @@
 {% extends "dossier/page.html" %}
+{# Chaque bloc se replie d'un clic sur son titre ; le poste s'en souvient
+   (rea.js, « blocs repliables »). Replié, le titre reste à l'écran : on sait
+   ce qu'on a mis de côté. #}
+{% macro bloc(titre, corps, couleur, bordure) %}
+<details class="rea-v-bloc" open data-repliable="visite:{{ titre }}" style="{{ bordure }}">
+  <summary class="rea-v-titre" style="color:{{ couleur }}">{{ titre }}</summary>
+  {{ corps }}
+</details>
+{% endmacro %}
 {% block onglet %}
-<form method="get" class="jour">
-  <label for="jour-visite">Jour</label>
-  <input id="jour-visite" name="jour" value="{{ jour | date_fr }}" size="10" inputmode="numeric">
-  <button class="bouton discret" type="submit">Afficher</button>
-</form>
+<div class="barre-visite">
+  <form method="get" class="jour">
+    <label for="jour-visite">Jour</label>
+    <input id="jour-visite" name="jour" value="{{ jour | date_fr }}" size="10" inputmode="numeric">
+    <button class="bouton discret" type="submit">Afficher</button>
+  </form>
+  <div class="en-ligne">
+    <button class="bouton discret" type="button" data-replier-tout="0">Tout replier</button>
+    <button class="bouton discret" type="button" data-replier-tout="1">Tout déplier</button>
+  </div>
+</div>
 {% if jour != aujourdhui %}<p class="legende">Vous regardez le {{ jour | date_fr }} — les traitements et les valeurs sont ceux de ce jour-là.</p>{% endif %}
 <div class="visite">
   {% for cote in ("gauche", "droite") %}
   <div>
-    {% for titre, corps, couleur, bordure in colonnes[cote] %}
-    <section class="rea-v-bloc" style="{{ bordure }}">
-      <h2 class="rea-v-titre" style="color:{{ couleur }}">{{ titre }}</h2>
-      {{ corps }}
-    </section>
-    {% endfor %}
+    {% for titre, corps, couleur, bordure in colonnes[cote] %}{{ bloc(titre, corps, couleur, bordure) }}{% endfor %}
   </div>
   {% endfor %}
 </div>
+{# Explorations et avis côte à côte, sur toute la largeur : en bas de la
+   colonne de droite, ils la faisaient descendre trois fois plus bas que celle
+   de gauche (demande du service, 2 décembre). #}
+{% if colonnes.dessous %}
+<div class="visite-paire">
+  {% for titre, corps, couleur, bordure in colonnes.dessous %}{{ bloc(titre, corps, couleur, bordure) }}{% endfor %}
+</div>
+{% endif %}
 {# Sous les deux colonnes, sur toute la largeur : vingt-quatre heures serrées
    dans une demi-page obligeaient à faire défiler pour lire la nuit. #}
-<section class="rea-v-bloc surveillance-visite">
-  <h2 class="rea-v-titre">Surveillance horaire — journée du {{ jour_constantes | date_fr }} (7 h → 7 h)</h2>
+<details class="rea-v-bloc surveillance-visite" open data-repliable="visite:surveillance">
+  <summary class="rea-v-titre">Surveillance horaire — journée du {{ jour_constantes | date_fr }} (7 h → 7 h)</summary>
   <nav class="jours en-ligne" aria-label="Jour des constantes">
     <a class="bouton discret" href="?jour={{ jour }}&constantes={{ constantes_veille }}">← {{ constantes_veille | date_fr(court=True) }}</a>
     <a class="bouton discret" href="?jour={{ jour }}&constantes={{ constantes_lendemain }}">{{ constantes_lendemain | date_fr(court=True) }} →</a>
   </nav>
   {% include "surveillance/_grille.html" %}
-</section>
+</details>
 {% endblock %}

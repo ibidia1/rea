@@ -50,27 +50,37 @@ _BLOCS: ContextVar = ContextVar("blocs_visite")
 
 
 def blocs(base, sejour: dict, date_jour_str: str) -> dict:
-    """Les blocs de la visite, colonne par colonne : (titre, HTML, couleur).
-    Rien n'est écrit : la visite se lit, elle ne prescrit pas. La
-    surveillance horaire des infirmiers arrive avec la phase 2."""
+    """Les blocs de la visite, groupe par groupe : (titre, HTML, couleur).
+    Rien n'est écrit : la visite se lit, elle ne prescrit pas.
+
+    Trois groupes : les deux colonnes (`gauche` : ce qu'on donne, `droite` :
+    ce qu'on a mesuré), puis `dessous`, côte à côte sur toute la largeur, les
+    explorations et les avis. Ils fermaient la colonne de droite, qui
+    descendait alors trois fois plus bas que celle de gauche et laissait un
+    grand blanc sous les traitements (demande du service, 2 décembre).
+    """
     jeton_base = _BASE.set(base)
     try:
-        gauche, droite = [], []
-        jeton = _BLOCS.set(gauche)
-        _traitements(sejour, date_jour_str)
-        _bilan_entrees_sorties(sejour, date_jour_str)
-        _BLOCS.reset(jeton)
-        jeton = _BLOCS.set(droite)
-        _etat_du_jour(sejour, date_jour_str)
-        _biologie(sejour, date_jour_str)
-        _infectieux(sejour, date_jour_str)
-        _explorations(sejour, date_jour_str)
-        _avis(sejour, date_jour_str)
-        _plans(sejour, date_jour_str)
-        _BLOCS.reset(jeton)
-        return {"gauche": gauche, "droite": droite}
+        groupes = {cle: [] for cle, _fonctions in ordre_des_blocs()}
+        for cle, remplir in ordre_des_blocs():
+            jeton = _BLOCS.set(groupes[cle])
+            for fonction in remplir:
+                fonction(sejour, date_jour_str)
+            _BLOCS.reset(jeton)
+        return groupes
     finally:
         _BASE.reset(jeton_base)
+
+
+def ordre_des_blocs() -> tuple:
+    """Chaque groupe et ses blocs, dans l'ordre de lecture. Les traitements
+    puis le bilan entrées/sorties qu'ils alimentent ; la biologie suivie de
+    l'infectieux (une CRP se lit contre une hémoculture)."""
+    return (
+        ("gauche", (_traitements, _bilan_entrees_sorties)),
+        ("droite", (_etat_du_jour, _biologie, _infectieux, _plans)),
+        ("dessous", (_explorations, _avis)),
+    )
 
 
 def _ligne_sedation(sejour: dict, date_jour_str: str) -> str | None:
@@ -464,11 +474,15 @@ def _explorations(sejour: dict, date_jour_str: str) -> None:
                 "</div>"
             )
         blocs.append(
+            '<div class="rea-v-groupe">'
             f'<div class="rea-v-texte"><b>{html.escape(titre)}</b>'
             f'<span class="rea-v-detail">{html.escape(compte)}</span></div>'
-            + "".join(lignes)
+            + "".join(lignes) + "</div>"
         )
-    _bloc("Explorations faites", "".join(blocs), theme.BLEU)
+    # Deux colonnes de types côte à côte (rea.css) : la liste ne descend plus
+    # deux fois plus bas que les avis placés à côté d'elle.
+    _bloc("Explorations faites", f'<div class="rea-v-colonnes">{"".join(blocs)}</div>',
+          theme.BLEU)
 
 
 def _derniers_etats_de_drain(sejour: dict, date_jour_str: str) -> dict[str, str]:
