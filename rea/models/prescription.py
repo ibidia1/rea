@@ -139,6 +139,19 @@ def heures_de_la_journee() -> tuple[int, ...]:
     return tuple(range(debut, 24)) + tuple(range(0, debut))
 
 
+def heures_repetees(debut: int, toutes_les: int | None) -> tuple[int, ...]:
+    """« À 23 h, puis toutes les 6 h » → (23, 5) : de l'heure donnée jusqu'à
+    la fin de la journée de la feuille (avant 8 h le lendemain). Sans
+    intervalle, l'heure seule. Un intervalle qui ne divise rien de sensé
+    (0, négatif) est ignoré."""
+    ordre = heures_de_la_journee()
+    if debut not in ordre:
+        return ()
+    if not toutes_les or toutes_les <= 0:
+        return (debut,)
+    return tuple(ordre[i] for i in range(ordre.index(debut), len(ordre), toutes_les))
+
+
 def horodatage_dans_journee(date_jour: str | date, heure: int) -> str:
     """L'horodatage d'une heure de la journée du service (8 h → 8 h).
 

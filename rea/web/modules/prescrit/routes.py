@@ -365,10 +365,34 @@ def bilans(request: Request, sejour_id: str, formulaire: FormData = Formulaire,
     except f.Illisible as exc:
         session.annoncer(request, str(exc), "alerte")
         return _retour(sejour_id, jour)
-    prescriptions_service.definir_bilans_demandes(
-        base, sejour_id, jour, [(c, heure) for c in choisis], utilisateur_id=compte["id"])
-    session.annoncer(request, f"Bilans du {date.fromisoformat(jour):%d/%m} enregistrés "
-                              f"({len(choisis)}).")
+    if not choisis:
+        session.annoncer(request, "Cocher au moins un examen.", "alerte")
+        return _retour(sejour_id, jour)
+    # « Toutes les N h » : de l'heure choisie jusqu'à la fin de la journée
+    # de la feuille. Les heures gardent leurs minutes (« 23:30 » → 5:30).
+    try:
+        intervalle = int(formulaire.get("toutes_les") or 0)
+    except ValueError:
+        intervalle = 0
+    if intervalle not in vue.INTERVALLES_REPETITION:
+        intervalle = 0
+    h, _, minutes = heure.partition(":")
+    heures = [f"{x:02d}:{minutes or '00'}" for x in dom.heures_repetees(int(h) % 24, intervalle)]
+    ajoutees = prescriptions_service.ajouter_bilans_demandes(
+        base, sejour_id, jour, choisis, heures, utilisateur_id=compte["id"])
+    session.annoncer(request, f"Bilans du {date.fromisoformat(jour):%d/%m} : {ajoutees} demande(s) "
+                              f"ajoutée(s) à {', '.join(heures)}."
+                     + ("" if ajoutees else " Elles existaient déjà."))
+    return _retour(sejour_id, jour)
+
+
+@routeur.post("/sejour/{sejour_id}/bilans/{demande_id}/retirer", dependencies=[session.Protege])
+def retirer_bilan(request: Request, sejour_id: str, demande_id: str,
+                  formulaire: FormData = Formulaire, compte: dict = Redacteur):
+    jour = _jour(f.texte(formulaire, "jour"))
+    if prescriptions_service.retirer_bilan_demande(session.base(request), sejour_id, demande_id,
+                                                   utilisateur_id=compte["id"]):
+        session.annoncer(request, "Demande retirée.")
     return _retour(sejour_id, jour)
 
 

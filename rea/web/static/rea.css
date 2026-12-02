@@ -503,3 +503,7 @@ ul.nouveautes li.arret { border-left-color: var(--attention); }
   .planche-etiquettes { grid-template-columns: repeat(3, 1fr); gap: 6mm; }
   .etiquette { border: 1px dashed #999; }
 }
+ul.demandes-bilans { list-style: none; padding: 0; margin: 4px 0 12px; }
+ul.demandes-bilans li { display: flex; gap: 10px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--ligne); }
+ul.demandes-bilans li .num { min-width: 3.2rem; font-family: "IBM Plex Mono", monospace; }
+ul.demandes-bilans li form { margin-left: auto; }

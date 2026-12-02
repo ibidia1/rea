@@ -182,16 +182,32 @@ def elements_qui_coulent(base: Base, sejour: dict, lignes: list[dict], jour: str
     return elements
 
 
+#: « Répéter toutes les N h » : les intervalles proposés.
+INTERVALLES_REPETITION = (2, 3, 4, 6, 8, 12)
+
+
 def bilans_a_demander(demandes: list[dict]) -> dict:
+    """Les demandes déjà faites (une par examen **et** par heure, chacune
+    retirable), et le formulaire d'ajout — qui ajoute sans rien effacer."""
     codes = listes.codes(listes.EXAMENS_A_DEMANDER)
-    deja = {b["examen_code"] for b in demandes}
-    heure = next((b.get("heure_prelevement") for b in demandes if b.get("heure_prelevement")),
-                 config.HEURE_PRELEVEMENT_DEFAUT)
+    ordre = {h: i for i, h in enumerate(dom.heures_de_la_journee())}
+
+    def rang(d):
+        try:
+            return ordre.get(int(str(d.get("heure_prelevement") or "8").split(":")[0]) % 24, 99)
+        except ValueError:
+            return 99
+
     return {
-        "examens": [(c, listes.libelle(listes.EXAMENS_A_DEMANDER, c), c in deja) for c in codes],
+        "demandes": [{"id": d["id"], "heure": d.get("heure_prelevement") or "",
+                      "libelle": listes.libelle(listes.EXAMENS_A_DEMANDER, d["examen_code"],
+                                                d["examen_code"])}
+                     for d in sorted(demandes, key=lambda d: (rang(d), d["examen_code"]))],
+        "examens": [(c, listes.libelle(listes.EXAMENS_A_DEMANDER, c)) for c in codes],
         # Enregistrés autrefois, disparus du référentiel : à dire, jamais à taire.
-        "oublies": sorted(deja - set(codes)),
-        "heure": heure,
+        "oublies": sorted({d["examen_code"] for d in demandes} - set(codes)),
+        "heure": config.HEURE_PRELEVEMENT_DEFAUT,
+        "intervalles": INTERVALLES_REPETITION,
     }
 
 
