@@ -308,7 +308,10 @@ svg.graphique { width: 100%; max-width: 720px; height: auto; display: block; }
 .metrique.hors dd.num { color: var(--alerte); }
 .metrique dd.signal { font-size: .72rem; }
 .delta { font-size: .74rem; color: var(--discret); }
-.tableau-defilant { overflow-x: auto; }
+/* `position` : sans elle, un texte réservé aux lecteurs d'écran (.invisible,
+   positionné en absolu) sortait du cadre et faisait défiler toute la page
+   sur un téléphone. */
+.tableau-defilant { overflow-x: auto; position: relative; }
 table.tableau { border-collapse: collapse; background: var(--carte); font-size: .86rem; }
 table.tableau th, table.tableau td { padding: 4px 8px; border-bottom: 1px solid var(--ligne); text-align: right; white-space: nowrap; }
 table.tableau th[scope=row], table.tableau thead th:first-child { text-align: left; font-family: "IBM Plex Sans", sans-serif; font-weight: 500; }
@@ -353,7 +356,25 @@ form.sortie textarea { width: 100%; font: inherit; padding: 6px 8px; border: 1px
 .rea-v-bloc table td { font-variant-numeric: tabular-nums; }
 .rea-num { font-family: var(--chiffres); font-variant-numeric: tabular-nums; }
 .rea-hors { display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 3px; font-size: .68rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--alerte-encre); background: var(--alerte-doux); vertical-align: 1px; font-family: "IBM Plex Sans", sans-serif; }
-@media (max-width: 1000px) { .visite { grid-template-columns: minmax(0, 1fr); } }
+/* Explorations et avis côte à côte, sous les deux colonnes ; un seul des
+   deux prend toute la largeur, et ils s'empilent sur un écran étroit. */
+.visite-paire { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.visite-paire > :only-child { grid-column: 1 / -1; }
+/* Les explorations, par type, sur deux colonnes quand la place le permet :
+   un type ne se coupe jamais entre deux colonnes. */
+.rea-v-colonnes { columns: 2 260px; column-gap: 0; }
+.rea-v-groupe { break-inside: avoid; }
+.barre-visite { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.barre-visite .jour { margin-bottom: 0; }
+/* Les blocs repliables : le titre est le bouton. Replié, il reste seul. */
+details.rea-v-bloc > summary.rea-v-titre { cursor: pointer; list-style: none; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; user-select: none; }
+details.rea-v-bloc > summary.rea-v-titre::-webkit-details-marker { display: none; }
+details.rea-v-bloc > summary.rea-v-titre::after { content: "replier ▾"; flex: none; color: var(--discret); font-weight: 400; letter-spacing: 0; text-transform: none; font-size: .78rem; }
+details.rea-v-bloc:not([open]) > summary.rea-v-titre { border-bottom: none; padding-bottom: 8px; }
+details.rea-v-bloc:not([open]) > summary.rea-v-titre::after { content: "afficher ▸"; }
+details.rea-v-bloc > summary.rea-v-titre:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.surveillance-visite > .jours { padding: 8px 12px 0; }
+@media (max-width: 1000px) { .visite, .visite-paire { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---- Recherche --------------------------------------------------------------------- */
 table.tableau.large { width: 100%; }

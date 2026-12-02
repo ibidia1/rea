@@ -231,11 +231,21 @@ lisent pas comme deux qui donnent 250 chacun — les pertes insensibles et le
 net. Ce qui manque manque : sans diurèse ni poids, l'écran le dit au lieu
 d'afficher un chiffre faux.
 
-À droite, dans cet ordre : **état du jour**, abords et dispositifs, gaz du
-sang, **biologie**, **bilan infectieux** (juste sous la biologie — une CRP et
-une hémoculture se lisent l'une contre l'autre), **explorations faites** avec
-leur conclusion, **avis spécialisés** sous leur propre titre, et les plans du
+À droite, dans cet ordre : **état du jour**, gaz du sang, abords et
+dispositifs, **biologie**, **bilan infectieux** (juste sous la biologie — une
+CRP et une hémoculture se lisent l'une contre l'autre), et l'évolution du
 jour.
+
+Sous les deux colonnes, **côte à côte** : les **explorations faites** avec
+leur conclusion (les trois dernières de chaque type) et les **avis
+spécialisés**. Puis la **surveillance horaire** infirmière, sur toute la
+largeur, avec sa propre date.
+
+**Replier un bloc** : un clic sur son titre (« replier ▾ » / « afficher ▸ »).
+Le poste s'en souvient — les avis qu'on ne relit pas restent repliés le
+lendemain. « Tout replier » ne laisse que les titres : on déplie ensuite
+seulement ce qu'on veut lire. Ce réglage est propre au navigateur du poste ;
+il ne change rien au dossier.
 
 **Gaz du sang** et **biologie** sont rendus sur **trois jours côte à côte**,
 le plus récent à droite et en gras. Une valeur seule ne dit pas si le rein

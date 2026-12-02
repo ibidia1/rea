@@ -68,23 +68,27 @@ def test_les_avis_ne_sont_plus_ranges_sous_l_infectieux():
     assert "avis_service" not in VISITE[debut:fin]
 
 
+def _ordre() -> dict[str, list[str]]:
+    from rea.web.modules.visite import vue
+
+    return {cle: [f.__name__ for f in fonctions] for cle, fonctions in vue.ordre_des_blocs()}
+
+
 def test_l_infectieux_suit_immediatement_la_biologie():
     """Une CRP et une hémoculture se lisent l'une contre l'autre."""
-    appels = VISITE[VISITE.index("_BLOCS.set(droite)"):VISITE.index('return {"gauche"')]
-    ordre = [
-        ligne.strip() for ligne in appels.splitlines()
-        if ligne.strip().startswith("_") and "(sejour" in ligne
-    ]
-    assert ordre.index("_infectieux(sejour, date_jour_str)") == \
-        ordre.index("_biologie(sejour, date_jour_str)") + 1
+    droite = _ordre()["droite"]
+    assert droite.index("_infectieux") == droite.index("_biologie") + 1
 
 
 def test_le_bilan_est_sous_les_traitements():
     """Les entrées viennent des traitements : les séparer obligerait à
     remonter l'écran pour savoir d'où sort le chiffre."""
-    gauche = VISITE[VISITE.index("_BLOCS.set(gauche)"):VISITE.index("_BLOCS.set(droite)")]
-    assert "_traitements(sejour, date_jour_str)" in gauche
-    assert "_bilan_entrees_sorties(sejour, date_jour_str)" in gauche
+    assert _ordre()["gauche"] == ["_traitements", "_bilan_entrees_sorties"]
+
+
+def test_explorations_et_avis_sont_cote_a_cote_sous_les_colonnes():
+    """Demande du service, 2 décembre : ils allongeaient la colonne de droite."""
+    assert _ordre()["dessous"] == ["_explorations", "_avis"]
 
 
 def test_le_bilan_donne_une_ligne_par_drain():

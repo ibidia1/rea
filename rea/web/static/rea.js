@@ -1,6 +1,6 @@
-// Le seul script de l'application en dehors de HTMX. Quatre rôles, dans
+// Le seul script de l'application en dehors de HTMX. Cinq rôles, dans
 // cet ordre : copier un texte, verrouiller après inactivité, le battement
-// (rafraîchissement), la file d'attente hors connexion.
+// (rafraîchissement), la file d'attente hors connexion, les blocs repliables.
 //
 // Copier dans le presse-papiers (le compte rendu du jour, à coller dans le
 // DMI). Deux chemins : l'API du presse-papiers quand le navigateur l'accorde,
@@ -90,7 +90,10 @@ document.addEventListener("click", async (evenement) => {
     if (!zone.hasAttribute || !zone.hasAttribute("data-rafraichi")) return;
     const actif = document.activeElement;
     const saisie = actif && zone.contains(actif) && actif.matches("input, select, textarea");
-    if (saisie || zone.dataset.modifie || zone.querySelector("details[open]")) {
+    // Un détail ouvert (un motif à choisir…) est une saisie en cours ; un
+    // bloc repliable ouvert ne l'est pas : il est ouvert par défaut.
+    const deplie = zone.querySelector("details[open]:not([data-repliable])");
+    if (saisie || zone.dataset.modifie || deplie) {
       evenement.preventDefault();
     }
   });
@@ -240,3 +243,60 @@ document.addEventListener("click", async (evenement) => {
 document.addEventListener("click", (evenement) => {
   if (evenement.target.closest("[data-imprimer]")) window.print();
 });
+
+// Les blocs repliables (`details[data-repliable]`, la Visite) : un clic sur
+// le titre replie le bloc, et le poste s'en souvient — on replie une fois les
+// avis qu'on ne relit pas, ils restent repliés le lendemain. Mémorisé dans ce
+// navigateur seulement (localStorage) : une commodité du poste, pas une
+// donnée du dossier. Replié, le titre reste à l'écran.
+(() => {
+  const CLE = "rea-blocs-replies";
+  const lire = () => {
+    try {
+      return JSON.parse(localStorage.getItem(CLE) || "{}");
+    } catch (erreur) {
+      return {};
+    }
+  };
+  const ecrire = (etat) => {
+    try {
+      localStorage.setItem(CLE, JSON.stringify(etat));
+    } catch (erreur) { /* plein ou interdit : le bloc se replie quand même */ }
+  };
+  const appliquer = (racine) => {
+    const etat = lire();
+    for (const bloc of racine.querySelectorAll("details[data-repliable]")) {
+      if (etat[bloc.dataset.repliable]) {
+        bloc.open = false;
+      }
+    }
+  };
+  appliquer(document);
+  document.body.addEventListener("htmx:afterSettle", (evenement) => {
+    appliquer(evenement.detail.elt);
+  });
+  // `toggle` ne remonte pas : on l'écoute à la descente.
+  document.addEventListener("toggle", (evenement) => {
+    const bloc = evenement.target;
+    if (!bloc.matches || !bloc.matches("details[data-repliable]")) {
+      return;
+    }
+    const etat = lire();
+    if (bloc.open) {
+      delete etat[bloc.dataset.repliable];
+    } else {
+      etat[bloc.dataset.repliable] = 1;
+    }
+    ecrire(etat);
+  }, true);
+  document.addEventListener("click", (evenement) => {
+    const bouton = evenement.target.closest("[data-replier-tout]");
+    if (!bouton) {
+      return;
+    }
+    const ouvrir = bouton.dataset.replierTout === "1";
+    for (const bloc of document.querySelectorAll("details[data-repliable]")) {
+      bloc.open = ouvrir;
+    }
+  });
+})();

@@ -31,3 +31,45 @@ def test_le_texte_du_dossier_est_echappe(client, base):
     _entrer(client)
     page = client.get(f"/sejour/{sid}/visite")
     assert "<script>x</script>" not in page.text and "&lt;script&gt;" in page.text
+
+
+def test_explorations_et_avis_cote_a_cote_sous_les_deux_colonnes(client, base):
+    """En bas de la colonne de droite, ils la faisaient descendre trois fois
+    plus bas que celle de gauche (demande du service, 2 décembre) : ils
+    passent sous les deux colonnes, côte à côte."""
+    from rea.services import avis, explorations
+    from rea.web.modules.visite import vue
+
+    _compte(base)
+    sid = _patient(base)
+    jour = AUJOURDHUI.isoformat()
+    explorations.enregistrer(base, sejour_id=sid, date_heure=f"{jour}T10:00", type_="ecg",
+                             conclusion="Sinusal")
+    avis.demander(base, sejour_id=sid, specialite="Cardiologie", texte="Pas d'indication",
+                  date_avis=jour)
+    sejour = base.une_ligne("SELECT * FROM sejour WHERE id = ?", (sid,))
+    groupes = vue.blocs(base, sejour, jour)
+    titres = {cle: [titre for titre, *_ in blocs] for cle, blocs in groupes.items()}
+    assert titres["dessous"] == ["Explorations faites", "Avis spécialisés"]
+    assert "Explorations faites" not in titres["droite"] + titres["gauche"]
+
+    _entrer(client)
+    page = client.get(f"/sejour/{sid}/visite").text
+    paire = page.split('class="visite-paire"')[1].split("surveillance-visite")[0]
+    assert "Explorations faites" in paire and "Avis spécialisés" in paire
+
+
+def test_chaque_bloc_de_la_visite_se_replie(client, base):
+    """Chaque bloc est un `<details>` ouvert par défaut, avec une clé pour que
+    le poste se souvienne de ceux qu'on a repliés (rea.js)."""
+    _compte(base)
+    sid = _patient(base)
+    _entrer(client)
+    page = client.get(f"/sejour/{sid}/visite").text
+    assert 'data-repliable="visite:Intraveineux"' in page
+    assert page.count("<details class=\"rea-v-bloc") == page.count("data-repliable=\"visite:")
+    assert 'data-repliable="visite:surveillance"' in page
+    assert 'data-replier-tout="0"' in page and 'data-replier-tout="1"' in page
+    # Ouverts par défaut : sans le script, rien n'est caché.
+    assert all(" open " in morceau.split(">")[0]
+               for morceau in page.split("<details class=\"rea-v-bloc")[1:])
