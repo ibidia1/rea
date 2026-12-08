@@ -51,8 +51,8 @@
   {# La zone qui se rafraîchit toute seule (toutes les 20 s, écran visible,
      jamais pendant une saisie) : le serveur répond 204 si rien n'a bougé. #}
   <div id="vivant"{% if rafraichir is defined and rafraichir %} data-rafraichi hx-get="{{ adresse }}" hx-trigger="battement from:body" hx-select="#vivant" hx-swap="outerHTML" hx-headers='{"X-Rea-Battement": "1", "X-Rea-Revision": "{{ revision }}"}'{% endif %}>
-  {% if alertes_ouvertes and not chemin.startswith("/alertes") %}
-  <a class="bandeau-alertes" href="/alertes" role="alert"><strong>{{ alertes_ouvertes }} relevé{{ "s" if alertes_ouvertes > 1 }} hors norme à traiter</strong><span class="titre-long"> — une valeur hors norme reste affichée tant que la conduite tenue n'est pas notée.</span></a>
+  {% if alertes_ouvertes %}
+  <a class="bandeau-alertes" href="/alertes" role="alert"><strong>{{ alertes_ouvertes }} relevé{{ "s" if alertes_ouvertes > 1 }} hors norme à traiter</strong><span class="titre-long"> — une valeur hors norme reste affichée tant que la conduite tenue n'est pas notée.{% if not normes_signees %} Normes proposées, pas encore signées.{% endif %}</span></a>
   {% endif %}
   {% if demonstration %}
   <div class="bandeau-demo" role="note">

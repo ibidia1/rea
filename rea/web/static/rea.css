@@ -483,11 +483,22 @@ table.grille-surveillance td.derniere { text-align: left; white-space: nowrap; }
 table.grille-surveillance .debut-vacation { border-left: 2px solid var(--bordure-forte); }
 table.grille-surveillance tr.discret td, table.grille-surveillance tr.discret th { color: var(--discret); font-size: .8rem; }
 ul.alertes { list-style: none; padding: 0; margin: 0; }
-.alerte-surveillance { display: grid; grid-template-columns: 1fr minmax(240px, 340px); gap: 8px 16px; padding: 10px 12px; margin-bottom: 6px; background: var(--carte); border: 1px solid var(--ligne); border-left: 4px solid var(--alerte); border-radius: 8px; }
+.alerte-surveillance { padding: 8px 12px; margin-bottom: 6px; background: var(--carte); border: 1px solid var(--ligne); border-left: 4px solid var(--alerte); border-radius: 8px; list-style: none; }
+.alerte-surveillance > details > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-height: 32px; padding: 4px 0; }
+.alerte-surveillance > details > summary .alerte-valeurs { color: var(--alerte); }
+.alerte-surveillance > details > summary::-webkit-details-marker { display: none; }
+.alerte-surveillance > details > summary::after { content: "traiter ▾"; margin-left: auto; font-size: .8rem; color: var(--discret); }
+.alerte-surveillance.traitee > details > summary::after { content: "voir ▾"; }
+.alerte-surveillance > details[open] > summary::after { content: "replier ▴"; }
+.alerte-surveillance .alerte-quand { font-family: var(--chiffres); font-size: .86rem; color: var(--texte-2); }
+.alerte-surveillance .alerte-lit { font-weight: 600; }
+.alerte-surveillance .alerte-corps { display: grid; grid-template-columns: 1fr minmax(240px, 340px); gap: 8px 16px; padding-top: 6px; }
+.rappel-alertes { display: block; margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; border-left: 4px solid var(--alerte); background: var(--alerte-doux); color: var(--alerte-encre); font-weight: 600; text-decoration: none; }
+.onglets-poste .avec-alertes:not(.actif) { color: var(--alerte); border-color: var(--alerte); }
 .alerte-surveillance.signalee { border-left-color: var(--attention); }
 .alerte-surveillance.traitee { border-left-color: var(--ok); }
 .alerte-surveillance .conduite { margin-top: 0; }
-@media (max-width: 700px) { .alerte-surveillance { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .alerte-surveillance .alerte-corps { grid-template-columns: 1fr; } }
 .jours { margin: 8px 0 12px; gap: 12px; }
 .releve-champ { display: grid; grid-template-columns: 1fr 110px; gap: 2px 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--ligne); }
 .releve-champ label { font-weight: 500; color: var(--texte); margin: 0; }

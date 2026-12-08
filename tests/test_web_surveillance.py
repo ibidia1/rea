@@ -59,7 +59,7 @@ def test_un_releve_hors_norme_ouvre_une_alerte_dite_tout_de_suite(client, base, 
     assert constantes.du_jour(base, sid, JOUR)[9]["temperature"] == 37.2
     page = client.get(r.headers["location"]).text
     assert "Alerte : PA syst. 85 mmHg — sous 90 mmHg" in page
-    assert "1 relevé hors norme à traiter" in page
+    assert "Alertes à traiter · 1 relevé(s)" in page
     assert "PAM (calculée)" in page and 'class="hors"' in page
     assert len(alertes.ouvertes(base)) == 2
 
@@ -143,3 +143,37 @@ def test_une_conduite_pour_tout_le_releve(client, base, sid):
         "conduite": "attendu", "tout_le_releve": "1", "csrf": _jeton(client, "/alertes")})
     restantes = alertes.ouvertes(base)
     assert [(a["heure"], a["cle"]) for a in restantes] == [(21, "fc")]
+
+
+def test_le_bandeau_des_alertes_reste_sur_les_pages_cliniques_seulement(client, base):
+    """Un bandeau rouge sur la Recherche ou l'Administration apprend à ne plus
+    le voir là où il compte."""
+    from test_web import _compte, _entrer, _patient
+
+    from rea.models import vacations
+    from rea.services import constantes
+
+    _compte(base, role="admin")
+    sid = _patient(base)
+    jour, heure = vacations.jour_de_vacation()[1].isoformat(), vacations.heures_du_jour()[0]
+    constantes.enregistrer(base, sid, jour, heure, {"temperature": 39.6})
+    _entrer(client)
+    assert "hors norme à traiter" in client.get("/lits").text
+    for page in ("/recherche", "/administration", "/mon-code"):
+        assert "hors norme à traiter" not in client.get(page).text, page
+
+
+def test_au_poste_les_alertes_tiennent_une_ligne_et_les_doses_restent_en_vue(client, base, heure, sid):
+    """Neuf alertes affichant chacune son formulaire tenaient trois écrans de
+    téléphone avant la première dose. Sur « À donner », une ligne qui mène à
+    l'onglet Surveillance ; là, une ligne par relevé, dépliée d'un toucher."""
+    _infirmier(client, base)
+    _relever(client, sid, 9, pas="85", pad="40", fc="80", temperature="37,2")
+    donner = client.get(f"/poste/sejour/{sid}?vue=donner").text
+    assert "1 relevé hors norme à traiter — onglet Surveillance" in donner
+    assert 'name="conduite"' not in donner
+    assert "Surveillance · 1 alerte" in donner
+    surveiller = client.get(f"/poste/sejour/{sid}?vue=surveiller").text
+    resume = surveiller.split('id="alertes"')[1].split("<summary>")[1].split("</summary>")[0]
+    assert "PA syst. 85 mmHg" in resume and "09:00" in resume
+    assert 'name="conduite"' in surveiller

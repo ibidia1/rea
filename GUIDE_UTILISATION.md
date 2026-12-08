@@ -154,6 +154,20 @@ Ce relevé n'est plus pour vous seul : le médecin le voit, heure par heure,
 dans ses écrans *Visite* et *Évolution*, avec votre nom et votre numéro en
 bas du tableau.
 
+### Les alertes
+
+Une valeur hors norme ouvre une **alerte**. Au poste, elle tient **une
+ligne** : l'heure du relevé et la valeur, en rouge. Sur *À donner* et *À
+prélever*, une seule ligne rappelle combien il en reste et mène à l'onglet
+**Surveillance**, dont le titre porte le compte (« Surveillance · 2 alertes »).
+Là, un toucher sur la ligne la déplie : qui a saisi le relevé, et la
+**conduite tenue** à choisir. C'est ce choix qui ferme l'alerte ;
+« Médecin prévenu » la laisse ouverte pour le médecin.
+
+Le bandeau rouge du service, lui, reste sur les écrans de soin des médecins
+et du surveillant ; il ne s'affiche ni au poste infirmier (qui montre déjà
+les alertes de ses malades), ni dans la Recherche ou l'Administration.
+
 ### Ce qu'on ne peut pas faire, et pourquoi
 
 L'écran infirmier **ne modifie jamais le prescrit**. Ce n'est pas un oubli :

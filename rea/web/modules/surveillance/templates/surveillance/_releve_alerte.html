@@ -1,22 +1,37 @@
-{# Un relevé hors norme : ses valeurs, quand, par qui ; une conduite pour le tout. #}
+{# Un relevé hors norme, sur UNE ligne : quand, quelles valeurs, où il en est.
+   Un toucher déplie ce qui sert à le traiter — qui l'a saisi, la conduite.
+   Neuf alertes tenaient trois écrans de téléphone quand chacune affichait son
+   formulaire ; repliées, elles tiennent dans un seul, et les traitements à
+   donner restent en vue (critique de l'interface, décembre 2026).
+   `deplier_alertes` les ouvre d'emblée : la page Alertes ne sert qu'à ça. #}
 <li class="alerte-surveillance {{ g.statut }}">
-  <div>
-    {% if avec_patient %}<a class="tache-patient" href="/sejour/{{ g.sejour_id }}/surveillance?jour={{ g.date_jour }}">Lit {{ g.lit_admission }} · {{ g.nom_affichage }}</a><br>{% endif %}
-    <span class="legende">Relevé de {{ g.quand }}{% if g.saisie_par %} · saisi par {{ g.saisie_par }}{% endif %}</span>
-    <ul class="valeurs-alerte">{% for a in g.alertes %}<li><strong>{{ a.message }}</strong>
-      {% if a.statut == "signalee" %}<span class="pastille attention">{{ a.conduite_texte }}{% if a.get("signalee_par_nom") %} — {{ a.signalee_par_nom }}{% endif %} · {{ a.signalee_le[11:16] }}</span>{% endif %}
-      {% if a.statut == "traitee" %}<span class="pastille ok">{{ a.conduite_texte }}{% if a.get("traitee_par_nom") %} — {{ a.traitee_par_nom }}{% endif %} · {{ a.traitee_le[11:16] }}</span>{% endif %}
-    </li>{% endfor %}</ul>
-  </div>
-  {% if g.statut != "traitee" and conduites %}
-  <form method="post" action="/alerte/{{ g.premiere.id }}/conduite" class="formulaire conduite">
-    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="retour" value="{{ retour }}">
-    <input type="hidden" name="tout_le_releve" value="1">
-    <label for="c-{{ g.premiere.id }}">Conduite tenue{% if g.alertes | length > 1 %} (pour ce relevé){% endif %}</label>
-    <select id="c-{{ g.premiere.id }}" name="conduite" required><option value="" selected disabled>Choisir</option>
-      {% for c, l, ferme in conduites %}<option value="{{ c }}">{{ l }}</option>{% endfor %}</select>
-    <input name="precision" placeholder="Précision (obligatoire pour « Autre »)" aria-label="Précision">
-    <button class="bouton" type="submit">Enregistrer</button>
-  </form>
-  {% endif %}
+  <details{% if deplier_alertes is defined and deplier_alertes %} open{% endif %}>
+    <summary>
+      {% if avec_patient %}<span class="alerte-lit">Lit {{ g.lit_admission }} · {{ g.nom_affichage }}</span>{% endif %}
+      <span class="alerte-quand">{{ g.quand }}</span>
+      <strong class="alerte-valeurs">{% for a in g.alertes %}{{ a.message }}{{ " ; " if not loop.last }}{% endfor %}</strong>
+      {% if g.statut == "signalee" %}<span class="pastille attention">signalée</span>{% elif g.statut == "traitee" %}<span class="pastille ok">traitée</span>{% endif %}
+    </summary>
+    <div class="alerte-corps">
+      <div>
+        {% if avec_patient %}<a class="tache-patient" href="/sejour/{{ g.sejour_id }}/surveillance?jour={{ g.date_jour }}">Ouvrir la surveillance du lit {{ g.lit_admission }}</a><br>{% endif %}
+        <span class="legende">Relevé de {{ g.quand }}{% if g.saisie_par %} · saisi par {{ g.saisie_par }}{% endif %}</span>
+        <ul class="valeurs-alerte">{% for a in g.alertes %}<li><strong>{{ a.message }}</strong>
+          {% if a.statut == "signalee" %}<span class="pastille attention">{{ a.conduite_texte }}{% if a.get("signalee_par_nom") %} — {{ a.signalee_par_nom }}{% endif %} · {{ a.signalee_le[11:16] }}</span>{% endif %}
+          {% if a.statut == "traitee" %}<span class="pastille ok">{{ a.conduite_texte }}{% if a.get("traitee_par_nom") %} — {{ a.traitee_par_nom }}{% endif %} · {{ a.traitee_le[11:16] }}</span>{% endif %}
+        </li>{% endfor %}</ul>
+      </div>
+      {% if g.statut != "traitee" and conduites %}
+      <form method="post" action="/alerte/{{ g.premiere.id }}/conduite" class="formulaire conduite">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="retour" value="{{ retour }}">
+        <input type="hidden" name="tout_le_releve" value="1">
+        <label for="c-{{ g.premiere.id }}">Conduite tenue{% if g.alertes | length > 1 %} (pour ce relevé){% endif %}</label>
+        <select id="c-{{ g.premiere.id }}" name="conduite" required><option value="" selected disabled>Choisir</option>
+          {% for c, l, ferme in conduites %}<option value="{{ c }}">{{ l }}</option>{% endfor %}</select>
+        <input name="precision" placeholder="Précision (obligatoire pour « Autre »)" aria-label="Précision">
+        <button class="bouton" type="submit">Enregistrer</button>
+      </form>
+      {% endif %}
+    </div>
+  </details>
 </li>

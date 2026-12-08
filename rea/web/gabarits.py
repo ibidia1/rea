@@ -74,15 +74,32 @@ def _environnement() -> Environment:
 gabarits = Jinja2Templates(env=_environnement())
 
 
+#: Les pages où le bandeau des alertes ne s'affiche pas : on n'y soigne pas,
+#: ou elles montrent déjà les leurs. Un bandeau rouge sur la Recherche ou
+#: l'Administration apprend à ne plus le voir là où il compte ; au poste
+#: infirmier, il doublait le rappel des alertes de ses malades, sur un
+#: téléphone où chaque ligne compte (critique de l'interface, décembre 2026).
+PAGES_SANS_BANDEAU = ("/administration", "/recherche", "/mon-code", "/alertes", "/verrou",
+                      "/connexion", "/essai", "/poste")
+
+
 def _alertes_ouvertes(request: Request, compte: dict | None) -> int:
     """Le nombre d'alertes de surveillance à traiter, pour le bandeau qui
-    reste sur toutes les pages tant qu'il y en a (règle D48)."""
+    reste sur toutes les pages cliniques tant qu'il y en a (règle D48)."""
     if not compte or not (session.peut(compte, "dossier_ecrire")
                           or session.peut(compte, "administrations")):
+        return 0
+    if request.url.path.startswith(PAGES_SANS_BANDEAU):
         return 0
     from ..services import alertes
 
     return alertes.nombre_ouvertes(session.base(request))
+
+
+def _normes_signees() -> bool:
+    from ..models import surveillance
+
+    return surveillance.normes_signees()
 
 
 def rendre(request: Request, nom: str, contexte: dict | None = None, *,
@@ -103,6 +120,7 @@ def rendre(request: Request, nom: str, contexte: dict | None = None, *,
         # attendent la prochaine page que quelqu'un ouvre vraiment.
         "messages": [] if request.headers.get("x-rea-battement") else session.messages(request),
         "alertes_ouvertes": _alertes_ouvertes(request, compte),
+        "normes_signees": _normes_signees(),
         "adresse": request.url.path + (f"?{request.url.query}" if request.url.query else ""),
         # L'heure du serveur, en millisecondes : le téléphone compare la sienne
         # et prévient s'il dérive (une mesure mal datée est une mesure fausse).
