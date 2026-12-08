@@ -39,6 +39,10 @@ rem Le dossier du programme sur le chemin d'import : sans lui, "import rea"
 rem echoue quand ce fichier est lance depuis un dossier synchronise (OneDrive)
 rem ou dont le nom porte un espace.
 set "PYTHONPATH=%~dp0"
+rem  HTTPS si un certificat est pose (C:\ReaService\https, INSTALLATION.md 2.8) :
+rem  le navigateur s'ouvre alors en https.
+set "SCHEMA=http"
+for /f "usebackq delims=" %%s in (`"%VENV%" -c "import sys; sys.path.insert(0, r'%~dp0'); from rea.web import https; print('https' if https.actif() else 'http')" 2^>nul`) do set "SCHEMA=%%s"
 
 rem Le port vient de config.py comme d'habitude ; s'il ne repond pas, 8501.
 set "REA_PORT="
@@ -52,7 +56,7 @@ for /f "usebackq delims=" %%i in (`powershell -NoProfile -ExecutionPolicy Bypass
 
 if defined ADRESSE (
     set "REA_HOTE=!ADRESSE!"
-    set "URL_NAVIGATEUR=http://!ADRESSE!:%REA_PORT%"
+    set "URL_NAVIGATEUR=%SCHEMA%://!ADRESSE!:%REA_PORT%"
     set "ADRESSE_AFFICHEE=!ADRESSE!:%REA_PORT%"
     rem Le serveur n'ecoute que sur cette adresse : on sonde son ouverture
     rem dessus, pas sur la boucle locale ou rien ne repondrait.
@@ -62,7 +66,7 @@ if defined ADRESSE (
     rem (0.0.0.0) pour que le reseau fonctionne, et on ouvre le navigateur en
     rem local. Il faudra lire l'IP de ce poste avec "ipconfig".
     set "REA_HOTE=0.0.0.0"
-    set "URL_NAVIGATEUR=http://127.0.0.1:%REA_PORT%"
+    set "URL_NAVIGATEUR=%SCHEMA%://127.0.0.1:%REA_PORT%"
     set "ADRESSE_AFFICHEE=<adresse de ce poste> : %REA_PORT%   (voir : ipconfig)"
     rem 0.0.0.0 englobe la boucle locale : on peut sonder 127.0.0.1.
     set "HOTE_SONDE=127.0.0.1"
@@ -76,7 +80,7 @@ echo.
 echo   Depuis les autres PC / tablettes / telephones du
 echo   reseau, ouvrir dans le navigateur :
 echo.
-echo        http://!ADRESSE_AFFICHEE!
+echo        %SCHEMA%://!ADRESSE_AFFICHEE!
 echo.
 echo   Un code d'acces est desormais exige sur tous les
 echo   comptes (le logiciel est joignable sur le reseau).

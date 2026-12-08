@@ -202,8 +202,18 @@ def test_le_lanceur_ouvre_le_navigateur_lui_meme():
     """Le serveur n'ouvre pas de navigateur : sans cela, l'icone du Bureau
     n'ouvrirait qu'une fenetre noire."""
     lanceur = lire(RACINE / "lancer_reanimation.bat")
-    assert "Start-Process 'http://" in lanceur
+    assert "Start-Process '%SCHEMA%://" in lanceur
     assert "TcpClient" in lanceur, "l'attente doit guetter le port, pas compter les secondes"
+
+
+def test_les_lanceurs_ouvrent_en_https_quand_un_certificat_est_pose():
+    """Le schema vient de rea.web.https, comme pour le serveur : un
+    navigateur ouvert en http sur un serveur passe en https ne voit rien."""
+    for nom in ("lancer_reanimation.bat", "lancer_reanimation_local.bat",
+                "lancer_reanimation_serveur.bat", "lancer_reanimation_demonstration.bat"):
+        lanceur = lire(RACINE / nom)
+        assert "from rea.web import https" in lanceur, nom
+        assert "http://" not in lanceur, nom
 
 
 def test_le_lanceur_utilise_le_python_de_l_environnement():

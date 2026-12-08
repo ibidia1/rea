@@ -19,7 +19,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from .. import config
 from ..database import Base, obtenir_base
 from ..services import copie_externe, erreurs
-from . import session
+from . import https, session
 from .gabarits import rendre
 from .modules.actes import routes as actes
 from .modules.aide import routes as aide
@@ -94,7 +94,8 @@ def creer_app(fabrique_base: Callable[[], Base] = obtenir_base,
         session_cookie="rea_session",
         max_age=DUREE_SESSION_S,
         same_site="strict",
-        https_only=False,  # le poste sert en HTTP sur le réseau du service
+        # En HTTPS (certificat posé), le cookie ne part plus jamais en clair.
+        https_only=https.actif(),
     )
 
     @app.middleware("http")
