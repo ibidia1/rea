@@ -471,12 +471,22 @@ ul.taches, ul.malades, ul.liste-poste { list-style: none; padding: 0; margin: 0;
   .entete-menu a { padding: 6px 8px; }
 }
 .titre-court { display: none; }
+.entete-compte .texte-court { display: none; }
+.lits-libres { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 4px 0 20px; padding: 10px 12px; border: 1px dashed var(--bordure-forte); border-radius: 10px; }
+.lits-libres-titre { color: var(--ok); font-weight: 600; margin-right: 4px; }
+.lits-libres .bouton { min-height: 36px; padding: 4px 12px; }
+.lit-pancarte { color: var(--attention); font-weight: 600; letter-spacing: 0; text-transform: none; }
 @media (max-width: 560px) {
   .entete { gap: 6px 10px; padding: 8px 12px; }
   .titre-long, .entete-role { display: none; }
   .titre-court { display: inline; }
-  .entete-compte { gap: 6px; font-size: .86rem; }
+  .entete-compte { gap: 6px; font-size: .86rem; margin-left: auto; }
   .entete-compte .bouton { padding: 4px 8px; min-height: 32px; font-size: .82rem; }
+  /* Une ligne au lieu de deux : « Verrouiller » et « Se déconnecter »
+     raccourcis ; le titre au survol dit le geste en entier. */
+  .entete-compte .texte-long { display: none; }
+  .entete-compte .texte-court { display: inline; }
+  .entete-nom { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
 /* -- surveillance horaire et alertes ---------------------------------------- */

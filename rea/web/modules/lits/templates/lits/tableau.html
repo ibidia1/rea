@@ -7,21 +7,26 @@
   <div class="metrique"><dt>{{ libelle }}</dt><dd class="num">{{ valeur }}</dd></div>
   {% endfor %}
 </dl>
+{# Les lits occupés en cartes ; les lits libres sur une seule ligne : dix
+   cartes « Libre » prenaient les deux tiers de l'écran pour ne rien dire
+   (critique de l'interface, décembre 2026). #}
 <ul class="lits">
-  {% for c in cartes %}
-  <li class="carte lit {{ 'occupe' if c.occupe else 'libre' }}">
-    <div class="lit-num">Lit {{ c.lit }} · ch. {{ c.chambre }}</div>
-    {% if c.occupe %}
+  {% for c in cartes if c.occupe %}
+  <li class="carte lit occupe">
+    <div class="lit-num">Lit {{ c.lit }} · ch. {{ c.chambre }}{% if not c.pancarte_prete %} <span class="lit-pancarte">pancarte à préparer</span>{% endif %}</div>
     <a class="lit-nom" href="/sejour/{{ c.sejour_id }}/prescrit">{{ c.nom }}</a>
     <div class="lit-motif">{{ c.motif }}</div>
     {% set pastilles = c.pastilles %}{% include "pastilles.html" %}
-    {% else %}
-    <div class="lit-libre">Libre</div>
-    {% if peut("dossier_ecrire") %}<a class="bouton large" href="/admission?lit={{ c.lit }}">Admettre</a>{% endif %}
-    {% endif %}
   </li>
   {% endfor %}
 </ul>
+{% set libres = cartes | rejectattr("occupe") | list %}
+{% if libres %}
+<div class="lits-libres" aria-label="Lits libres">
+  <span class="lits-libres-titre">{{ libres | length }} lit{{ "s" if libres | length > 1 }} libre{{ "s" if libres | length > 1 }}{% if peut("dossier_ecrire") %} — admettre :{% endif %}</span>
+  {% for c in libres %}{% if peut("dossier_ecrire") %}<a class="bouton discret" href="/admission?lit={{ c.lit }}" title="Admettre au lit {{ c.lit }} (chambre {{ c.chambre }})">Lit {{ c.lit }}</a>{% else %}<span class="pastille">Lit {{ c.lit }}</span>{% endif %}{% endfor %}
+</div>
+{% endif %}
 {% if synoptique %}
 <h2>Synoptique du service</h2>
 <div class="tableau-defilant"><table class="tableau large synoptique">
