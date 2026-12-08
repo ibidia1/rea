@@ -7,7 +7,7 @@
     {% for h in g.heures %}<th class="heure{% if h in (7, 13, 19) %} debut-vacation{% endif %}">{{ "%02d" | format(h) }}</th>{% endfor %}</tr></thead>
   <tbody>
   {% for r in g.rangees %}<tr{% if r.get("discret") %} class="discret"{% endif %}>
-    <th scope="row">{{ r.libelle }}{% if r.unite %} <span class="legende">{{ r.unite }}</span>{% endif %}</th>
+    <th scope="row">{{ r.libelle | sigles }}{% if r.unite %} <span class="legende">{{ r.unite }}</span>{% endif %}</th>
     <td class="norme">{{ r.norme }}</td>
     <td class="derniere">{% if r.derniere %}<span class="{{ 'hors' if r.derniere.hors }}">{{ r.derniere.texte }} {{ r.derniere.tendance }}</span>{% if r.derniere.hors %}<br><span class="hors-texte">{{ r.derniere.titre }}</span>{% endif %}<br><span class="legende">{{ r.derniere.quand }}</span>{% endif %}</td>
     <td>{{ r.extremes }}</td>

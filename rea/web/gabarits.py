@@ -7,7 +7,9 @@ autre. La page commune (`base.html`) vit dans `rea/web/templates/`.
 
 from __future__ import annotations
 
+import re
 import time
+import unicodedata
 from pathlib import Path
 
 from fastapi import Request
@@ -54,6 +56,14 @@ def heure(valeur) -> str:
     return texte[11:16] if len(texte) >= 16 else ""
 
 
+def ancre(texte: str) -> str:
+    """Un identifiant de lien interne tiré d'un titre : « Gaz du sang » →
+    `gaz-du-sang` (la barre de liens de la Visite)."""
+    sans_accents = "".join(c for c in unicodedata.normalize("NFD", str(texte))
+                           if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^a-z0-9]+", "-", sans_accents.lower()).strip("-")
+
+
 def _environnement() -> Environment:
     env = Environment(
         loader=ChoiceLoader([FileSystemLoader(str(d)) for d in _dossiers_de_gabarits()]),
@@ -64,7 +74,10 @@ def _environnement() -> Environment:
         trim_blocks=True,
         lstrip_blocks=True,
     )
-    env.filters.update(nombre=nombre, date_fr=date_fr, heure=heure)
+    from .sigles import expliquer
+
+    env.filters.update(nombre=nombre, date_fr=date_fr, heure=heure, sigles=expliquer,
+                       ancre=ancre)
     env.globals.update(version=config.VERSION, nb_lits=config.NB_LITS,
                        libelle_role=dom_droits.libelle,
                        verrou_secondes=session.VERROU_SECONDES)

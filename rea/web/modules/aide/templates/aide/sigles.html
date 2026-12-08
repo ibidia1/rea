@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titre_page %}Sigles{% endblock %}
+{% block contenu %}
+<h1>Sigles</h1>
+<p class="legende">Chaque sigle que le logiciel affiche, développé. Sur un poste, le développé s'affiche aussi au survol du sigle. Un sigle qui manque s'ajoute dans <code>referentiels/sigles.json</code>.</p>
+<table class="tableau sigles">
+  <thead><tr><th scope="col">Sigle</th><th scope="col">Développé</th></tr></thead>
+  <tbody>{% for s, d in sigles %}<tr id="sigle-{{ loop.index }}"><th scope="row">{{ s }}</th><td class="texte">{{ d }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

@@ -60,7 +60,7 @@ def test_un_releve_hors_norme_ouvre_une_alerte_dite_tout_de_suite(client, base, 
     page = client.get(r.headers["location"]).text
     assert "Alerte : PA syst. 85 mmHg — sous 90 mmHg" in page
     assert "Alertes à traiter · 1 relevé(s)" in page
-    assert "PAM (calculée)" in page and 'class="hors"' in page
+    assert ">PAM</abbr> (calculée)" in page and 'class="hors"' in page
     assert len(alertes.ouvertes(base)) == 2
 
 

@@ -366,6 +366,13 @@ form.sortie textarea { width: 100%; font: inherit; padding: 6px 8px; border: 1px
 .rea-v-groupe { break-inside: avoid; }
 .barre-visite { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .barre-visite .jour { margin-bottom: 0; }
+.ancres-visite { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 12px; margin: 0 0 12px; background: var(--carte); border: 1px solid var(--bordure); border-radius: 8px; font-size: .86rem; }
+.ancres-visite a { color: var(--accent); text-decoration: none; white-space: nowrap; }
+.ancres-visite a:hover, .ancres-visite a:focus-visible { text-decoration: underline; }
+@media (min-width: 1000px) { .ancres-visite { position: sticky; top: 0; z-index: 5; } }
+.rea-v-bloc { scroll-margin-top: 56px; }
+abbr[title] { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
+table.sigles th[scope="row"] { font-family: var(--chiffres); white-space: nowrap; }
 /* Les blocs repliables : le titre est le bouton. Replié, il reste seul. */
 details.rea-v-bloc > summary.rea-v-titre { cursor: pointer; list-style: none; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; user-select: none; }
 details.rea-v-bloc > summary.rea-v-titre::-webkit-details-marker { display: none; }

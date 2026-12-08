@@ -69,6 +69,6 @@
   </div>
   <div id="file-attente" class="file-attente" role="status" hidden></div>
   <div id="horloge" class="message attention horloge" role="alert" hidden></div>
-  <footer class="pied">Version {{ version }} · {{ nb_lits }} lits</footer>
+  <footer class="pied">Version {{ version }} · {{ nb_lits }} lits{% if compte %} · <a href="/sigles">Sigles</a>{% endif %}</footer>
 </body>
 </html>

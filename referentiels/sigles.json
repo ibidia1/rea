@@ -1,0 +1,293 @@
+{
+  "nom": "sigles",
+  "libelle": "Sigles affichés par le logiciel",
+  "version": "2026-12-08.1",
+  "date": "2026-12-08",
+  "note": "Chaque sigle que l'écran affiche, développé. Un sigle nouveau entre ici avant d'apparaître à l'écran (GLOSSAIRE.md). Le logiciel l'explique au survol (abbr) et dans la page Sigles, liée en pied de chaque page.",
+  "valeurs": [
+    [
+      "AI",
+      "Aide inspiratoire"
+    ],
+    [
+      "ALR",
+      "Anesthésie locorégionale"
+    ],
+    [
+      "ATC",
+      "Classification anatomique, thérapeutique et chimique (OMS)"
+    ],
+    [
+      "AVC",
+      "Accident vasculaire cérébral"
+    ],
+    [
+      "AVP",
+      "Accident de la voie publique"
+    ],
+    [
+      "BLSE",
+      "Bêta-lactamase à spectre étendu"
+    ],
+    [
+      "BPCO",
+      "Bronchopneumopathie chronique obstructive"
+    ],
+    [
+      "CGR",
+      "Concentré de globules rouges"
+    ],
+    [
+      "CIM-10",
+      "Classification internationale des maladies, 10e révision"
+    ],
+    [
+      "CRP",
+      "Protéine C réactive"
+    ],
+    [
+      "CUP",
+      "Concentré unitaire plaquettaire"
+    ],
+    [
+      "CVVHDF",
+      "Hémodiafiltration veino-veineuse continue"
+    ],
+    [
+      "DCI",
+      "Dénomination commune internationale"
+    ],
+    [
+      "DDD",
+      "Dose définie journalière"
+    ],
+    [
+      "DMI",
+      "Dossier médical informatisé de l'hôpital"
+    ],
+    [
+      "DOT",
+      "Jours de traitement (days of therapy)"
+    ],
+    [
+      "DTC",
+      "Doppler transcrânien"
+    ],
+    [
+      "DVE",
+      "Dérivation ventriculaire externe"
+    ],
+    [
+      "ECBU",
+      "Examen cytobactériologique des urines"
+    ],
+    [
+      "ECG",
+      "Électrocardiogramme"
+    ],
+    [
+      "EER",
+      "Épuration extrarénale"
+    ],
+    [
+      "ETT",
+      "Échographie transthoracique"
+    ],
+    [
+      "FC",
+      "Fréquence cardiaque"
+    ],
+    [
+      "FEVG",
+      "Fraction d'éjection du ventricule gauche"
+    ],
+    [
+      "FiO₂",
+      "Fraction inspirée en oxygène"
+    ],
+    [
+      "FR",
+      "Fréquence respiratoire"
+    ],
+    [
+      "GDS",
+      "Gaz du sang"
+    ],
+    [
+      "HBPM",
+      "Héparine de bas poids moléculaire"
+    ],
+    [
+      "HCO₃⁻",
+      "Bicarbonates"
+    ],
+    [
+      "IC95",
+      "Intervalle de confiance à 95 %"
+    ],
+    [
+      "IGS II",
+      "Indice de gravité simplifié II"
+    ],
+    [
+      "INR",
+      "Rapport normalisé international"
+    ],
+    [
+      "IQR",
+      "Écart interquartile"
+    ],
+    [
+      "IRA",
+      "Insuffisance rénale aiguë"
+    ],
+    [
+      "IV",
+      "Intraveineux"
+    ],
+    [
+      "J28",
+      "28e jour après l'admission"
+    ],
+    [
+      "KDIGO",
+      "Kidney Disease: Improving Global Outcomes (classification de l'IRA)"
+    ],
+    [
+      "KT central",
+      "Cathéter veineux central"
+    ],
+    [
+      "KTA",
+      "Cathéter artériel"
+    ],
+    [
+      "KTSP",
+      "Cathéter sus-pubien"
+    ],
+    [
+      "LOINC",
+      "Codes internationaux des examens de biologie"
+    ],
+    [
+      "NFS",
+      "Numération formule sanguine"
+    ],
+    [
+      "P/F",
+      "Rapport PaO₂ / FiO₂"
+    ],
+    [
+      "PA",
+      "Pression artérielle"
+    ],
+    [
+      "PaCO₂",
+      "Pression artérielle en gaz carbonique"
+    ],
+    [
+      "PAD",
+      "Pression artérielle diastolique"
+    ],
+    [
+      "PAM",
+      "Pression artérielle moyenne : (PAS + 2 × PAD) / 3"
+    ],
+    [
+      "PaO₂",
+      "Pression artérielle en oxygène"
+    ],
+    [
+      "PAS",
+      "Pression artérielle systolique"
+    ],
+    [
+      "PAVM",
+      "Pneumopathie acquise sous ventilation mécanique"
+    ],
+    [
+      "PCT",
+      "Procalcitonine"
+    ],
+    [
+      "PDP",
+      "Prélèvement distal protégé"
+    ],
+    [
+      "PEP",
+      "Pression expiratoire positive"
+    ],
+    [
+      "PFC",
+      "Plasma frais congelé"
+    ],
+    [
+      "PICC",
+      "Cathéter central inséré par voie périphérique"
+    ],
+    [
+      "PO",
+      "Per os (par la bouche)"
+    ],
+    [
+      "PSE",
+      "Pousse-seringue électrique"
+    ],
+    [
+      "RASS",
+      "Richmond Agitation-Sedation Scale (échelle de sédation)"
+    ],
+    [
+      "SaO₂",
+      "Saturation artérielle en oxygène"
+    ],
+    [
+      "SC",
+      "Sous-cutané"
+    ],
+    [
+      "SDRA",
+      "Syndrome de détresse respiratoire aiguë"
+    ],
+    [
+      "SMR",
+      "Rapport standardisé de mortalité (observés / attendus)"
+    ],
+    [
+      "SNG",
+      "Sonde nasogastrique"
+    ],
+    [
+      "SOFA",
+      "Sequential Organ Failure Assessment (score de défaillances d'organes)"
+    ],
+    [
+      "SpO₂",
+      "Saturation pulsée en oxygène"
+    ],
+    [
+      "TCA",
+      "Temps de céphaline activée"
+    ],
+    [
+      "TDM",
+      "Tomodensitométrie"
+    ],
+    [
+      "TP",
+      "Taux de prothrombine"
+    ],
+    [
+      "VAC",
+      "Ventilation assistée contrôlée"
+    ],
+    [
+      "VS-AI",
+      "Ventilation spontanée avec aide inspiratoire"
+    ],
+    [
+      "VVP",
+      "Voie veineuse périphérique"
+    ]
+  ]
+}
