@@ -208,6 +208,15 @@ rem
 rem /XD : ce qui ne se copie pas. ".venv" sera refait sur place, ".git" ne
 rem sert qu'au developpement, et "donnees" n'est JAMAIS ecrase - c'est le
 rem dossier des patients, et une reinstallation ne doit pas y toucher.
+rem Question H : les regles et protocoles modifies sur place vivent desormais
+rem dans "%RACINE%\locaux". Ceux d'une version plus ancienne sont encore
+rem dans le programme, que la copie qui suit va remplacer : on les met
+rem d'abord de cote, et le logiciel reprend a sa premiere ouverture ceux
+rem qui differaient de la version livree (rea\locaux.py).
+if not exist "%RACINE%\locaux\avant-mise-a-jour" (
+    if exist "%PROGRAMME%\protocoles" robocopy "%PROGRAMME%\protocoles" "%RACINE%\locaux\avant-mise-a-jour\protocoles" /E /NFL /NDL /NJH /NJS /NP >nul
+    if exist "%PROGRAMME%\regles" robocopy "%PROGRAMME%\regles" "%RACINE%\locaux\avant-mise-a-jour\regles" /E /NFL /NDL /NJH /NJS /NP >nul
+)
 robocopy "%SOURCE%" "%PROGRAMME%" /E /NFL /NDL /NJH /NJS /NP /XD ".git" ".venv" "__pycache__" ".pytest_cache" "donnees" "sauvegardes" >nul
 rem robocopy dit "0 a 7 = tout va bien" et "8 et plus = echec". C'est le seul
 rem programme de Windows a compter ainsi, et l'oublier fait passer une copie

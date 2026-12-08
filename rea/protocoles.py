@@ -18,7 +18,9 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from . import config
+from . import config, locaux
+
+GENRE = "protocoles"
 
 
 @dataclass
@@ -53,14 +55,16 @@ class Protocole:
         )
 
 
+def _chemins() -> dict[str, Path]:
+    """Les protocoles livrés (`config.DOSSIER_PROTOCOLES`), remplacés ou
+    complétés par ceux que le service a écrits sur place (`rea/locaux.py`)."""
+    locaux.reprendre_avant_mise_a_jour(config.DOSSIER_PROTOCOLES, GENRE)
+    return locaux.chemins(config.DOSSIER_PROTOCOLES, GENRE)
+
+
 @lru_cache(maxsize=1)
 def _tous() -> tuple[Protocole, ...]:
-    dossier = config.DOSSIER_PROTOCOLES
-    if not dossier.exists():
-        return ()
-    return tuple(
-        Protocole.depuis_fichier(chemin) for chemin in sorted(dossier.glob("*.json"))
-    )
+    return tuple(Protocole.depuis_fichier(chemin) for chemin in _chemins().values())
 
 
 def tous_les_protocoles() -> tuple[Protocole, ...]:
@@ -121,14 +125,12 @@ def protocoles_pour_motif(code_motif: str) -> tuple[Protocole, ...]:
 # brouillon que `protocoles_valides()` ignore.
 
 def codes() -> tuple[str, ...]:
-    if not config.DOSSIER_PROTOCOLES.exists():
-        return ()
-    return tuple(sorted(p.stem for p in config.DOSSIER_PROTOCOLES.glob("*.json")))
+    return tuple(_chemins())
 
 
 def lire_fichier(code: str) -> dict:
-    chemin = config.DOSSIER_PROTOCOLES / f"{code}.json"
-    if not chemin.exists():
+    chemin = _chemins().get(code)
+    if chemin is None:
         raise FileNotFoundError(f"Protocole introuvable : {code}")
     return json.loads(chemin.read_text(encoding="utf-8"))
 
@@ -145,13 +147,10 @@ def enregistrer(code: str, contenu: dict) -> None:
     contenu["code"] = code
     contenu["version"] = prochaine_version(contenu.get("version", ""))
     contenu["date_version"] = date.today().isoformat()
-    config.DOSSIER_PROTOCOLES.mkdir(parents=True, exist_ok=True)
-    chemin = config.DOSSIER_PROTOCOLES / f"{code}.json"
-    chemin.write_text(json.dumps(contenu, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    locaux.ecrire(GENRE, code, contenu)
     _tous.cache_clear()
 
 
 def supprimer(code: str) -> None:
-    chemin = config.DOSSIER_PROTOCOLES / f"{code}.json"
-    chemin.unlink(missing_ok=True)
+    locaux.retirer(config.DOSSIER_PROTOCOLES, GENRE, code)
     _tous.cache_clear()

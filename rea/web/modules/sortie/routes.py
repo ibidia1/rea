@@ -28,6 +28,9 @@ routeur = APIRouter()
 
 Lecteur = Depends(session.exiger("dossier_lire"))
 Redacteur = Depends(session.exiger("dossier_ecrire"))
+#: Annuler une sortie : un geste de senior. Le droit « protocoles » est celui
+#: des seniors (et de l'administrateur) dans `referentiels/roles.json`.
+Senior = Depends(session.exiger("protocoles"))
 Formulaire = Depends(f.lire)
 
 LIBELLES_J28 = {"vivant": "Vivant à J28", "decede": "Décédé avant J28",
@@ -116,6 +119,26 @@ def cloturer(request: Request, sejour_id: str, formulaire: FormData = Formulaire
         consultation_externe=f.texte(formulaire, "consultation") or None,
         utilisateur_id=compte["id"])
     session.annoncer(request, f"Séjour clôturé le {jour:%d/%m/%Y} à {heure}.")
+    return RedirectResponse(f"/sejour/{sejour_id}/sortie", status_code=303)
+
+
+@routeur.post("/sejour/{sejour_id}/rouvrir", dependencies=[session.Protege])
+def rouvrir(request: Request, sejour_id: str, formulaire: FormData = Formulaire,
+            compte: dict = Senior):
+    """Annuler une sortie faite par erreur : motif et confirmation exigés,
+    et le lit ne doit pas avoir été repris."""
+    motif = f.texte(formulaire, "motif") or ""
+    if not motif or not f.coche(formulaire, "confirmer"):
+        session.annoncer(request, "Indiquer le motif et cocher la confirmation avant d'annuler "
+                                  "la sortie.", "alerte")
+        return RedirectResponse(f"/sejour/{sejour_id}/sortie", status_code=303)
+    try:
+        sejours_service.rouvrir_sejour(session.base(request), sejour_id, motif=motif,
+                                       utilisateur_id=compte["id"])
+    except ValueError as exc:
+        session.annoncer(request, str(exc), "alerte")
+        return RedirectResponse(f"/sejour/{sejour_id}/sortie", status_code=303)
+    session.annoncer(request, "Sortie annulée : le séjour est de nouveau en cours, dans son lit.")
     return RedirectResponse(f"/sejour/{sejour_id}/sortie", status_code=303)
 
 

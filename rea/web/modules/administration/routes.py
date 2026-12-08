@@ -521,7 +521,7 @@ def _page_regles(request: Request, compte: dict, fichier: str | None, *,
         "jeux": vue.jeux_de_regles(), "fichiers": fichiers, "fichier": fichier,
         "regles": regles, "cible": cible, "r": saisie, "erreur": erreur, "essai": essai,
         "faits": regles_dom.FAITS_CONNUS, "operateurs": vue.OPERATEURS,
-        "sans_valeur": vue.SANS_VALEUR, "dossier": str(aides.DOSSIER),
+        "sans_valeur": vue.SANS_VALEUR, "dossier": str(aides.dossier_local()),
         "posologie": regles_dom.contient_une_posologie(saisie["message"])
         if saisie["message"] else None,
     }, statut)

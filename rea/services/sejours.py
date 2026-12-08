@@ -660,6 +660,46 @@ def supprimer_admission(
         )
 
 
+def rouvrir_sejour(
+    base: Base, sejour_id: str, *, motif: str, utilisateur_id: str | None = None
+) -> None:
+    """Annule une sortie faite par erreur : le séjour redevient en cours, dans
+    son lit (FEUILLE_DE_ROUTE.md §10, souhaitable n° 5). Avant, seule une
+    restauration de sauvegarde le permettait — en perdant tout ce qui avait
+    été écrit depuis, pour tout le service.
+
+    Motif obligatoire, comme pour supprimer une admission ; le journal garde
+    la sortie annulée, valeur par valeur. Refusé si le lit a été repris
+    entre-temps : on ne met pas deux patients dans le même lit.
+    """
+    if not (motif or "").strip():
+        raise ValueError("Un motif est obligatoire pour annuler une sortie.")
+    with base.transaction():
+        sejour = base.une_ligne(
+            "SELECT * FROM sejour WHERE id = ? AND supprime = 0", (sejour_id,)
+        )
+        if not sejour:
+            raise ValueError("Séjour introuvable.")
+        if not sejour.get("date_sortie"):
+            raise ValueError("Ce séjour n'est pas clôturé.")
+        lit = sejour["lit_admission"]  # mis à jour à chaque transfert
+        occupant = base.une_ligne(
+            "SELECT id FROM sejour WHERE supprime = 0 AND date_sortie IS NULL AND id != ? "
+            "AND lit_admission = ?", (sejour_id, lit),
+        )
+        if occupant:
+            raise ValueError(f"Le lit {lit} a été repris depuis la sortie : libérer ce lit, "
+                             "ou transférer l'autre patient, avant d'annuler la sortie.")
+        base.mettre_a_jour(
+            "sejour", sejour_id,
+            {"date_sortie": None, "mode_sortie": None, "destination": None,
+             "meme_etablissement": None, "deces_reanimation": None,
+             "statut_j28": None, "date_statut_j28": None,
+             "motif_reouverture": motif.strip()},
+            utilisateur_id=utilisateur_id, action="reouverture",
+        )
+
+
 # --------------------------------------------------------------------------
 # Sortie (SPEC §4.7) — clôture le séjour et libère le lit
 # --------------------------------------------------------------------------

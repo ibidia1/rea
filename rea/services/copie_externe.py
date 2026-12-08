@@ -22,7 +22,7 @@ import shutil
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from .. import config
+from .. import config, locaux
 
 #: Une copie par jour au plus : la sauvegarde périodique tourne toutes les
 #: quinze minutes, la copie ne la suit pas à ce rythme.
@@ -122,6 +122,10 @@ def copier(fichier: Path, *, forcer: bool = False, maintenant: datetime | None =
         provisoire = destination.with_name(destination.name + ".tmp")
         shutil.copy2(fichier, provisoire)
         provisoire.replace(destination)
+        # Les règles et protocoles écrits sur place partent avec la base :
+        # ils font partie de ce qu'il faudrait reconstruire après une panne.
+        if locaux.racine().exists():
+            shutil.copytree(locaux.racine(), cible / "locaux", dirs_exist_ok=True)
         anciennes = sorted((f for f in cible.glob("rea-*.db*") if not f.name.endswith(".tmp")),
                            key=lambda f: f.name, reverse=True)
         for ancienne in anciennes[COPIES_GARDEES:]:

@@ -199,6 +199,9 @@ CREATE TABLE IF NOT EXISTS sejour (
     -- base avec supprime = 1, et ceci dit pourquoi (demande du service,
     -- 12 septembre).
     motif_suppression      TEXT,
+    -- Motif d'une sortie annulée (clôturée par erreur, puis rouverte par un
+    -- senior) : la dernière en date ; le journal garde les précédentes.
+    motif_reouverture      TEXT,
 
     cree_le                TEXT NOT NULL,
     cree_par               TEXT REFERENCES utilisateur(id),

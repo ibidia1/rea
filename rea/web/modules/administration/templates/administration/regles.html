@@ -1,6 +1,6 @@
 {% extends "administration/_cadre.html" %}
 {% block section %}
-<p class="legende">Les rappels et la check-list quotidienne sont déclaratifs : ils vivent dans <code>{{ dossier }}</code>, avec leurs seuils et leurs sources. Les modifier ne demande pas de reprogrammer le logiciel. Aucun ne propose de posologie (SPEC §3.1).</p>
+<p class="legende">Les rappels et la check-list quotidienne sont déclaratifs : ceux que le service écrit ou modifie vivent dans <code>{{ dossier }}</code>, à côté des données — une mise à jour du logiciel ne les touche pas —, avec leurs seuils et leurs sources. Les modifier ne demande pas de reprogrammer le logiciel. Aucun ne propose de posologie (SPEC §3.1).</p>
 <div class="cartes-3">
 {% for j in jeux %}<section class="bloc {{ 'valide' if j.valide else 'brouillon' }}"><h3 class="bloc-titre">{{ j.titre }}</h3>
   <ul class="liste-simple">{% for l in j.lignes %}<li>{{ l }}</li>{% endfor %}</ul></section>{% endfor %}
