@@ -191,9 +191,18 @@ gels de base (écran Recherche) ne sont jamais effacés. Ces seuils se règlent
 dans `rea/config.py` (`RETENTION_…`). Rien à faire à la main : les anciennes
 sauvegardes en trop disparaissent d'elles-mêmes à la sauvegarde suivante.
 
-Une fois par semaine, faire un vrai export : Administration → Sauvegardes →
-**Préparer le fichier à exporter** → **Télécharger**, et copier le fichier
-obtenu sur une clé USB rangée ailleurs.
+**Copie hors du poste, chaque jour.** Brancher une clé USB ou un disque
+externe sur le PC serveur (ou désigner un dossier partagé d'un autre PC),
+puis Administration → Sauvegardes → *Copie hors du poste* : indiquer son
+dossier (par exemple `E:\ReaCopies`) et cliquer **Copier maintenant**.
+Ensuite, le logiciel y copie seul la dernière sauvegarde une fois par jour et
+garde les 14 dernières ; l'écran dit la date de la dernière copie, et
+l'annonce en rouge si elle a plus de sept jours (clé débranchée). Le même
+dossier peut être fixé par la variable `REA_COPIE_SAUVEGARDES`.
+
+Une fois par semaine en plus, faire un export : Administration → Sauvegardes →
+**Télécharger une copie complète**, et ranger le fichier sur une seconde clé,
+ailleurs que dans le service.
 
 **Vérification qui vaut la peine d'être faite une fois** : sur un autre PC,
 installer le logiciel, importer ce fichier (Administration → Sauvegardes →
@@ -387,6 +396,11 @@ comptes, et prévenez le service que la page est visible de tout l'hôpital.
 
 **L'application ne démarre pas.** Vérifier que l'invite affiche `(.venv)`.
 Sinon : `cd C:\ReaService\programme` puis `.venv\Scripts\activate`.
+
+**Une page affiche « Erreur du logiciel ».** L'erreur est notée, avec
+l'heure, la page et le compte, dans Administration → Journal → *Erreurs du
+logiciel* (le fichier complet : `C:\ReaService\journaux\erreurs.log`). La
+transmettre à celui qui maintient le logiciel.
 
 **Un téléphone n'atteint pas le serveur.** Dans l'ordre : le téléphone est-il
 sur `REA-SERVICE` et non sur un autre réseau ? `ipconfig` sur le serveur

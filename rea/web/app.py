@@ -7,6 +7,7 @@ module (`rea/web/modules/<domaine>/`), qui s'inscrit dans `MODULES`.
 from __future__ import annotations
 
 import secrets
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Callable
 
@@ -17,6 +18,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from .. import config
 from ..database import Base, obtenir_base
+from ..services import copie_externe, erreurs
 from . import session
 from .gabarits import rendre
 from .modules.actes import routes as actes
@@ -74,8 +76,16 @@ def cle_de_session() -> str:
 
 def creer_app(fabrique_base: Callable[[], Base] = obtenir_base,
               cle: str | None = None) -> FastAPI:
+    @asynccontextmanager
+    async def _cycle(_app):
+        # Le logiciel du service (pas une base de test) : chaque sauvegarde
+        # peut déclencher la copie du jour hors du poste.
+        if fabrique_base is obtenir_base:
+            copie_externe.brancher(obtenir_base())
+        yield
+
     app = FastAPI(title="Réanimation polyvalente", docs_url=None, redoc_url=None,
-                  openapi_url=None)
+                  openapi_url=None, lifespan=_cycle)
     app.state.obtenir_base = fabrique_base
 
     app.add_middleware(
@@ -185,5 +195,29 @@ def creer_app(fabrique_base: Callable[[], Base] = obtenir_base,
                      "session. Revenir en arrière, recharger la page, puis "
                      "recommencer.",
         }, statut=400)
+
+    @app.exception_handler(Exception)
+    def _erreur(request: Request, exc: Exception):
+        """Une erreur du logiciel : notée dans le journal des erreurs (lisible
+        dans Administration → Journal), et dite en clair, avec son heure, pour
+        qu'on la retrouve."""
+        compte = None
+        try:
+            compte = session.compte_de_la_session(request)
+        except Exception:  # noqa: BLE001 — la page d'erreur ne doit jamais casser
+            pass
+        ligne = erreurs.consigner(exc, chemin=request.url.path, methode=request.method,
+                                  compte=(compte or {}).get("nom"))
+        try:
+            return rendre(request, "erreur.html", {
+                "titre": "Erreur du logiciel",
+                "texte": f"Ce qui était demandé n'a pas pu se faire. L'erreur est notée "
+                         f"({ligne['le'][11:16]}, {request.url.path}) dans le journal des "
+                         "erreurs de l'administrateur. Revenir en arrière et réessayer ; "
+                         "si elle revient, prévenir l'administrateur.",
+            }, statut=500, compte=compte)
+        except Exception:  # noqa: BLE001
+            return Response("Erreur du logiciel, notée dans le journal des erreurs.",
+                            status_code=500, media_type="text/plain; charset=utf-8")
 
     return app

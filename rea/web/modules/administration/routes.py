@@ -20,6 +20,8 @@ from .... import aides, config, protocoles, referentiels
 from ....database import inspecter_fichier_base
 from ....models import droits as dom_droits
 from ....models import regles as regles_dom
+from ....services import copie_externe
+from ....services import erreurs as erreurs_service
 from ....services import medicaments as medicaments_service
 from ....services import pancarte as pancarte_service
 from ....services import utilisateurs as utilisateurs_service
@@ -218,7 +220,7 @@ def _page_sauvegardes(request: Request, compte: dict, *, depot: dict | None = No
     disponibles = [{**s, "quand": vue.quand(s["date"]), "taille_lisible": vue.taille(s["taille"])}
                    for s in base.sauvegardes_disponibles()]
     return _page(request, compte, "sauvegardes", "sauvegardes.html", {
-        "disponibles": disponibles, "depot": depot,
+        "disponibles": disponibles, "depot": depot, "copie": copie_externe.etat(),
         "retention": {
             "toutes": config.RETENTION_TOUTES_HEURES, "horaire": config.RETENTION_HORAIRE_HEURES,
             "quotidienne": config.RETENTION_QUOTIDIENNE_JOURS,
@@ -237,6 +239,35 @@ def exporter(request: Request, compte: dict = Admin):
     # encore dans un fichier annexe, et la copie brute serait en retard.
     chemin = session.base(request).sauvegarder(motif="export")
     return FileResponse(chemin, filename=chemin.name, media_type="application/x-sqlite3")
+
+
+@routeur.post("/administration/sauvegardes/dossier-externe", dependencies=[session.Protege])
+def dossier_externe(request: Request, compte: dict = Admin, form: FormData = Depends(f.lire)):
+    """Le dossier hors du poste où part la copie du jour (clé USB, disque
+    externe, dossier partagé d'un autre PC). Vide : plus de copie."""
+    chemin = (form.get("dossier") or "").strip()
+    if len(chemin) > 260:
+        return _retour("/administration/sauvegardes", request, "Chemin trop long.", "alerte")
+    try:
+        copie_externe.definir_dossier(chemin)
+    except ValueError as exc:
+        return _retour("/administration/sauvegardes", request, str(exc), "alerte")
+    texte = (f"Copie quotidienne vers « {chemin} »." if chemin
+             else "Plus de copie hors du poste : les sauvegardes restent sur ce disque seulement.")
+    return _retour("/administration/sauvegardes", request, texte, "ok" if chemin else "alerte")
+
+
+@routeur.post("/administration/sauvegardes/copier", dependencies=[session.Protege])
+def copier_dehors(request: Request, compte: dict = Admin):
+    try:
+        copie = copie_externe.copier_maintenant(session.base(request))
+    except ValueError as exc:
+        return _retour("/administration/sauvegardes", request, str(exc), "alerte")
+    except OSError as exc:
+        return _retour("/administration/sauvegardes", request,
+                       f"Copie impossible ({exc.strerror or exc}) : la clé ou le disque est-il "
+                       "branché ?", "alerte")
+    return _retour("/administration/sauvegardes", request, f"Copie écrite : {copie}")
 
 
 @routeur.post("/administration/sauvegardes/maintenant", dependencies=[session.Protege])
@@ -312,6 +343,7 @@ def journal(request: Request, compte: dict = Admin):
     return _page(request, compte, "journal", "journal.html", {
         "tables": tables, "table": table, "limite": limite,
         "lignes": vue.journal(base.journal(limite=limite, table=table)),
+        "erreurs": erreurs_service.dernieres(30),
     })
 
 

@@ -13,6 +13,26 @@
   <p class="legende">L'état actuel est sauvegardé juste avant : l'opération reste réversible. Si votre compte n'existe pas dans la base installée, vous serez déconnecté.</p>
 </section>
 {% endif %}
+<section class="bloc {{ 'alerte' if copie.en_retard or not copie.dossier else 'ok' }}" id="copie-externe">
+  <h2 class="bloc-titre">Copie hors du poste</h2>
+  {% if not copie.dossier %}
+  <p class="message attention">Aucune copie hors du poste : toutes les sauvegardes sont sur le disque de ce PC. Une panne du disque, un vol, et tout est perdu. Brancher une clé USB ou un disque externe, puis indiquer son dossier ci-dessous.</p>
+  {% else %}
+  <p>Dossier : <code>{{ copie.dossier }}</code>.
+    {% if copie.derniere_copie %}Dernière copie le <strong>{{ copie.derniere_copie | date_fr }} à {{ copie.derniere_copie[11:16] }}</strong> ({{ copie.fichier }}).{% else %}<strong>Aucune copie encore.</strong>{% endif %}</p>
+  {% if copie.en_retard %}<p class="message alerte">La dernière copie a plus de sept jours, ou n'a jamais été faite : la clé ou le disque est-il branché ?</p>{% endif %}
+  {% if copie.erreur %}<p class="message alerte">Dernier échec ({{ copie.erreur_le | date_fr }} à {{ copie.erreur_le[11:16] }}) : {{ copie.erreur }}</p>{% endif %}
+  {% endif %}
+  <div class="colonnes-2">
+    <form method="post" action="/administration/sauvegardes/dossier-externe" class="formulaire"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <label for="dossier-externe">Dossier de copie (clé USB, disque externe, dossier partagé)</label>
+      <input id="dossier-externe" name="dossier" value="{{ copie.dossier }}" placeholder="ex. E:\ReaCopies" maxlength="260">
+      <button class="bouton" type="submit">Enregistrer</button></form>
+    <form method="post" action="/administration/sauvegardes/copier"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="bouton principal" type="submit" {% if not copie.dossier %}disabled{% endif %}>Copier maintenant</button>
+      <p class="legende">Ensuite, la copie se fait seule une fois par jour, après une sauvegarde automatique. Les 14 dernières sont gardées dans ce dossier.</p></form>
+  </div>
+</section>
 <div class="colonnes-2">
   <section class="bloc">
     <h2 class="bloc-titre">Emporter la base</h2>
