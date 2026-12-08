@@ -1,6 +1,6 @@
 # Registre des risques cliniques
 
-Version 2026-12-08.1 · **proposition à revoir et signer par un senior du
+Version 2026-12-08.2 · **proposition à revoir et signer par un senior du
 service** (référent sécurité clinique). Plan d'action n° 5 de
 VERIFICATION.md.
 
@@ -53,6 +53,7 @@ développement ; c'est au référent de les corriger.
 | R-22 | Une erreur du logiciel passe inaperçue | Défaut qui se répète sans qu'on le corrige | 2×3 = 6 moyen | Journal des erreurs lisible dans l'Administration ; page d'erreur qui dit l'heure et la page | `test_une_erreur_du_serveur_est_notee_et_lisible_par_l_administrateur` | 2×1 = 2 faible |
 | R-23 | Un infirmier modifie le prescrit | Traitement changé hors décision médicale | 4×2 = 8 moyen | Droits par rôle vérifiés par chaque route, pas seulement par le menu | `test_un_infirmier_ne_prescrit_pas`, `test_chaque_role_a_les_droits_annonces` | 4×1 = 4 faible |
 | R-24 | Le logiciel pris pour le dossier officiel | Information manquante dans le DMI | 3×2 = 6 moyen | Compte rendu du jour à copier dans le DMI ; le DMI reste la référence | Procédure (GUIDE_UTILISATION.md) | 3×1 = 3 faible |
+| R-25 | Un score gardé en mémoire ne suit pas une correction du dossier | IGS II ou SOFA faux dans la Recherche, la feuille ou l'onglet Évolution, sans aucun symptôme | 3×2 = 6 moyen | Le carnet oublie un séjour à chaque écriture qui le touche, retrouvée par le journal ; tout est oublié sur une écriture non rattachée, une restauration, un barème rechargé ; rien n'est gardé dans une transaction ni pendant l'écriture d'un autre poste | `test_une_ecriture_dans_le_dossier_fait_recalculer_ce_sejour_seulement`, `test_une_ecriture_chez_le_patient_fait_recalculer_ses_sejours`, `test_un_calcul_pendant_lequel_un_autre_poste_ecrit_n_est_pas_garde`, `test_une_restauration_vide_le_carnet` | 3×1 = 3 faible |
 
 ## Ce qui reste élevé ou à décider
 

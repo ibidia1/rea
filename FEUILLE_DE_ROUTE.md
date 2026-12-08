@@ -515,7 +515,7 @@ versions précédentes de ce paragraphe (4 septembre), dont plusieurs lignes
 | Taille de la base | 252 Mo (journal d'audit : ~160 Mo avec ses index) | normal pour SQLite ; le journal est le prix de la traçabilité |
 | Sauvegarde compressée | 57 Mo, 7 s de compression (hors verrou) | ~110 fichiers conservés ≈ 6 Go au bout de trois ans : réduire les paliers `RETENTION_*` si le disque est petit |
 | Écran de la fiche, feuille imprimée | < 0,1 s | — |
-| Recherche : tableau descriptif, mortalité, calibration, qualité | ~2,5 s chacun | l'IGS II est recalculé pour chaque séjour à chaque affichage ; à mettre en cache si l'attente gêne |
+| Recherche : tableau descriptif, mortalité, calibration, qualité | ~2,5 s chacun | l'IGS II était recalculé pour chaque séjour à chaque affichage ; **gardé depuis le 8 décembre** : seule la première vue après une écriture recalcule, et seulement les séjours touchés |
 
 ### Ce qui reste à faire, par priorité
 
@@ -533,7 +533,9 @@ versions précédentes de ce paragraphe (4 septembre), dont plusieurs lignes
    certificat est posé (INSTALLATION.md §2.8).
 5. ~~**Annuler une sortie faite par erreur**~~ — *fait le 8 décembre 2026*
    (onglet Sortie, senior).
-6. **Mettre en cache l'IGS II** dans la Recherche (2,5 s par vue à trois ans).
+6. ~~**Mettre en cache l'IGS II**~~ — *fait le 8 décembre 2026* : IGS II et
+   courbe du SOFA gardés tant que le dossier du séjour ne bouge pas
+   (`Base.memoire`).
 7. ~~Remplacer `use_container_width`~~ — sans objet : Streamlit est retiré
    (2 décembre 2026).
 
