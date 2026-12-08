@@ -14,6 +14,7 @@ from markupsafe import Markup
 from ... import couleurs, formulaires as f
 from ... import session
 from ...gabarits import rendre
+from .... import listes
 from ....models import surveillance as dom_surveillance
 from ....models import vacations as dom_vacations
 from ..dossier import vue as dossier_vue
@@ -44,9 +45,19 @@ def visite(request: Request, sejour_id: str, jour: str | None = None,
         cote[:] = [(titre, Markup(corps), couleur, couleurs.style_bordure(couleur))
                    for titre, corps, couleur in cote]
     jc = date.fromisoformat(jour_constantes)
+    # La barre de liens en tête de page : un lien par bloc, sauf les voies de
+    # traitement, réunies sous « Traitements » (huit liens pour une colonne).
+    titres_voies = {v["titre"] for v in listes.VOIES.values()}
+    ancres: list[tuple[str, str]] = []
+    for cote in ("gauche", "droite", "dessous"):
+        for titre, *_reste in colonnes[cote]:
+            if titre not in titres_voies:
+                ancres.append((titre, titre))
+            elif not any(libelle == "Traitements" for libelle, _t in ancres):
+                ancres.append(("Traitements", titre))
     return rendre(request, "visite/visite.html", {
         "dossier": dossier, "onglet": "visite", "jour": jour,
-        "aujourdhui": date.today().isoformat(), "colonnes": colonnes,
+        "aujourdhui": date.today().isoformat(), "colonnes": colonnes, "ancres": ancres,
         "jour_constantes": jour_constantes,
         "constantes_veille": (jc - timedelta(days=1)).isoformat(),
         "constantes_lendemain": (jc + timedelta(days=1)).isoformat(),

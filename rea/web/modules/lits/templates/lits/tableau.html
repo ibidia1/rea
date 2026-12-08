@@ -30,7 +30,7 @@
     <th>Bilans {{ demain | date_fr(court=True) }}</th><th>Pancarte {{ demain | date_fr(court=True) }}</th></tr></thead>
   <tbody>{% for l in synoptique %}<tr>
     <th scope="row">{{ l.lit }}</th><td class="texte"><a href="/sejour/{{ l.sejour_id }}/visite">{{ l.nom }}</a></td><td>{{ l.j }}</td>
-    <td class="texte">{{ l.motif }}</td><td class="texte">{{ l.dispositifs }}</td><td class="texte">{{ l.durees }}</td>
+    <td class="texte">{{ l.motif }}</td><td class="texte">{{ l.dispositifs | sigles }}</td><td class="texte">{{ l.durees }}</td>
     <td class="val">{{ l.entrees }}</td>{% for v in l.analytes %}<td class="val">{{ v }}</td>{% endfor %}
     <td>{{ l.bilans_demain or "—" }}</td><td class="{{ '' if l.prete else 'attention' }}">{{ "prête" if l.prete else "à préparer" }}</td>
   </tr>{% endfor %}</tbody>

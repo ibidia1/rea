@@ -20,6 +20,7 @@ from ..database import Base, obtenir_base
 from . import session
 from .gabarits import rendre
 from .modules.actes import routes as actes
+from .modules.aide import routes as aide
 from .modules.administration import routes as administration
 from .modules.admission import routes as admission
 from .modules.bilans import routes as bilans
@@ -39,7 +40,7 @@ ICI = Path(__file__).resolve().parent
 
 #: Les modules montés, dans l'ordre. Ajouter un écran = ajouter son module ici.
 MODULES = (connexion, lits, admission, identite, visite, prescrit, actes, bilans, evolution,
-           sortie, recherche, administration, poste, surveillance, surveillant)
+           sortie, recherche, administration, poste, surveillance, surveillant, aide)
 
 #: Une session dure une garde : douze heures, puis il faut se reconnecter.
 DUREE_SESSION_S = 12 * 3600

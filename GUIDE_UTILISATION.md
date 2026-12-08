@@ -255,6 +255,14 @@ leur conclusion (les trois dernières de chaque type) et les **avis
 spécialisés**. Puis la **surveillance horaire** infirmière, sur toute la
 largeur, avec sa propre date.
 
+**La barre de liens** en tête de la Visite mène à chaque bloc (les voies de
+traitement réunies sous « Traitements ») ; un lien vers un bloc replié le
+rouvre. Sur un poste, elle reste en haut de l'écran quand on descend.
+
+**Les sigles** (KTA, EER, PDP…) sont soulignés en pointillé : le développé
+s'affiche au survol. Sur un téléphone, le lien *Sigles*, en bas de chaque
+page, les donne tous.
+
 **Replier un bloc** : un clic sur son titre (« replier ▾ » / « afficher ▸ »).
 Le poste s'en souvient — les avis qu'on ne relit pas restent repliés le
 lendemain. « Tout replier » ne laisse que les titres : on déplie ensuite

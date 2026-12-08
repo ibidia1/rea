@@ -24,6 +24,9 @@ from ....services import evolution as evolution_service
 
 ABREGE_TAILLE = {"myosis": "myo", "intermediaire": "int", "mydriase": "myd"}
 ABREGE_REACTIVITE = {"reactive": "R", "areactive": "A"}
+#: En toutes lettres au survol : « int R » ne se devine pas.
+EN_CLAIR = {"myosis": "myosis", "intermediaire": "intermédiaire", "mydriase": "mydriase",
+            "reactive": "réactive", "areactive": "aréactive"}
 
 
 def _serie(base: Base, sejour_id: str, jour: str, cle: str) -> list[tuple]:
@@ -99,8 +102,9 @@ def grille(base: Base, sejour: dict, jour: str, heures: tuple[int, ...]) -> dict
             taille, react = constantes_service.lire_etat_pupille(etats.get(h, {}).get(cle))
             texte = " ".join(m for m in (ABREGE_TAILLE.get(taille or "", taille or ""),
                                          ABREGE_REACTIVITE.get(react or "", "")) if m)
-            cases.append({"texte": texte, "hors": react == "areactive",
-                          "titre": "aréactive" if react == "areactive" else ""} if texte else None)
+            clair = ", ".join(EN_CLAIR.get(m, m) for m in (taille, react) if m)
+            cases.append({"texte": texte, "hors": react == "areactive", "titre": clair}
+                         if texte else None)
         if any(cases):
             rangees.append({"libelle": libelle, "unite": "", "norme": "", "cellules": cases,
                             "extremes": "", "derniere": None})

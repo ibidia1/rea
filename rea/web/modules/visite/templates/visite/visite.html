@@ -3,7 +3,7 @@
    (rea.js, « blocs repliables »). Replié, le titre reste à l'écran : on sait
    ce qu'on a mis de côté. #}
 {% macro bloc(titre, corps, couleur, bordure) %}
-<details class="rea-v-bloc" open data-repliable="visite:{{ titre }}" style="{{ bordure }}">
+<details class="rea-v-bloc" id="bloc-{{ titre | ancre }}" open data-repliable="visite:{{ titre }}" style="{{ bordure }}">
   <summary class="rea-v-titre" style="color:{{ couleur }}">{{ titre }}</summary>
   {{ corps }}
 </details>
@@ -20,6 +20,11 @@
     <button class="bouton discret" type="button" data-replier-tout="1">Tout déplier</button>
   </div>
 </div>
+{# Une page de 3 700 px se parcourt mieux par ses titres : un lien ouvre le
+   bloc s'il était replié (rea.js), et descend jusqu'à lui. #}
+<nav class="ancres-visite" aria-label="Aller à">
+  {% for libelle, titre in ancres %}<a href="#bloc-{{ titre | ancre }}">{{ libelle }}</a>{% endfor %}<a href="#bloc-surveillance">Surveillance horaire</a>
+</nav>
 {% if jour != aujourdhui %}<p class="legende">Vous regardez le {{ jour | date_fr }} — les traitements et les valeurs sont ceux de ce jour-là.</p>{% endif %}
 <div class="visite">
   {% for cote in ("gauche", "droite") %}
@@ -38,7 +43,7 @@
 {% endif %}
 {# Sous les deux colonnes, sur toute la largeur : vingt-quatre heures serrées
    dans une demi-page obligeaient à faire défiler pour lire la nuit. #}
-<details class="rea-v-bloc surveillance-visite" open data-repliable="visite:surveillance">
+<details class="rea-v-bloc surveillance-visite" id="bloc-surveillance" open data-repliable="visite:surveillance">
   <summary class="rea-v-titre">Surveillance horaire — journée du {{ jour_constantes | date_fr }} (7 h → 7 h)</summary>
   <nav class="jours en-ligne" aria-label="Jour des constantes">
     <a class="bouton discret" href="?jour={{ jour }}&constantes={{ constantes_veille }}">← {{ constantes_veille | date_fr(court=True) }}</a>

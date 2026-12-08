@@ -6,8 +6,10 @@ et les revues, alignés sur le vocabulaire de l'ISO/IEC/IEEE 24765:2017
 le logiciel affiche ou écrit dans son code. Les définitions sont des
 reformulations courtes, pas des citations de la norme.
 
-Règle pour la suite : un sigle nouveau entre ici **avant** d'apparaître à
-l'écran ; un même objet garde un seul nom (voir « Incohérences relevées »).
+Règle pour la suite : un sigle nouveau entre ici **et** dans
+`referentiels/sigles.json` **avant** d'apparaître à l'écran — le logiciel
+l'explique alors tout seul ; un même objet garde un seul nom (voir
+« Incohérences relevées »).
 
 ---
 
@@ -151,5 +153,6 @@ l'écran ; un même objet garde un seul nom (voir « Incohérences relevées »)
 * **Journée** : 8 h → 8 h pour la pancarte, 7 h → 7 h pour la surveillance
   infirmière. L'heure de 7 h appartient à deux journées différentes selon
   l'écran.
-* Aucun sigle n'est expliqué à l'écran (pas de `<abbr title="…">`) : un
-  interne ou un infirmier nouveau doit les connaître.
+* ~~Aucun sigle n'est expliqué à l'écran~~ — corrigé le 8 décembre : les
+  sigles de `referentiels/sigles.json` sont soulignés en pointillé, développés
+  au survol, et listés dans la page *Sigles* (pied de chaque page).

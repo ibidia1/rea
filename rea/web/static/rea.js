@@ -289,6 +289,23 @@ document.addEventListener("click", (evenement) => {
     }
     ecrire(etat);
   }, true);
+  // Un lien vers un bloc replié (la barre de liens de la Visite) le rouvre :
+  // sinon on descendrait jusqu'à un titre seul.
+  const ouvrirCible = (cible) => {
+    const bloc = cible && cible.closest && cible.closest("details[data-repliable]");
+    if (bloc) {
+      bloc.open = true;
+    }
+  };
+  document.addEventListener("click", (evenement) => {
+    const lien = evenement.target.closest("a[href^='#bloc-']");
+    if (lien) {
+      ouvrirCible(document.getElementById(lien.getAttribute("href").slice(1)));
+    }
+  });
+  if (location.hash.startsWith("#bloc-")) {
+    ouvrirCible(document.getElementById(location.hash.slice(1)));
+  }
   document.addEventListener("click", (evenement) => {
     const bouton = evenement.target.closest("[data-replier-tout]");
     if (!bouton) {

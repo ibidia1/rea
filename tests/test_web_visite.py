@@ -73,3 +73,35 @@ def test_chaque_bloc_de_la_visite_se_replie(client, base):
     # Ouverts par défaut : sans le script, rien n'est caché.
     assert all(" open " in morceau.split(">")[0]
                for morceau in page.split("<details class=\"rea-v-bloc")[1:])
+
+
+def test_la_barre_de_liens_mene_a_chaque_bloc(client, base):
+    """Une page de 3 700 px se parcourt par ses titres : un lien par bloc,
+    les voies de traitement réunies sous « Traitements »."""
+    import re
+
+    _compte(base)
+    sid = _patient(base)
+    _entrer(client)
+    page = client.get(f"/sejour/{sid}/visite").text
+    barre = page.split('class="ancres-visite"')[1].split("</nav>")[0]
+    cibles = re.findall(r'href="#(bloc-[a-z0-9-]+)"', barre)
+    assert "Traitements" in barre and "Surveillance horaire" in barre
+    assert barre.count("Traitements") == 1
+    for cible in cibles:
+        assert f'id="{cible}"' in page, cible
+
+
+def test_les_sigles_s_expliquent(client, base):
+    """Au survol sur un poste, et dans la page Sigles pour un téléphone."""
+    from rea.web.sigles import expliquer
+
+    assert str(expliquer("KTA J2 · PAS")) == (
+        '<abbr title="Cathéter artériel">KTA</abbr> J2 · '
+        '<abbr title="Pression artérielle systolique">PAS</abbr>')
+    assert str(expliquer("PASSAGE <b>")) == "PASSAGE &lt;b&gt;"
+    _compte(base)
+    _entrer(client)
+    page = client.get("/sigles").text
+    assert "Prélèvement distal protégé" in page
+    assert 'href="/sigles"' in client.get("/lits").text
