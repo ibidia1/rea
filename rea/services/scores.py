@@ -78,10 +78,35 @@ def sofa(base: Base, sejour_id: str, date_jour: str | None = None) -> dom.Score:
     return dom.calculer(fichiers.bareme("sofa"), _faits_du_jour(base, sejour_id, jour))
 
 
+def _garde(base: Base, nom: str, sejour_id: str, bareme: dict, calcul):
+    """Un calcul fait une fois tant que le séjour ne bouge pas.
+
+    La Recherche demande l'IGS II et la courbe du SOFA de chaque séjour, à
+    chaque vue : 2,5 s par vue sur trois ans de données. Le carnet de la base
+    (`Base.memoire`) oublie un séjour dès qu'on écrit dans son dossier ; on y
+    note en plus le barème (un barème modifié sur place est rechargé : c'est
+    un autre objet) et le jour (un séjour en cours se compte jusqu'à
+    aujourd'hui).
+    """
+    rang = base.revision()
+    aujourdhui = date.today()
+    garde = base.memoire(nom).get(sejour_id)
+    if garde and garde[0] is bareme and garde[1] == aujourdhui:
+        return garde[2]
+    valeur = calcul()
+    base.ranger(nom, sejour_id, (bareme, aujourdhui, valeur), rang)
+    return valeur
+
+
 def igs2(base: Base, sejour_id: str) -> dom.Score:
-    sejour = base.une_ligne("SELECT date_admission FROM sejour WHERE id = ?", (sejour_id,))
-    jour = (sejour or {}).get("date_admission", "")[:10] or date.today().isoformat()
-    return dom.calculer(fichiers.bareme("igs2"), _faits_du_jour(base, sejour_id, jour))
+    bareme = fichiers.bareme("igs2")
+
+    def calcul() -> dom.Score:
+        sejour = base.une_ligne("SELECT date_admission FROM sejour WHERE id = ?", (sejour_id,))
+        jour = (sejour or {}).get("date_admission", "")[:10] or date.today().isoformat()
+        return dom.calculer(bareme, _faits_du_jour(base, sejour_id, jour))
+
+    return _garde(base, "igs2", sejour_id, bareme, calcul)
 
 
 def mortalite_predite(base: Base, sejour_id: str) -> float | None:
@@ -149,10 +174,16 @@ def historiser(
 def evolution_sofa(base: Base, sejour_id: str) -> list[tuple[str, int]]:
     """Le SOFA jour par jour depuis l'admission — c'est sa variation qui
     porte l'information, pas sa valeur d'un jour isolé."""
+    serie = _garde(base, "evolution_sofa", sejour_id, fichiers.bareme("sofa"),
+                   lambda: _evolution_sofa(base, sejour_id))
+    return list(serie)
+
+
+def _evolution_sofa(base: Base, sejour_id: str) -> tuple[tuple[str, int], ...]:
     sejour = base.une_ligne("SELECT date_admission FROM sejour WHERE id = ?", (sejour_id,))
     debut = parse_date((sejour or {}).get("date_admission"))
     if not debut:
-        return []
+        return ()
     fin = parse_date(
         (base.une_ligne("SELECT date_sortie FROM sejour WHERE id = ?", (sejour_id,)) or {})
         .get("date_sortie")
@@ -164,7 +195,7 @@ def evolution_sofa(base: Base, sejour_id: str) -> list[tuple[str, int]]:
         if any(c.renseignee for c in score.composantes):
             serie.append((jour.isoformat(), score.total))
         jour = date.fromordinal(jour.toordinal() + 1)
-    return serie
+    return tuple(serie)
 
 
 def jours_sans_ventilation(base: Base, sejour_id: str, duree: int = 28) -> int | None:

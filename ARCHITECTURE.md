@@ -73,6 +73,12 @@ part sur un serveur de l'hôpital. La bascule se fera dans `rea/database/`
 seul : les services passent tous par `Base` et n'écrivent presque aucun SQL
 propre à SQLite.
 
+Les calculs longs faits sur un séjour (IGS II, courbe du SOFA) sont rangés
+dans un carnet tenu par la base (`Base.memoire`, `Base.ranger`). Toute
+écriture laisse une trace au journal : le carnet s'en sert pour oublier les
+séjours touchés, et seulement eux. Un calcul qui y est rangé ne doit dépendre
+que des lignes de son séjour et de son patient.
+
 ## Sécurité
 
 * Session signée dans un cookie (`HttpOnly`, `SameSite=Strict`), clé tirée
@@ -139,7 +145,8 @@ soin ; barre de liens de la Visite ; sigles (`rea/web/sigles.py`, page
 (`services/copie_externe.py`, rappel `Base.apres_sauvegarde`) ; journal des
 erreurs (`services/erreurs.py`) ; HTTPS optionnel (`rea/web/https.py`) ;
 annulation d'une sortie ; règles et protocoles locaux (`rea/locaux.py`) ;
-intégration continue (`.github/workflows/tests.yml`). *Fait.*
+intégration continue (`.github/workflows/tests.yml`) ; carnet des calculs de
+la Recherche (`Base.memoire`). *Fait.*
 
 Reste : PostgreSQL si plusieurs postes écrivent beaucoup en même temps.
 

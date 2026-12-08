@@ -355,7 +355,7 @@ main avec de grandes cibles.
 | 5 | Registre des risques cliniques | Senior + développement | Proposition écrite (REGISTRE_DES_RISQUES.md) ; **à signer** |
 | 6 | Barre d'ancres de la Visite ; `<abbr>` sur les sigles | Développement | Fait (PR #107) |
 | 7 | Trier les fonctions mortes ; renommer les variables `l` ; lignes > 100 | Développement | 14 fonctions retirées (aucun appel, aucun test) ; les 16 autres sont testées et gardées ; variables et lignes : non fait (risque > bénéfice) |
-| 8 | Étiquette Git à chaque livraison | Développement | Fait : `v2026-12-08.1` |
+| 8 | Étiquette Git à chaque livraison | Développement | Prêt : `VERSION` à jour à chaque livraison ; l'étiquette `v2026-12-08.2` est à poser depuis un poste qui a le droit de pousser des étiquettes (`git tag v2026-12-08.2 && git push origin v2026-12-08.2`) — la session de développement ne l'a pas |
 | 9 | Recette écrite par un infirmier et un médecin sur un vrai téléphone | Service | **À faire** |
 
 Faits aussi, hors du plan : relevés gardés hors connexion (PR #110),

@@ -997,6 +997,18 @@ En fin de session :
 
 # JOURNAL DES VERSIONS
 
+**v3.36 — 8 décembre 2026 — Recherche : IGS II et SOFA gardés**
+
+* La Recherche recalculait l'IGS II de chaque séjour, et la courbe du SOFA
+  pour les croisements, à chaque vue : ~2,5 s par vue sur trois ans. Ils sont
+  maintenant gardés dans un **carnet** tenu par la base (`Base.memoire`,
+  `Base.ranger`) : une écriture fait oublier les seuls séjours qu'elle touche,
+  retrouvés par le journal ; une écriture qu'on ne sait pas rattacher, une
+  restauration ou un barème rechargé font tout oublier. Rien n'est gardé au
+  milieu d'une transaction, ni un calcul pendant lequel un autre poste a
+  écrit. Tests : `tests/test_carnet_des_calculs.py`. Feuille de route §10,
+  item 6 : fait.
+
 **v3.35 — 8 décembre 2026 — fin du plan d'action de la vérification**
 
 Le détail, demande par demande, est dans l'historique Git (PR #106 à #113).

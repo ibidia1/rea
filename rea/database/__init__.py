@@ -16,9 +16,11 @@ import shutil
 import sqlite3
 import threading
 import uuid
+from collections.abc import Mapping
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
+from types import MappingProxyType
 
 from .. import config
 
@@ -104,6 +106,9 @@ class Base:
         # copie hors du poste s'y branche (`rea/services/copie_externe.py`)
         # sans que la base ait à connaître les services.
         self.apres_sauvegarde: list = []
+        # Calculs déjà faits sur l'état présent de la base (`memoire`).
+        self._memoires: dict[str, dict] = {}
+        self._etat_des_memoires: tuple | None = None
 
     # -- schéma -----------------------------------------------------------
     def _initialiser_schema(self) -> None:
@@ -442,6 +447,128 @@ class Base:
         """Change à chaque écriture : un écran qui se rafraîchit la compare à
         celle qu'il affiche, et ne se redessine que si elle a bougé."""
         return self._dernier_mouvement()
+
+    #: Écritures qui ne changent aucun séjour : le carnet n'a rien à oublier.
+    _SANS_SEJOUR = frozenset({"utilisateur", "demande_code", "sauvegarde"})
+    #: Lignes rattachées à leur séjour par une autre table.
+    _PARENTS = {
+        "bilan_demande": ("journee_id", "journee"),
+        "prescription_posologie": ("ligne_id", "prescription_ligne"),
+        "exploration_valeur": ("exploration_id", "exploration"),
+    }
+    #: Lignes dont la table parente est écrite dans la ligne elle-même.
+    _CIBLES = {"vitesse_reglage": ("cible", "cible_id")}
+    #: Au-delà, tout refaire coûte moins que trier ce qui a bougé.
+    _ECRITURES_A_TRIER = 500
+
+    def memoire(self, nom: str) -> Mapping[str, object]:
+        """Un carnet de calculs rangés par séjour (`ranger`), faits sur la
+        base telle qu'elle est.
+
+        Une écriture fait oublier les séjours qu'elle touche — trouvés par le
+        journal, que toute écriture remplit (règle de conception 8) ; un
+        relevé du lit 3 ne fait pas recalculer trois ans de séjours clos.
+        Une écriture qu'on ne sait pas rattacher à un séjour, ou une
+        restauration, vide tout. Au milieu d'une transaction, un carnet vide :
+        ce qu'on y lirait peut encore être annulé.
+
+        Le calcul rangé sous un séjour ne doit dépendre que des lignes de ce
+        séjour et de son patient, ou noter lui-même ce dont il dépend d'autre
+        (barème, jour).
+        """
+        with self._verrou:
+            if self._profondeur_transaction:
+                return MappingProxyType({})
+            return MappingProxyType(self._carnet(nom))
+
+    def ranger(self, nom: str, sejour_id: str, valeur: object, rang: int) -> None:
+        """Range dans le carnet un calcul commencé quand la base était au
+        rang `rang` (`revision`) — sauf si elle a bougé depuis : un autre
+        poste a pu écrire pendant le calcul, qui serait alors périmé avant
+        d'être rangé."""
+        with self._verrou:
+            # Le carnet doit avoir été ouvert à ce rang, sur cette connexion
+            # (une restauration en ouvre une autre), et rien écrit depuis.
+            if (self._profondeur_transaction
+                    or self._etat_des_memoires != (self.connexion, rang)
+                    or self._dernier_mouvement() != rang):
+                return
+            self._memoires.setdefault(nom, {})[sejour_id] = valeur
+
+    def _carnet(self, nom: str) -> dict:
+        """Le carnet, après avoir oublié ce que les écritures ont touché."""
+        with self._verrou:
+            rang = self._dernier_mouvement()
+            avant = self._etat_des_memoires
+            if avant is None or avant[0] is not self.connexion:
+                self._memoires = {}
+            elif avant[1] != rang:
+                touches = self._sejours_touches(avant[1], rang)
+                if touches is None:
+                    self._memoires = {}
+                else:
+                    for carnet in self._memoires.values():
+                        for sejour_id in touches:
+                            carnet.pop(sejour_id, None)
+            self._etat_des_memoires = (self.connexion, rang)
+            return self._memoires.setdefault(nom, {})
+
+    def _sejours_touches(self, depuis: int, jusqua: int) -> set[str] | None:
+        """Les séjours qu'ont pu changer les écritures du journal entre ces
+        deux rangs ; None si l'une d'elles ne se rattache à aucun."""
+        if not 0 <= jusqua - depuis <= self._ECRITURES_A_TRIER:
+            return None
+        touches: set[str] = set()
+        for ecriture in self.connexion.execute(
+            "SELECT table_cible, ligne_id FROM journal WHERE rowid > ? AND rowid <= ?",
+            (depuis, jusqua),
+        ).fetchall():
+            if ecriture["table_cible"] in self._SANS_SEJOUR:
+                continue
+            sejours = self._sejours_de(ecriture["table_cible"], ecriture["ligne_id"])
+            if sejours is None:
+                return None
+            touches |= sejours
+        return touches
+
+    def _sejours_de(self, table: str | None, ligne_id: str | None) -> set[str] | None:
+        if not table or not table.isidentifier() or ligne_id is None:
+            return None
+        if table == "sejour":
+            return {ligne_id}
+        if table in self._PARENTS:
+            colonne, parent = self._PARENTS[table]
+            ligne = self.connexion.execute(
+                f"SELECT {colonne} AS parent FROM {table} WHERE id = ?", (ligne_id,)
+            ).fetchone()
+            return self._sejours_de(parent, ligne["parent"]) if ligne else None
+        if table in self._CIBLES:
+            colonne_table, colonne_id = self._CIBLES[table]
+            ligne = self.connexion.execute(
+                f"SELECT {colonne_table} AS t, {colonne_id} AS i FROM {table} WHERE id = ?",
+                (ligne_id,),
+            ).fetchone()
+            return self._sejours_de(ligne["t"], ligne["i"]) if ligne else None
+        colonnes = self._colonnes(table)
+        if "sejour_id" in colonnes:
+            ligne = self.connexion.execute(
+                f"SELECT sejour_id FROM {table} WHERE id = ?", (ligne_id,)
+            ).fetchone()
+            return {ligne["sejour_id"]} if ligne else None
+        if table == "patient":
+            patient_id = ligne_id
+        elif "patient_id" in colonnes:
+            ligne = self.connexion.execute(
+                f"SELECT patient_id FROM {table} WHERE id = ?", (ligne_id,)
+            ).fetchone()
+            if not ligne:
+                return None
+            patient_id = ligne["patient_id"]
+        else:
+            return None
+        return {s["id"] for s in self.connexion.execute(
+            "SELECT id FROM sejour WHERE patient_id = ?", (patient_id,)
+        ).fetchall()}
 
     # -- sauvegardes (SPEC §2.2) --------------------------------------------
     def _dernier_mouvement(self) -> int:
