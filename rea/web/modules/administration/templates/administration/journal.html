@@ -1,5 +1,18 @@
 {% extends "administration/_cadre.html" %}
 {% block section %}
+<section class="bloc {{ 'alerte' if erreurs else 'ok' }}" id="erreurs">
+  <h2 class="bloc-titre">Erreurs du logiciel{% if erreurs %} · {{ erreurs | length }} dernière{{ "s" if erreurs | length > 1 }}{% endif %}</h2>
+  {% if not erreurs %}<p>Aucune erreur notée.</p>
+  {% else %}
+  <p class="legende">Chaque erreur du serveur, avec la page et le compte. À transmettre à celui qui maintient le logiciel ; le fichier complet est <code>journaux/erreurs.log</code>, sur le PC serveur.</p>
+  <div class="tableau-defilant"><table class="tableau large">
+    <thead><tr><th>Quand</th><th>Compte</th><th>Page</th><th>Erreur</th></tr></thead>
+    <tbody>{% for e in erreurs %}<tr><th scope="row">{{ e.le | date_fr }} {{ e.le[11:16] }}</th><td>{{ e.compte or "—" }}</td>
+      <td><code>{{ e.methode }} {{ e.chemin }}</code></td>
+      <td><details class="depliant"><summary><strong>{{ e.type }}</strong> — {{ e.message[:120] }}</summary><pre class="pile">{{ e.pile }}</pre></details></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</section>
 <form method="get" action="/administration/journal" class="grille-champs">
   <div><label for="table">Table</label><select id="table" name="table"><option value="">(toutes)</option>
     {% for t in tables %}<option value="{{ t }}" {% if t == table %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>

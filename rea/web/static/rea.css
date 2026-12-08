@@ -373,6 +373,7 @@ form.sortie textarea { width: 100%; font: inherit; padding: 6px 8px; border: 1px
 .rea-v-bloc { scroll-margin-top: 56px; }
 abbr[title] { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
 table.sigles th[scope="row"] { font-family: var(--chiffres); white-space: nowrap; }
+pre.pile { white-space: pre-wrap; font-size: .78rem; max-height: 320px; overflow: auto; background: var(--fond-releve); padding: 8px; border-radius: 6px; }
 /* Les blocs repliables : le titre est le bouton. Replié, il reste seul. */
 details.rea-v-bloc > summary.rea-v-titre { cursor: pointer; list-style: none; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; user-select: none; }
 details.rea-v-bloc > summary.rea-v-titre::-webkit-details-marker { display: none; }

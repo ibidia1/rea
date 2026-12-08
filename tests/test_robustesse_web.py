@@ -83,6 +83,9 @@ def service(base, tmp_path, monkeypatch):
         for fichier in dossier.glob("*.json"):
             (copie / fichier.name).write_bytes(fichier.read_bytes())
     monkeypatch.setattr(aides, "DOSSIER", tmp_path / "regles")
+    # Un chemin relatif saisi dans un formulaire ne doit jamais atterrir dans
+    # le dépôt : on travaille depuis un dossier jetable.
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(protocoles.config, "DOSSIER_PROTOCOLES", tmp_path / "protocoles")
     aides.recharger()
     protocoles._tous.cache_clear()

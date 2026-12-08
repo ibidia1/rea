@@ -99,6 +99,10 @@ class Base:
         # Le dernier mouvement du journal au moment de la dernière sauvegarde :
         # si rien n'a bougé depuis, la sauvegarde périodique n'a rien à copier.
         self._journal_sauvegarde: int | None = None
+        # Appelés après chaque sauvegarde réussie, avec (fichier, motif) : la
+        # copie hors du poste s'y branche (`rea/services/copie_externe.py`)
+        # sans que la base ait à connaître les services.
+        self.apres_sauvegarde: list = []
 
     # -- schéma -----------------------------------------------------------
     def _initialiser_schema(self) -> None:
@@ -511,6 +515,13 @@ class Base:
             )
             self._journal_sauvegarde = mouvement
         self._purger_anciennes_sauvegardes()
+        for rappel in list(self.apres_sauvegarde):
+            # Une copie hors du poste qui échoue (clé absente) ne doit jamais
+            # faire échouer la sauvegarde elle-même : elle note son erreur.
+            try:
+                rappel(destination, motif)
+            except Exception:  # noqa: BLE001
+                pass
         return destination
 
     def _purger_anciennes_sauvegardes(self) -> None:
