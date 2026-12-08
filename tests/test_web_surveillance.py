@@ -177,3 +177,51 @@ def test_au_poste_les_alertes_tiennent_une_ligne_et_les_doses_restent_en_vue(cli
     resume = surveiller.split('id="alertes"')[1].split("<summary>")[1].split("</summary>")[0]
     assert "PA syst. 85 mmHg" in resume and "09:00" in resume
     assert 'name="conduite"' in surveiller
+
+
+def _differe(client, sid, heure, vacation="matin", jour=JOUR, **valeurs):
+    donnees = {"heure": str(heure), "vacation": vacation, "jour": jour,
+               **{f"v:{k}": v for k, v in valeurs.items()}}
+    jeton = _jeton(client, f"/poste/sejour/{sid}?vue=surveiller")
+    return client.post(f"/poste/sejour/{sid}/releve", data=donnees,
+                       headers={"X-CSRF-Token": jeton, "X-Rea-Differe": "1"})
+
+
+def test_un_releve_garde_hors_connexion_part_au_retour_du_reseau(client, base, heure, sid):
+    """Le Wi-Fi coupe pendant un relevé : il attend dans le téléphone et part
+    au retour, à son heure et sur son jour, même si la relève est passée."""
+    from rea.services import constantes
+
+    _infirmier(client, base)
+    r = _differe(client, sid, 9, fc="96", temperature="37,4")
+    assert r.status_code == 200 and r.text == "Enregistré."
+    assert constantes.du_jour(base, sid, JOUR)[9] == {"fc": 96.0, "temperature": 37.4}
+
+
+def test_un_releve_differe_n_ecrase_jamais_ce_qu_un_collegue_a_note(client, base, heure, sid):
+    from rea.services import constantes
+
+    constantes.enregistrer(base, sid, JOUR, 9, {"fc": 88, "spo2": 97})
+    _infirmier(client, base)
+    r = _differe(client, sid, 9, fc="120", spo2="", temperature="38,1")
+    assert r.status_code == 409 and "FC" in r.text and "le reste est enregistré" in r.text
+    mesures = constantes.du_jour(base, sid, JOUR)[9]
+    assert mesures["fc"] == 88.0, "la valeur du collègue reste"
+    assert mesures["spo2"] == 97.0, "une case vide en différé n'efface rien"
+    assert mesures["temperature"] == 38.1, "le reste est écrit"
+
+
+def test_un_releve_differe_trop_ancien_ou_hors_poste_est_refuse(client, base, heure, sid):
+    from datetime import timedelta
+
+    _infirmier(client, base)
+    ancien = (AUJOURDHUI - timedelta(days=5)).isoformat()
+    assert _differe(client, sid, 9, jour=ancien, fc="90").status_code == 422
+    assert _differe(client, sid, 22, vacation="matin", fc="90").status_code == 422
+    assert _differe(client, sid, 9, fc="abc").status_code == 422
+
+
+def test_le_formulaire_de_releve_sait_attendre_le_reseau(client, base, heure, sid):
+    _infirmier(client, base)
+    page = client.get(f"/poste/sejour/{sid}?vue=surveiller").text
+    assert "data-releve" in page and 'data-hors-ligne="Relevé de 09:00' in page

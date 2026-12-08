@@ -230,6 +230,60 @@ def enregistrer(
     alertes.examiner_releve(base, sejour_id, date_jour, heure, utilisateur_id=utilisateur_id)
 
 
+def enregistrer_sans_ecraser(
+    base: Base,
+    sejour_id: str,
+    date_jour: str,
+    heure: int,
+    valeurs: dict[str, float | None],
+    *,
+    textes: dict[str, str | None] | None = None,
+    sacs_jetes: set[str] | None = None,
+    utilisateur_id: str | None = None,
+) -> list[str]:
+    """Un relevé gardé par le téléphone pendant une coupure du Wi-Fi, qui part
+    au retour du réseau (Dossier NéoParcours §13.1, D33, étendu aux relevés).
+
+    Il n'écrase jamais rien : une case déjà remplie autrement entre-temps
+    (un collègue a relevé la même heure) est laissée telle quelle et
+    renvoyée dans la liste des conflits ; une case vide n'efface rien (en
+    différé, on ne sait plus si elle était vide exprès). Le reste s'écrit.
+    Rend les libellés des cases laissées intactes."""
+    conflits: list[str] = []
+    with base.transaction():
+        existantes = {
+            ligne["cle"]: ligne
+            for ligne in base.requete(
+                "SELECT cle, valeur_num, valeur_texte FROM constante_horaire WHERE sejour_id = ? "
+                "AND date_jour = ? AND heure = ? AND supprime = 0",
+                (sejour_id, date_jour, heure),
+            )
+        }
+        a_garder: dict[str, float] = {}
+        for cle, valeur in valeurs.items():
+            if valeur is None:
+                continue
+            ancienne = existantes.get(cle)
+            if ancienne and ancienne["valeur_num"] is not None and ancienne["valeur_num"] != float(valeur):
+                conflits.append(libelle(cle) if not cle.startswith(PREFIXE_DRAIN) else "drain")
+                continue
+            a_garder[cle] = valeur
+        textes_a_garder: dict[str, str] = {}
+        for cle, texte in (textes or {}).items():
+            if not texte:
+                continue
+            ancienne = existantes.get(cle)
+            if ancienne and ancienne["valeur_texte"] and ancienne["valeur_texte"] != texte:
+                conflits.append("état d'un drain ou d'une pupille")
+                continue
+            textes_a_garder[cle] = texte
+        if a_garder or textes_a_garder:
+            enregistrer(base, sejour_id, date_jour, heure, a_garder, textes=textes_a_garder,
+                        sacs_jetes={c for c in (sacs_jetes or set()) if c in a_garder},
+                        utilisateur_id=utilisateur_id)
+    return conflits
+
+
 def _ecrire_les_mesures(base, sejour_id, date_jour, heure, valeurs, jetes,
                         utilisateur_id, textes=None) -> None:
     existantes = {

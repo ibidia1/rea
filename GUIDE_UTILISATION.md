@@ -168,6 +168,22 @@ Le bandeau rouge du service, lui, reste sur les écrans de soin des médecins
 et du surveillant ; il ne s'affiche ni au poste infirmier (qui montre déjà
 les alertes de ses malades), ni dans la Recherche ou l'Administration.
 
+### Quand le Wi-Fi coupe
+
+Rien n'est perdu. Un « Donné », un « Pas donné », un « Prélevé » **et un
+relevé de constantes** faits pendant une coupure attendent dans le
+téléphone : un bandeau orange en bas de l'écran dit combien. Ils partent
+seuls au retour du réseau, chacun à l'heure où il a été fait et sur sa
+vacation, même si la relève est passée entre-temps.
+
+Le logiciel n'écrase jamais ce qu'un collègue a noté entre-temps : si la
+même case a été remplie autrement, la vôtre est écartée et le téléphone le
+dit (« déjà noté autrement — votre saisie n'a rien écrasé »). Une case
+laissée vide dans un relevé gardé n'efface rien.
+
+Une saisie ne part que sous le compte qui l'a faite : sur un téléphone
+partagé, celles d'un collègue attendent qu'il se reconnecte.
+
 ### Ce qu'on ne peut pas faire, et pourquoi
 
 L'écran infirmier **ne modifie jamais le prescrit**. Ce n'est pas un oubli :

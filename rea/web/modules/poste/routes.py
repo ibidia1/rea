@@ -7,7 +7,7 @@ pourquoi pas.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import PlainTextResponse, RedirectResponse
@@ -180,6 +180,8 @@ def enregistrer_releve(request: Request, sejour_id: str,
     service, quel que soit l'écran) ; on le dit tout de suite à celui qui
     vient de la saisir."""
     sejour = _sejour(request, sejour_id)
+    if request.headers.get("x-rea-differe"):
+        return _releve_differe(request, form, compte, sejour)
     if sejour is None:
         return _introuvable(request, compte)
     base = session.base(request)
@@ -211,6 +213,39 @@ def enregistrer_releve(request: Request, sejour_id: str,
     if poste["precedent"]:
         suite += f"&vacation={poste['vacation']}&jour={poste['jour']}"
     return RedirectResponse(suite, status_code=303)
+
+
+def _releve_differe(request: Request, form, compte: dict, sejour: dict | None):
+    """Un relevé gardé par le téléphone pendant une coupure du Wi-Fi. Il garde
+    le jour et la vacation où il a été saisi — la relève a pu passer entre
+    la saisie et le retour du réseau — à condition qu'ils datent d'au plus
+    deux jours. Il n'écrase rien (409 en texte pour le script du téléphone)."""
+    if sejour is None:
+        return PlainTextResponse("Ce séjour n'existe plus : rien n'a été enregistré.", status_code=422)
+    vacation, jour_saisi = form.get("vacation") or "", form.get("jour") or ""
+    try:
+        jour = date.fromisoformat(jour_saisi)
+        heure = int(form.get("heure") or "")
+    except ValueError:
+        return PlainTextResponse("Relevé illisible : rien n'a été enregistré.", status_code=422)
+    aujourdhui = _maintenant().date()
+    if (vacation not in dom_vacations.codes() or heure not in dom_vacations.heures(vacation)
+            or not aujourdhui - timedelta(days=2) <= jour <= aujourdhui):
+        return PlainTextResponse("Relevé trop ancien ou hors du poste : rien n'a été enregistré.",
+                                 status_code=422)
+    valeurs, textes, jetes, _saisies, erreurs = surveillance_vue.lire_releve(form)
+    if erreurs:
+        return PlainTextResponse("Relevé illisible : " + " ; ".join(erreurs), status_code=422)
+    conflits = constantes_service.enregistrer_sans_ecraser(
+        session.base(request), sejour["id"], jour.isoformat(), heure, valeurs, textes=textes,
+        sacs_jetes=jetes, utilisateur_id=compte["id"])
+    instant = dom_vacations.instant_du_releve(jour.isoformat(), heure)
+    if conflits:
+        return PlainTextResponse(
+            f"Relevé de {instant:%H:%M} · {instant:%d/%m} : {', '.join(conflits)} déjà noté(s) "
+            "autrement — votre saisie différée ne l'a pas écrasé ; le reste est enregistré.",
+            status_code=409)
+    return PlainTextResponse("Enregistré.")
 
 
 def _element(request: Request, sejour: dict, poste: dict, genre: str, cle: str, heure: int):

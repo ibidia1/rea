@@ -102,7 +102,8 @@ document.addEventListener("click", async (evenement) => {
 // La file d'attente hors connexion (Dossier NéoParcours §13.1, D33).
 // Si le Wi-Fi coupe au moment d'un « Donné » ou d'un « Pas donné », la saisie
 // attend dans le téléphone (localStorage : quelques saisies, quelques minutes)
-// et part au retour du réseau, avec l'heure du geste. Seuls ces ajouts
+// et part au retour du réseau, avec l'heure du geste — de même pour un relevé
+// de constantes, qui garde son heure. Seuls ces ajouts
 // attendent ; le serveur n'écrase jamais ce que quelqu'un a noté entre-temps,
 // et ne compte jamais deux fois une saisie renvoyée. Une saisie ne part que
 // sous le compte qui l'a faite.
@@ -185,6 +186,42 @@ document.addEventListener("click", async (evenement) => {
     const formulaire = evenement.detail.elt;
     if (formulaire.matches && formulaire.matches("form[data-hors-ligne]")) {
       mettreEnAttente(formulaire, donneesDe(evenement));
+    }
+  });
+
+  // Le relevé horaire est un formulaire ordinaire, pas HTMX : on sonde le
+  // serveur juste avant de l'envoyer. Injoignable — Wi-Fi coupé, ou téléphone
+  // encore accroché à un routeur sans serveur derrière — le relevé attend
+  // dans le téléphone au lieu de se perdre sur une page d'erreur du
+  // navigateur, avec tout ce qu'on venait de taper.
+  const joignable = () => new Promise((resoudre) => {
+    if (!navigator.onLine) {
+      resoudre(false);
+      return;
+    }
+    const controle = new AbortController();
+    const minuterie = setTimeout(() => controle.abort(), 4000);
+    fetch(`/static/rea.css?sonde=${Date.now()}`, { method: "HEAD", cache: "no-store", signal: controle.signal })
+      .then((reponse) => resoudre(reponse.ok))
+      .catch(() => resoudre(false))
+      .finally(() => clearTimeout(minuterie));
+  });
+  corps.addEventListener("submit", async (evenement) => {
+    const formulaire = evenement.target;
+    if (!formulaire.matches || !formulaire.matches("form[data-releve]")) {
+      return;
+    }
+    evenement.preventDefault();
+    const donnees = new FormData(formulaire);
+    if (await joignable()) {
+      formulaire.submit();
+      return;
+    }
+    mettreEnAttente(formulaire, donnees);
+    const bouton = formulaire.querySelector("button[type=submit]");
+    if (bouton) {
+      bouton.disabled = true;
+      bouton.textContent = "Gardé dans le téléphone";
     }
   });
 
