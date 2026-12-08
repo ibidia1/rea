@@ -523,21 +523,19 @@ versions précédentes de ce paragraphe (4 septembre), dont plusieurs lignes
 1. **Recette sur le poste du service** après réinstallation (`installer.bat`,
    qui purge maintenant le code périmé) : ouvrir chaque écran avec un compte
    de chaque rôle, imprimer une feuille, restaurer une sauvegarde.
-2. **Question H** : ranger les règles et protocoles modifiés sur place dans
-   `C:\ReaService` (à côté des données) plutôt que dans le programme, pour
-   qu'une mise à jour ne les écrase plus et qu'ils soient sauvegardés.
-3. **Déconnexion après inactivité** en mode réseau : aujourd'hui une session
-   ouverte sur un téléphone ou un poste partagé le reste indéfiniment, et
-   tout ce qui s'y écrit est signé du nom de celui qui l'a ouverte.
+2. ~~**Question H**~~ — *fait le 8 décembre 2026* : règles et protocoles
+   écrits sur place dans `C:\ReaService\locaux` (`rea/locaux.py`).
+3. ~~**Déconnexion après inactivité**~~ — *fait* : verrou après dix minutes
+   sans geste (interface web, novembre 2026).
 
 **Souhaitable**
-4. **HTTPS sur le Wi-Fi** : les codes d'accès circulent en clair sur le réseau
-   du service (Streamlit sait servir en HTTPS avec un certificat local).
-5. **Annuler une sortie faite par erreur** (senior), comme on supprime une
-   admission : aujourd'hui, seule une restauration de sauvegarde le permet.
+4. ~~**HTTPS sur le Wi-Fi**~~ — *fait le 8 décembre 2026* : dès qu'un
+   certificat est posé (INSTALLATION.md §2.8).
+5. ~~**Annuler une sortie faite par erreur**~~ — *fait le 8 décembre 2026*
+   (onglet Sortie, senior).
 6. **Mettre en cache l'IGS II** dans la Recherche (2,5 s par vue à trois ans).
-7. Remplacer `use_container_width` (54 appels, obsolète) **avant** toute
-   montée de version de Streamlit — la version épinglée l'accepte encore.
+7. ~~Remplacer `use_container_width`~~ — sans objet : Streamlit est retiré
+   (2 décembre 2026).
 
 **Ne dépend pas du développement**
 8. Validation par un senior : bornes des bilans, barème IGS II, seuils des

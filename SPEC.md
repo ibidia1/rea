@@ -997,6 +997,29 @@ En fin de session :
 
 # JOURNAL DES VERSIONS
 
+**v3.35 — 8 décembre 2026 — fin du plan d'action de la vérification**
+
+Le détail, demande par demande, est dans l'historique Git (PR #106 à #113).
+
+* **Poste infirmier** : une alerte tient une ligne, dépliée d'un toucher ;
+  « À donner » ne montre qu'un rappel vers l'onglet Surveillance. Le bandeau
+  rouge ne s'affiche plus que sur les pages de soin, et dit quand les normes
+  ne sont pas signées.
+* **Visite** : barre de liens vers chaque bloc. **Sigles** expliqués au
+  survol et dans une page *Sigles* (`referentiels/sigles.json`).
+* **Hors connexion** : les relevés de constantes attendent dans le
+  téléphone comme les prises, sans jamais rien écraser.
+* **Sauvegardes** copiées chaque jour hors du PC serveur ; **journal des
+  erreurs** lisible dans l'Administration ; **HTTPS** dès qu'un certificat
+  est posé.
+* **Annuler une sortie** faite par erreur (senior) ; **règles et
+  protocoles** écrits sur place rangés à côté des données (question H).
+* **Tableau des lits** : lits libres sur une ligne ; carte du lit avec ses
+  relevés hors norme et sa pancarte à préparer.
+* **Qualité** : intégration continue (GitHub Actions), registre des risques
+  cliniques (REGISTRE_DES_RISQUES.md, à signer), test de robustesse de
+  toutes les routes, 14 fonctions mortes retirées.
+
 **v3.34 — 2 décembre 2026 — l'interface web remplace Streamlit**
 
 * L'interface est désormais **web** (FastAPI + HTMX, ARCHITECTURE.md) :

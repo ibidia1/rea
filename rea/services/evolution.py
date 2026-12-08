@@ -188,6 +188,7 @@ def texte_genere(base: Base, sejour_id: str, date_jour: str) -> str:
 # Éléments fixes des quatre plans (FC, TA, diurèse, température, RASS…)
 # --------------------------------------------------------------------------
 
+
 def enregistrer_elements(
     base: Base,
     sejour_id: str,

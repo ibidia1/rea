@@ -564,16 +564,6 @@ def _maintenant() -> str:
     return maintenant()
 
 
-def lignes_echues(base: Base, sejour_id: str, a_la_date: str) -> list[dict]:
-    """Lignes actives dont la durée prévue est dépassée — à signaler
-    visuellement, jamais arrêtées automatiquement (SPEC §5.5)."""
-    return [
-        ligne
-        for ligne in lignes_actives_le(base, sejour_id, a_la_date)
-        if dom.etiquette_jour(ligne, a_la_date).echue
-    ]
-
-
 def pancarte_preparee(base: Base, sejour_id: str, date_jour: str) -> bool:
     """La pancarte de ce jour a-t-elle été préparée ?
 

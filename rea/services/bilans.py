@@ -354,6 +354,7 @@ def texte_genere(base: Base, sejour_id: str, date_jour: str) -> str:
 # analytes × dates, une variation par rapport au prélèvement précédent, et
 # des panneaux par organe plutôt qu'une liste alphabétique.
 
+
 PANELS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("infection", "Infection", ("crp", "gb", "plq")),
     ("renal", "Rénal", ("creat", "uree", "k", "na")),

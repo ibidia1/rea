@@ -1409,10 +1409,6 @@ def _cinetique_prelevement(dossier, code: str) -> list[str]:
     return points
 
 
-def _avec_date(libelle: str, date_heure: str) -> str:
-    return f"{libelle} ({format_date_fr(date_heure)[:5]})"
-
-
 # --------------------------------------------------------------------------
 # Assemblage
 # --------------------------------------------------------------------------

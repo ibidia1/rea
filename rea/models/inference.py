@@ -150,17 +150,6 @@ class KaplanMeier:
                 return t
         return None
 
-    def proportion_evenement_a(self, t: float) -> float | None:
-        """1 − S(t) : la part ayant eu l'événement au temps t."""
-        if not self.effectif:
-            return None
-        s = 1.0
-        for ti, si in zip(self.temps, self.survie):
-            if ti > t:
-                break
-            s = si
-        return 1 - s
-
 
 def kaplan_meier(observations: list[tuple[float, bool]]) -> KaplanMeier:
     """`observations` : (délai, événement survenu ?). Un délai sans événement

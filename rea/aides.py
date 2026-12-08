@@ -62,10 +62,6 @@ def bareme(code: str) -> dict:
     return {}
 
 
-def baremes() -> tuple[dict, ...]:
-    return tuple(f for f in _fichiers() if f.get("variables"))
-
-
 def inventaire() -> tuple[dict, ...]:
     """Quels jeux de règles, dans quelle version, signés par qui."""
     return tuple(

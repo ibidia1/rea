@@ -142,10 +142,6 @@ def par_nom(base: Base, nom: str) -> dict | None:
     )
 
 
-def par_role(base: Base, role: str) -> list[dict]:
-    return [u for u in actifs(base) if u["role"] == role]
-
-
 def peut(base: Base, utilisateur_id: str | None, droit: str) -> bool:
     """Le droit d'un compte, relu en base à chaque fois.
 
