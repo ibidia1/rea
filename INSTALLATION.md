@@ -354,6 +354,48 @@ comme une application ordinaire :
 **Vérification.** Depuis un téléphone, entrer avec un compte infirmier :
 l'écran « Mon poste » doit s'afficher avec la vacation en cours.
 
+### 2.8 Chiffrer le Wi-Fi du service (HTTPS)
+
+En HTTP, les codes d'accès circulent en clair sur le Wi-Fi : un appareil
+branché sur `REA-SERVICE` peut les lire. Le logiciel passe en **HTTPS** dès
+qu'il trouve un certificat et sa clé dans `C:\ReaService\https\`
+(`certificat.pem` et `cle.pem`) ; sans eux, rien ne change.
+
+1. Sur un PC qui a Internet, télécharger **mkcert** pour Windows
+   (`mkcert-…-windows-amd64.exe`, site du projet *FiloSottile/mkcert* sur
+   GitHub) et le copier sur le PC serveur, renommé `mkcert.exe`.
+2. Sur le PC serveur, dans une invite de commandes :
+
+   ```
+   mkdir C:\ReaService\https
+   mkcert -install
+   mkcert -cert-file C:\ReaService\https\certificat.pem -key-file C:\ReaService\https\cle.pem 192.168.50.2 127.0.0.1 localhost
+   ```
+
+   `mkcert -install` crée une **autorité de certification locale**, propre à
+   ce poste, et la fait accepter par Windows.
+3. Relancer l'icône *Réanimation - Serveur* : l'adresse devient
+   **`https://192.168.50.2:8501`** (la fenêtre l'affiche).
+4. **Chaque téléphone** doit connaître l'autorité locale, sinon il affiche
+   « connexion non sécurisée ». `mkcert -CAROOT` donne le dossier où se trouve
+   `rootCA.pem` : copier **ce fichier seul** sur le téléphone, puis
+   - Android : Paramètres → Sécurité → Chiffrement et identifiants →
+     *Installer un certificat* → *Certificat CA* ;
+   - iPhone : ouvrir le fichier (profil), l'installer dans Réglages, puis
+     Réglages → Général → Informations → *Réglages des certificats* → activer
+     la confiance.
+5. Refaire les raccourcis des téléphones et **réimprimer les étiquettes QR**
+   (Administration → Étiquettes) : elles portent la nouvelle adresse.
+
+**Ne jamais copier `rootCA-key.pem`** hors du PC serveur : qui le détient
+peut fabriquer un faux site que les téléphones du service croiraient.
+
+**Revenir en HTTP** : retirer les deux fichiers de `C:\ReaService\https\`
+et relancer l'icône.
+
+**Vérification.** Depuis un téléphone, `https://192.168.50.2:8501` s'ouvre
+sans avertissement, avec le cadenas.
+
 ---
 
 ## 3. Les autres postes de l'hôpital

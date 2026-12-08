@@ -26,6 +26,10 @@ rem Le dossier du programme sur le chemin d'import : sans lui, "import rea"
 rem echoue quand ce fichier est lance depuis un dossier synchronise (OneDrive)
 rem ou dont le nom porte un espace.
 set "PYTHONPATH=%~dp0"
+rem  HTTPS si un certificat est pose (C:\ReaService\https, INSTALLATION.md 2.8) :
+rem  le navigateur s'ouvre alors en https.
+set "SCHEMA=http"
+for /f "usebackq delims=" %%s in (`"%VENV%" -c "import sys; sys.path.insert(0, r'%~dp0'); from rea.web import https; print('https' if https.actif() else 'http')" 2^>nul`) do set "SCHEMA=%%s"
 
 rem L'adresse et le port viennent de rea\config.py, seul endroit ou ils sont
 rem ecrits (SPEC 2.4, invariant 5). 127.0.0.1 : le logiciel n'est joignable que
@@ -52,7 +56,7 @@ echo ================================================
 echo   Demarrage du logiciel de reanimation...
 echo.
 echo   Le navigateur s'ouvre tout seul dans quelques
-echo   secondes, sur http://%REA_HOTE%:%REA_PORT%
+echo   secondes, sur %SCHEMA%://%REA_HOTE%:%REA_PORT%
 echo.
 echo   Accessible depuis ce poste uniquement.
 echo.
@@ -66,7 +70,7 @@ rem l'icone du Bureau n'ouvrirait sinon qu'une fenetre noire.
 rem
 rem L'attente guette le port plutot que de compter les secondes : sur un
 rem poste lent, un delai fixe ouvre le navigateur sur une page d'erreur.
-start "" /min powershell -NoProfile -ExecutionPolicy Bypass -Command "for ($i=0; $i -lt 120; $i++) { try { $c = New-Object Net.Sockets.TcpClient; $c.Connect('%REA_HOTE%', %REA_PORT%); $c.Close(); Start-Process 'http://%REA_HOTE%:%REA_PORT%'; break } catch { Start-Sleep -Milliseconds 500 } }"
+start "" /min powershell -NoProfile -ExecutionPolicy Bypass -Command "for ($i=0; $i -lt 120; $i++) { try { $c = New-Object Net.Sockets.TcpClient; $c.Connect('%REA_HOTE%', %REA_PORT%); $c.Close(); Start-Process '%SCHEMA%://%REA_HOTE%:%REA_PORT%'; break } catch { Start-Sleep -Milliseconds 500 } }"
 
 rem REA_HOTE et REA_PORT sont lus par rea\config.py : le serveur ecoute la.
 "%VENV%" -m rea.web
