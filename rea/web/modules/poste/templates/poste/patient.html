@@ -14,10 +14,15 @@
 <nav class="choix-voie onglets-poste" aria-label="Vue">
   <a class="bouton {{ 'actif' if vue == 'donner' else 'discret' }}" href="?vue=donner{% if poste.precedent %}&vacation={{ poste.vacation }}&jour={{ poste.jour }}{% endif %}">À donner ({{ resume.a_donner }})</a>
   <a class="bouton {{ 'actif' if vue == 'prelever' else 'discret' }}" href="?vue=prelever{% if poste.precedent %}&vacation={{ poste.vacation }}&jour={{ poste.jour }}{% endif %}">À prélever ({{ resume.a_prelever }})</a>
-  <a class="bouton {{ 'actif' if vue == 'surveiller' else 'discret' }}" href="?vue=surveiller{% if poste.precedent %}&vacation={{ poste.vacation }}&jour={{ poste.jour }}{% endif %}">Surveillance</a>
+  <a class="bouton {{ 'actif' if vue == 'surveiller' else 'discret' }}{{ ' avec-alertes' if groupes_alertes }}" href="?vue=surveiller{% if poste.precedent %}&vacation={{ poste.vacation }}&jour={{ poste.jour }}{% endif %}">Surveillance{% if groupes_alertes %} · {{ groupes_alertes | length }} alerte{{ "s" if groupes_alertes | length > 1 }}{% endif %}</a>
 </nav>
-{% if groupes_alertes %}
-<section class="bloc alerte"><h2 class="bloc-titre">Alertes à traiter · {{ groupes_alertes | length }} relevé(s)</h2>
+{# Les alertes vivent dans l'onglet Surveillance, une ligne par relevé ; ici,
+   une seule ligne qui y mène : les traitements à donner restent en vue. #}
+{% if groupes_alertes and vue != "surveiller" %}
+<a class="rappel-alertes" href="?vue=surveiller{% if poste.precedent %}&vacation={{ poste.vacation }}&jour={{ poste.jour }}{% endif %}#alertes">{{ groupes_alertes | length }} relevé{{ "s" if groupes_alertes | length > 1 }} hors norme à traiter — onglet Surveillance</a>
+{% endif %}
+{% if groupes_alertes and vue == "surveiller" %}
+<section class="bloc alerte" id="alertes"><h2 class="bloc-titre">Alertes à traiter · {{ groupes_alertes | length }} relevé(s)</h2>
   <ul class="alertes">{% for g in groupes_alertes %}{% set avec_patient = False %}{% include "surveillance/_releve_alerte.html" %}{% endfor %}</ul></section>
 {% endif %}
 {% if t.premieres and vue == "donner" %}

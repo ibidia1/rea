@@ -5,6 +5,8 @@
 <h1>Alertes de surveillance</h1>
 <p class="legende">Une valeur hors norme ne disparaît jamais seule : l'alerte reste ici jusqu'à ce que la conduite tenue soit notée, à votre nom et à votre heure. « Médecin prévenu » la laisse ouverte pour le médecin.{% if not normes_signees %} Normes proposées, pas encore signées par un senior.{% endif %}</p>
 {% if groupes %}
+{# Peu d'alertes : dépliées, prêtes à traiter ; beaucoup : une ligne chacune. #}
+{% set deplier_alertes = groupes | length <= 3 %}
 <ul class="alertes">{% for g in groupes %}{% set avec_patient = True %}{% include "surveillance/_releve_alerte.html" %}{% endfor %}</ul>
 {% else %}<p class="message ok">Aucune alerte à traiter.</p>{% endif %}
 </div>
