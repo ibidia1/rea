@@ -13,6 +13,7 @@ from .... import config, listes
 from ....database import Base
 from ....models import prescription as dom
 from ....models.dates import lendemain
+from ....services import alertes as alertes_service
 from ....services import bilans as bilans_service
 from ....services import dispositifs as dispositifs_service
 from ....services import lits as lits_service
@@ -117,20 +118,26 @@ def tableau(base: Base, aujourdhui: str | None = None) -> dict:
         if lit["occupe"]:
             sid = lit["sejour_id"]
             pastilles = [(f"J{lit['jour_hospitalisation']}", "info")]
+            # Les alertes de surveillance d'abord : c'est ce qui appelle un geste.
+            nb_alertes = len(alertes_service.regrouper(alertes_service.ouvertes(base, sid)))
+            if nb_alertes:
+                pastilles.append((f"{nb_alertes} relevé{'s' if nb_alertes > 1 else ''} hors norme",
+                                  "alerte"))
             if sejours_service.allergies_du_patient(base, lit["patient_id"]):
                 pastilles.append(("Allergie", "alerte"))
             for e in etats[sid]:
                 if e.en_place and e.type in DISPOSITIFS_DE_CARTE:
                     style = "fort" if e.type != "kt_central" else "neutre"
                     pastilles.append((e.texte.split(" (")[0], style))
-            carte.update(sejour_id=sid, nom=lit["nom_affichage"],
-                         motif=motif_court(base, sid, lit["traumatique"]),
-                         pastilles=pastilles[:4])
-            if prescriptions_service.pancarte_preparee(base, sid, demain):
+            pancarte_prete = prescriptions_service.pancarte_preparee(base, sid, demain)
+            if pancarte_prete:
                 prets.add(sid)
             else:
                 a_preparer.append({"lit": lit["lit"], "nom": lit["nom_affichage"],
                                    "sejour_id": sid})
+            carte.update(sejour_id=sid, nom=lit["nom_affichage"],
+                         motif=motif_court(base, sid, lit["traumatique"]),
+                         pastilles=pastilles[:6], pancarte_prete=pancarte_prete)
         cartes.append(carte)
 
     nb = len(occupes)

@@ -33,10 +33,10 @@
     <div class="entete-compte">
       <a class="entete-nom" href="/mon-code" title="Mon code d'accès">{{ compte.nom }}</a>
       <span class="entete-role">{{ libelle_role(compte.role) }}</span>
-      {% if compte.get("pin") %}<a class="bouton discret entete-verrou" href="/verrou" title="Verrouiller l'écran maintenant">Verrouiller</a>{% endif %}
+      {% if compte.get("pin") %}<a class="bouton discret entete-verrou" href="/verrou" title="Verrouiller l'écran maintenant"><span class="texte-long">Verrouiller</span><span class="texte-court">Verrou</span></a>{% endif %}
       <form method="post" action="/deconnexion">
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        <button class="bouton discret" type="submit">Se déconnecter</button>
+        <button class="bouton discret" type="submit" title="Se déconnecter"><span class="texte-long">Se déconnecter</span><span class="texte-court">Sortir</span></button>
       </form>
     </div>
     {% endif %}

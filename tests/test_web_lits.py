@@ -32,3 +32,24 @@ def test_service_vide(client, base):
     page = client.get("/lits").text
     assert "Synoptique du service" not in page
     assert "Aucune échéance" in page
+
+
+def test_les_lits_libres_tiennent_une_ligne_et_la_carte_dit_ce_qui_attend(client, base):
+    """Dix cartes « Libre » prenaient les deux tiers de l'écran ; une carte
+    occupée dit maintenant ses relevés hors norme et sa pancarte à préparer."""
+    from test_web import _compte, _entrer, _patient
+
+    from rea.models import vacations
+    from rea.services import constantes
+
+    _compte(base)
+    sid = _patient(base, lit=3)
+    jour, heure = vacations.jour_de_vacation()[1].isoformat(), vacations.heures_du_jour()[0]
+    constantes.enregistrer(base, sid, jour, heure, {"temperature": 39.6})
+    _entrer(client)
+    page = client.get("/lits").text
+    libres = page.split('class="lits-libres"')[1].split("</div>")[0]
+    assert "11 lits libres" in libres and 'href="/admission?lit=1"' in libres
+    assert 'href="/admission?lit=3"' not in libres
+    carte = page.split('class="carte lit occupe"')[1].split('class="lits-libres"')[0]
+    assert "1 relevé hors norme" in carte and "pancarte à préparer" in carte
