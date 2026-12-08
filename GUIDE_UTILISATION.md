@@ -430,6 +430,12 @@ rappel qui vient de le déclencher.
 Mode de sortie, date et heure choisies au calendrier, destination,
 complications, compte rendu.
 
+**Une sortie faite par erreur** (le mauvais patient clôturé) s'annule depuis
+l'onglet Sortie, par un senior : *Annuler cette sortie*, un motif, une
+confirmation. Le séjour redevient en cours, dans son lit — sauf si le lit a
+été repris entre-temps : il faut alors d'abord libérer ou transférer. La
+sortie annulée reste au journal, avec le nom et le motif.
+
 **Devenir à J28.** Pour un patient sorti **vivant avant J28**, l'onglet Sortie
 demande, une fois J28 passé, s'il est vivant, décédé ou perdu de vue (un appel,
 le dossier du service d'aval). Les autres cas se déduisent seuls : décédé en

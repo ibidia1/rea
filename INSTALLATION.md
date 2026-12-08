@@ -123,6 +123,15 @@ dépôt, la décompresser où l'on veut, et double-cliquer `installer.bat`. Le
 dossier `donnees` n'est jamais écrasé : les dossiers patients, les comptes et
 les codes restent en place.
 
+**Règles et protocoles écrits sur place.** Ce qu'un senior modifie ou crée
+dans Administration → Protocoles ou → Règles d'aide est rangé dans
+`C:\ReaService\locaux\`, à côté des données : une mise à jour ne le
+remplace plus par la version livrée, et la copie quotidienne hors du poste
+l'emporte. Pour une installation antérieure à décembre 2026, l'installateur
+met d'abord de côté les règles et protocoles du programme
+(`locaux\avant-mise-a-jour\`), et le logiciel reprend à sa première
+ouverture ceux qui avaient été modifiés sur place.
+
 **Quelle version tourne sur le poste ?** Elle est écrite en bas de chaque
 écran (« Version 2026-12-02.1 · 12 lits »), écran de connexion compris. C'est
 la première chose à regarder quand quelque chose manque à l'écran — le 11

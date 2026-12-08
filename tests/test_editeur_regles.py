@@ -32,6 +32,9 @@ def _dossiers_isoles(tmp_path, monkeypatch):
     # `import rea.config` frais vers un objet différent de celui que ce
     # module `protocoles` a déjà capturé via `from . import config`.
     monkeypatch.setattr(protocoles.config, "DOSSIER_PROTOCOLES", dossier_protocoles)
+    # Ce que le service écrit va à côté des données (rea/locaux.py) : à côté
+    # de données jetables, ici.
+    monkeypatch.setattr(protocoles.config, "RACINE", tmp_path / "service")
     protocoles._tous.cache_clear()
     yield
     aides.recharger()
@@ -89,7 +92,8 @@ def test_fichier_modifie_reste_lisible_par_le_moteur_normal():
     """Après édition, le fichier doit rester un JSON strictement valide,
     rechargeable comme n'importe quel autre."""
     aides.creer_fichier("mes_rappels", "Mes rappels")
-    chemin = aides.DOSSIER / "mes_rappels.json"
+    chemin = aides.dossier_local() / "mes_rappels.json"
+    assert not (aides.DOSSIER / "mes_rappels.json").exists(), "jamais dans le programme"
     donnees = json.loads(chemin.read_text(encoding="utf-8"))
     assert donnees["code"] == "mes_rappels"
 

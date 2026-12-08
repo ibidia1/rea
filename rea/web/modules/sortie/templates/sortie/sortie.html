@@ -2,6 +2,19 @@
 {% block onglet %}
 {% if sejour.date_sortie %}
 <p class="message ok">Séjour clôturé le {{ sejour.date_sortie | date_fr }}{% if sejour.date_sortie | heure %} à {{ sejour.date_sortie | heure }}{% endif %}.</p>
+{% if peut("protocoles") %}
+<details class="depliant bloc">
+  <summary>Annuler cette sortie (clôturée par erreur)</summary>
+  <form method="post" action="/sejour/{{ sejour.id }}/rouvrir" class="formulaire">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <p class="legende">Le séjour redevient en cours, dans son lit — si personne ne l'a repris. La sortie annulée reste au journal, avec votre nom et le motif.</p>
+    <label for="motif-reouverture">Motif</label>
+    <input id="motif-reouverture" name="motif" required maxlength="300" placeholder="ex. mauvais patient clôturé">
+    <label class="case"><input type="checkbox" name="confirmer" value="1" required> Je confirme annuler cette sortie</label>
+    <button class="bouton" type="submit">Annuler la sortie</button>
+  </form>
+</details>
+{% endif %}
 {% if j28.a_relancer %}
 <p class="message info">Sorti vivant avant J28 : son <strong>devenir à J28</strong> reste à vérifier (appel, dossier du service d'aval). C'est ce qui rend la mortalité à J28 calculable.</p>
 {% endif %}

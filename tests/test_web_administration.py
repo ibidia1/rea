@@ -291,7 +291,8 @@ def test_editer_un_protocole(client, base, dossiers_isoles):
                                "l0_voie": "IV", "l0_produit": "Noradrénaline", "l0_dose": "",
                                "consignes": "Lactates à H2\n\n", "valide": "1"}, page=page)
     assert r.status_code == 303
-    assert [p.name for p in dossier.iterdir()] == ["choc_septique.json"]
+    assert list(dossier.iterdir()) == [], "rien n'est écrit dans le programme"
+    assert [p.name for p in protocoles.locaux.dossier("protocoles").glob("*.json")] == ["choc_septique.json"]
     contenu = protocoles.lire_fichier("choc_septique")
     assert contenu["lignes_prescription"] == [{"voie": "IV", "produit": "Noradrénaline"}]
     assert contenu["consignes"] == ["Lactates à H2"]

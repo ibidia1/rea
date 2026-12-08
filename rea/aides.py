@@ -13,19 +13,29 @@ from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
+from . import locaux
 from .models import regles as domaine_regles
 from .models.regles import Regle
 
+#: Les règles LIVRÉES avec le logiciel. Celles que le service écrit ou
+#: modifie vivent à côté des données (`rea/locaux.py`, question H).
 DOSSIER = Path(__file__).resolve().parent.parent / "regles"
+GENRE = "regles"
+
+
+def _chemins() -> dict[str, Path]:
+    locaux.reprendre_avant_mise_a_jour(DOSSIER, GENRE)
+    return locaux.chemins(DOSSIER, GENRE)
+
+
+def dossier_local() -> Path:
+    """Où vont les règles écrites ou modifiées sur place."""
+    return locaux.dossier(GENRE)
 
 
 @lru_cache(maxsize=1)
 def _fichiers() -> tuple[dict, ...]:
-    if not DOSSIER.exists():
-        return ()
-    return tuple(
-        json.loads(p.read_text(encoding="utf-8")) for p in sorted(DOSSIER.glob("*.json"))
-    )
+    return tuple(json.loads(p.read_text(encoding="utf-8")) for p in _chemins().values())
 
 
 def toutes_les_regles() -> tuple[Regle, ...]:
@@ -89,21 +99,19 @@ def recharger() -> None:
 def noms_fichiers() -> tuple[str, ...]:
     """Les fichiers de règles présents, hors check-list et barèmes de score
     (qui ont une autre forme et ne passent pas par cet éditeur)."""
-    if not DOSSIER.exists():
-        return ()
     noms = []
-    for chemin in sorted(DOSSIER.glob("*.json")):
+    for nom, chemin in _chemins().items():
         contenu = json.loads(chemin.read_text(encoding="utf-8"))
         if "regles" in contenu:
-            noms.append(chemin.stem)
+            noms.append(nom)
     return tuple(noms)
 
 
 def lire_fichier(nom: str) -> dict:
     """Le contenu brut d'un fichier de règles — pas les objets `Regle`, pour
     pouvoir le modifier et le réécrire tel quel."""
-    chemin = DOSSIER / f"{nom}.json"
-    if not chemin.exists():
+    chemin = _chemins().get(nom)
+    if chemin is None:
         raise FileNotFoundError(f"Fichier de règles introuvable : {nom}")
     return json.loads(chemin.read_text(encoding="utf-8"))
 
@@ -114,15 +122,13 @@ def enregistrer_fichier(nom: str, contenu: dict) -> None:
     contenu = dict(contenu)
     contenu["version"] = domaine_regles.prochaine_version(contenu.get("version", ""))
     contenu["date"] = date.today().isoformat()
-    chemin = DOSSIER / f"{nom}.json"
-    chemin.write_text(json.dumps(contenu, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    locaux.ecrire(GENRE, nom, contenu)
     recharger()
 
 
 def creer_fichier(nom: str, titre: str) -> dict:
     """Un nouveau fichier de règles, vide, prêt à recevoir des lignes."""
-    chemin = DOSSIER / f"{nom}.json"
-    if chemin.exists():
+    if nom in _chemins():
         raise FileExistsError(f"Le fichier « {nom} » existe déjà.")
     contenu = {
         "code": nom,
