@@ -1,0 +1,5 @@
+# Ce qu'il faut en plus pour lancer les tests (python -m pytest) : le
+# logiciel lui-même n'en a pas besoin sur le poste du service.
+-r requirements.txt
+pytest==9.2.0
+httpx==0.29.0

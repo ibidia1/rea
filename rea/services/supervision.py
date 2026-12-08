@@ -24,7 +24,7 @@ from datetime import date, timedelta
 
 from ..database import Base
 from ..models import prescription as dom
-from ..models.dates import format_date_fr, parse_date
+from ..models.dates import format_date_fr
 
 #: Voies qui donnent lieu à une commande à la pharmacie. Les soins, la kiné et
 #: la surveillance n'en sont pas — les faire figurer sur un bon de commande
@@ -176,5 +176,3 @@ def sejours_ouverts(base: Base) -> list[dict]:
     return _sejours_ouverts(base)
 
 
-def parse_jour(valeur) -> date | None:
-    return parse_date(valeur)

@@ -346,17 +346,21 @@ main avec de grandes cibles.
 
 ## 8. Plan d'action
 
-| Priorité | Action | Qui |
-|---|---|---|
-| 1 | Signer les normes de surveillance ; trancher la fièvre et la journée | Senior |
-| 2 | Compacter les alertes au poste infirmier ; bandeau limité aux pages cliniques | Développement |
-| 3 | Intégration continue (GitHub Actions : la suite à chaque PR, fusion bloquée si rouge) | Développement, avec votre accord (consomme des minutes GitHub) |
-| 4 | HTTPS local ; copie quotidienne des sauvegardes hors du PC serveur | Développement + informatique de l'hôpital |
-| 5 | Registre des risques cliniques (une page : risque, conséquence, parade, test qui le prouve) | Senior + développement |
-| 6 | Barre d'ancres de la Visite ; `<abbr>` sur les sigles | Développement |
-| 7 | Trier les 30 fonctions mortes ; renommer les variables `l` ; lignes > 100 | Développement |
-| 8 | Étiquette Git à chaque livraison (`v2026-12-02.1`) | Développement |
-| 9 | Recette écrite par un infirmier et un médecin sur un vrai téléphone | Service |
+| Priorité | Action | Qui | État au 8 décembre 2026 |
+|---|---|---|---|
+| 1 | Signer les normes de surveillance ; trancher la fièvre et la journée | Senior | **À faire** |
+| 2 | Compacter les alertes au poste infirmier ; bandeau limité aux pages cliniques | Développement | Fait (PR #106) |
+| 3 | Intégration continue (GitHub Actions : la suite à chaque PR) | Développement | Fait (PR #113) ; bloquer la fusion si rouge se règle dans GitHub (protection de `main`) |
+| 4 | HTTPS local ; copie quotidienne des sauvegardes hors du PC serveur | Développement + informatique de l'hôpital | Fait côté logiciel (PR #108, #109) ; reste à poser le certificat et brancher la clé |
+| 5 | Registre des risques cliniques | Senior + développement | Proposition écrite (REGISTRE_DES_RISQUES.md) ; **à signer** |
+| 6 | Barre d'ancres de la Visite ; `<abbr>` sur les sigles | Développement | Fait (PR #107) |
+| 7 | Trier les fonctions mortes ; renommer les variables `l` ; lignes > 100 | Développement | 14 fonctions retirées (aucun appel, aucun test) ; les 16 autres sont testées et gardées ; variables et lignes : non fait (risque > bénéfice) |
+| 8 | Étiquette Git à chaque livraison | Développement | Fait : `v2026-12-08.1` |
+| 9 | Recette écrite par un infirmier et un médecin sur un vrai téléphone | Service | **À faire** |
+
+Faits aussi, hors du plan : relevés gardés hors connexion (PR #110),
+annulation d'une sortie et règles/protocoles hors du programme (PR #111),
+tableau des lits compact (PR #112), journal des erreurs (PR #108).
 
 ## Annexe — reproduire les mesures
 

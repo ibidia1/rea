@@ -169,12 +169,3 @@ def jours_exposition(base: Base, sejour: dict, types) -> int:
                                 fin_sejour=sejour.get("date_sortie"))
 
 
-def duree_epuration_jours(base: Base, sejour_id: str, a_la_date: str | None = None) -> int:
-    return dom.duree_totale_jours(du_sejour(base, sejour_id), "eer", a_la_date)
-
-
-def jours_dispositif_total(base: Base, sejour_id: str, type_: str, a_la_date: str | None = None) -> int:
-    """Jours-dispositif : dénominateur des taux d'infection nosocomiale
-    (PAVM pour 1 000 jours de ventilation, ILC pour 1 000 jours de
-    cathéter — SPEC §9.4)."""
-    return dom.duree_totale_jours(du_sejour(base, sejour_id), type_, a_la_date)

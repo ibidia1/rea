@@ -79,13 +79,6 @@ def en_attente(base: Base, sejour_id: str) -> list[dict]:
     return [l for l in du_sejour(base, sejour_id) if l["resultat"] == "en_cours"]
 
 
-def germes_du_sejour(base: Base, sejour_id: str) -> list[str]:
-    return sorted(
-        {l["germe"] for l in du_sejour(base, sejour_id)
-         if l["resultat"] == "positif" and l["germe"]}
-    )
-
-
 def declarer_infection_nosocomiale(
     base: Base,
     *,

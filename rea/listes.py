@@ -359,14 +359,6 @@ def libelle_motif(code: str | None) -> str:
     return code
 
 
-def precisions_motif(code: str) -> tuple[str, ...]:
-    for _groupe, entrees in MOTIFS_NON_TRAUMATIQUES.items():
-        for c, _lib, precisions in entrees:
-            if c == code:
-                return precisions
-    return ()
-
-
 def libelle_dispositif(code: str | None) -> str:
     if not code:
         return ""

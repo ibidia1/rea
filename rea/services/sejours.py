@@ -580,13 +580,6 @@ def ajouter_intervention(
     )
 
 
-def interventions_du_sejour(base: Base, sejour_id: str) -> list[dict]:
-    return base.requete(
-        "SELECT * FROM intervention WHERE sejour_id = ? AND supprime = 0 ORDER BY date_acte",
-        (sejour_id,),
-    )
-
-
 # --------------------------------------------------------------------------
 # Changement de lit
 # --------------------------------------------------------------------------

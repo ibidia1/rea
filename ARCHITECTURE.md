@@ -132,6 +132,15 @@ branche. Les lanceurs du Bureau démarrent `python -m rea.web` sur le port
 8501, celui de l'ancienne interface : raccourcis et marque-pages restent
 valables.
 
+**Phase 3 — finitions** (décembre 2026), le plan d'action de
+VERIFICATION.md : alertes compactes au poste ; bandeau limité aux pages de
+soin ; barre de liens de la Visite ; sigles (`rea/web/sigles.py`, page
+`/sigles`) ; relevés hors connexion ; copie des sauvegardes hors du poste
+(`services/copie_externe.py`, rappel `Base.apres_sauvegarde`) ; journal des
+erreurs (`services/erreurs.py`) ; HTTPS optionnel (`rea/web/https.py`) ;
+annulation d'une sortie ; règles et protocoles locaux (`rea/locaux.py`) ;
+intégration continue (`.github/workflows/tests.yml`). *Fait.*
+
 Reste : PostgreSQL si plusieurs postes écrivent beaucoup en même temps.
 
 Pendant la transition (octobre – décembre 2026), les deux interfaces

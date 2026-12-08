@@ -7,6 +7,7 @@
 | **[SPEC.md](SPEC.md)** | la référence du projet et son journal des versions |
 | **[VERIFICATION.md](VERIFICATION.md)** | la dernière vérification (tests, revue de code, cycle de vie, conventions) et son plan d'action |
 | **[GLOSSAIRE.md](GLOSSAIRE.md)** | les termes et les sigles employés par le logiciel et sa documentation |
+| **[REGISTRE_DES_RISQUES.md](REGISTRE_DES_RISQUES.md)** | les risques cliniques, leurs parades et le test qui prouve chacune — à signer par un senior |
 
 ## État actuel
 

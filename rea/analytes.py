@@ -219,10 +219,6 @@ def connu(id_: str) -> bool:
     return id_ in _INDEX or id_ in _LOCAUX
 
 
-def groupe_de(id_: str) -> GroupeAnalytes:
-    return _INDEX[id_][0]
-
-
 def tous_les_ids(inclure_calcules: bool = True) -> tuple[str, ...]:
     ids = tuple(
         a.id for g in GROUPES for a in g.analytes if inclure_calcules or not a.calcule

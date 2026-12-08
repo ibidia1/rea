@@ -312,11 +312,6 @@ def jours_exposition(lignes: list[dict], types, a_la_date: str | date | None = N
     return total
 
 
-def pose_le_jour(ligne: dict, a_la_date: str | date | None = None) -> bool:
-    """Un dispositif posé aujourd'hui — utile pour signaler la nouveauté."""
-    return parse_date(ligne["date_pose"]) == (parse_date(a_la_date) or date.today())
-
-
 # --------------------------------------------------------------------------
 # Nommer deux drains posés au même endroit (demande du service, 10 septembre)
 # --------------------------------------------------------------------------

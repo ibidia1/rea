@@ -50,7 +50,6 @@ def regler(
     )
 
 
-
 def annuler(base: Base, reglage_id: str, *, utilisateur_id: str | None = None) -> None:
     """Retire un réglage saisi par erreur — logiquement, jamais physiquement
     (règle de conception 2)."""

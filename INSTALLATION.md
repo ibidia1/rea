@@ -133,7 +133,7 @@ met d'abord de côté les règles et protocoles du programme
 ouverture ceux qui avaient été modifiés sur place.
 
 **Quelle version tourne sur le poste ?** Elle est écrite en bas de chaque
-écran (« Version 2026-12-02.1 · 12 lits »), écran de connexion compris. C'est
+écran (par exemple « Version 2026-12-08.1 · 12 lits »), écran de connexion compris. C'est
 la première chose à regarder quand quelque chose manque à l'écran — le 11
 septembre, un menu absent a coûté une demi-journée avant qu'on comprenne que
 le poste tournait une version d'avant la correction, et rien ne permettait de

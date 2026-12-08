@@ -15,6 +15,7 @@ from .dates import jour_traitement, parse_date
 # Horaires (SPEC §5.3)
 # --------------------------------------------------------------------------
 
+
 def horaires_pour_rythme(rythme: str | None, override: str | None = None) -> tuple[int, ...]:
     """Horaires en heures entières (0-24). `override` est la liste modifiée
     par le prescripteur pour cette ligne précise, ex. "8,14,20,2"."""

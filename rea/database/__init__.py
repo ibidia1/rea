@@ -26,6 +26,7 @@ from .. import config
 # Mots qui commencent une contrainte de table, pas une colonne.
 _MOTS_CLES_SQL = {"PRIMARY", "UNIQUE", "FOREIGN", "CHECK", "CONSTRAINT"}
 
+
 class ConflitDeVersion(Exception):
     """La ligne a changé entre le moment où l'écran l'a lue et l'enregistrement.
 
